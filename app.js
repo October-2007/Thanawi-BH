@@ -338,6 +338,16 @@
       }).join("")+"</div>";
     }
     h+='<p class="subject-files-empty" id="subject-files-none" hidden>'+L("subjectFilesNone","لا توجد ملفات مطابقة لبحثك في هذه المادة.")+"</p>";
+    h+='<section class="subject-files-section subject-submit"><h3>'+EL("subjectSubmitTitle","➕ إضافة ملف للمادة")+"</h3>"+
+      '<p class="subject-files-empty">'+L("subjectSubmitHint","عندك ملخص أو امتحان سابق لهذه المادة؟ سلّمه هنا، ويظهر للكل بعد موافقة الأدمن.")+"</p>"+
+      '<form id="subject-submit-form" data-code="'+escAttr(code)+'">'+
+      '<input type="text" id="subject-submit-title" maxlength="200" placeholder="'+escAttr(L("subjectSubmitName","اسم الملف"))+'" aria-label="'+escAttr(L("subjectSubmitName","اسم الملف"))+'">'+
+      '<input type="url" id="subject-submit-url" dir="ltr" placeholder="https://…" aria-label="'+escAttr(L("subjectSubmitUrl","رابط الملف"))+'">'+
+      '<select id="subject-submit-kind" aria-label="'+escAttr(L("subjectSubmitKind","نوع الملف"))+'">'+
+      '<option value="summary">'+L("subjectSubmitSummary","ملخص")+'</option>'+
+      '<option value="exam">'+L("subjectSubmitExam","امتحان سابق")+'</option></select>'+
+      '<button type="submit" class="btn btn-gold">'+L("subjectSubmitBtn","إرسال للأدمن")+"</button>"+
+      '<p class="subject-submit-msg" id="subject-submit-msg" role="status"></p></form></section>';
     return h+"</div>";
   }
   function lessonsHTML(code){
@@ -402,6 +412,22 @@
       var plan=LESSON_PLANS[code];
       var text=code+" — "+L("lessonsTitle","الدروس المطلوبة")+"\n"+plan.lessons.map(function(r){return "- "+r.title+(r.pages?" (ص "+r.pages+")":"")+(r.week?" — أسبوع "+r.week:"");}).join("\n");
       if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){copyBtn.textContent=L("lessonsCopied","تم النسخ ✅");});
+    });
+    var subForm=document.getElementById("subject-submit-form");
+    if(subForm)subForm.addEventListener("submit",function(ev){
+      ev.preventDefault();
+      var msg=document.getElementById("subject-submit-msg");
+      var title=document.getElementById("subject-submit-title").value.trim();
+      var url=document.getElementById("subject-submit-url").value.trim();
+      var kind=document.getElementById("subject-submit-kind").value;
+      if(!title){msg.textContent=L("submitNoTitle","اكتب اسم الملف أولًا");return;}
+      if(url.indexOf("https://")!==0){msg.textContent=L("submitBadUrl","رابط الملف لازم يبدأ بـ https://");return;}
+      if(typeof ThanawiDB==="undefined"||!ThanawiDB.isConfigured()){msg.textContent=L("subjectSubmitOffline","التسليم غير متاح الحين — جرّب مرة ثانية بعد شوي");return;}
+      var btn=subForm.querySelector("button[type=submit]");btn.disabled=true;
+      ThanawiDB.createSubmission({title:title,subjectCode:code,kind:kind,level:primaryLevel(code),url:url}).then(function(){
+        msg.textContent=L("subjectSubmitDone","وصل ملفك ✅ بيظهر في المادة بعد موافقة الأدمن.");
+        subForm.reset();btn.disabled=false;
+      }).catch(function(){btn.disabled=false;msg.textContent=L("subjectSubmitOffline","ما وصل التسليم الحين — جرّب مرة ثانية بعد شوي");});
     });
   }
 

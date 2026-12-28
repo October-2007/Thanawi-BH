@@ -595,7 +595,7 @@
       list.forEach(function (sub) {
         var row = el("div", "admin-golden-row");
         var info = el("span", "admin-golden-info",
-          sub.title + (sub.subjectCode ? " (" + sub.subjectCode + ")" : "") +
+          sub.title + (sub.subjectCode ? " (" + sub.subjectCode + (sub.kind === "exam" ? " · امتحان سابق" : sub.kind === "summary" ? " · ملخص" : "") + ")" : "") +
           " · " + (sub.status === "approved" ? "معتمد ✅" : sub.status === "rejected" ? "مرفوض ❌" : "بانتظار المراجعة ⏳") +
           (sub.senderName ? " · من: " + sub.senderName : "") +
           (sub.note ? " · " + sub.note : ""));
@@ -613,7 +613,21 @@
           b.type = "button";
           b.addEventListener("click", function () {
             ThanawiDB.updateSubmission(sub.id, pair[1]).then(function () {
-              toast(pair[1] === "approved" ? "اعتُمد التسليم ✓" : "رُفض التسليم");
+              if (pair[1] === "approved" && sub.subjectCode && (sub.kind === "summary" || sub.kind === "exam") && sub.url) {
+                var fid = "sub-" + sub.id;
+                if (!content.subjectFilesExtra.some(function (g) { return g.id === fid; })) {
+                  content.subjectFilesExtra.push({ id: fid, code: sub.subjectCode, kind: sub.kind,
+                    title: String(sub.title || "").slice(0, 200), url: String(sub.url).slice(0, 1000) });
+                  save(); scheduleRerender();
+                }
+                toast("اعتُمد التسليم ونُشر في المادة ✓");
+              } else if (pair[1] === "rejected" && content.subjectFilesExtra.some(function (g) { return g.id === "sub-" + sub.id; })) {
+                content.subjectFilesExtra = content.subjectFilesExtra.filter(function (g) { return g.id !== "sub-" + sub.id; });
+                save(); scheduleRerender();
+                toast("رُفض التسليم وانشال من المادة");
+              } else {
+                toast(pair[1] === "approved" ? "اعتُمد التسليم ✓" : "رُفض التسليم");
+              }
               loadInbox();
             }).catch(function () { toast("ما تم التحديث — تأكد من دخول المشرف"); });
           });

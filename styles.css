@@ -735,3 +735,5 @@ body.admin-editing .file-admin-add{display:inline-block;margin:.35rem 0;backgrou
 body.admin-editing .file-admin-delete{display:inline-block;background:none;border:0;cursor:pointer;font-size:.95rem;padding:.1rem .3rem}
 .subject-file-admin{display:flex;align-items:center;gap:.35rem}
 .subject-file-link{flex:1;display:flex;align-items:center;gap:.5rem;color:inherit;text-decoration:none;min-width:0}
+
+.subject-submit form{display:grid;gap:.45rem;margin-top:.4rem}.subject-submit input,.subject-submit select{width:100%;box-sizing:border-box;padding:.55rem .8rem;border:1px solid var(--border,#ddd);border-radius:12px;font:inherit;background:#fff}.subject-submit-msg{margin:0;font-weight:700}

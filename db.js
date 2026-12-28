@@ -291,6 +291,7 @@
       var data = {
         title: sub.title.slice(0, 200),
         subjectCode: sub.subjectCode || "",
+        kind: (sub.kind === "summary" || sub.kind === "exam") ? sub.kind : "",
         level: sub.level || 0,
         url: sub.url || "",
         fileName: sub.fileName || "",
