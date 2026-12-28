@@ -814,9 +814,9 @@
   function voteKey(e) { return e[0] + "|" + e[2]; }
   // ---------- تنبيه التقييم عند دخول الموقع + اختصار التبويب ----------
   // الطلب يظهر أول ما يدخل الطالب الموقع إذا فيه امتحان اليوم تقييمه فتح
-  // (من منتصف الوقت) وما قيّم وما ضغط «بعدين». «بقيّم» يودّيه لمكان
-  // التقييم، وإذا قيّم أو ضغط «بعدين» ما يطلع له مرة ثانية ذاك اليوم،
-  // ويقدر يرجع يدويًا من اختصار «تقييم امتحانات اليوم» في التبويبات.
+  // (من منتصف الوقت) وما قيّم بعد. «بقيّم» يودّيه لمكان التقييم، وإذا
+  // ضغط «بعدين» يرجع الإعلان كل ما يدخل الموقع لين يقيّم، وبعد التقييم
+  // ما يطلع له مرة ثانية ذاك اليوم.
   function myVotes() {
     // المعاينة تحفظ على الجهاز بمفتاح منفصل عشان ما تلوّث صوت الامتحان الحقيقي
     return loadJSON(votePreviewMode ? "thanawi-vote-preview-votes" : "thanawi-votes", {});
@@ -836,11 +836,12 @@
     (Array.isArray(keys) ? keys : [keys]).forEach(function (key) { if (key) seen[key] = 1; });
     try { localStorage.setItem(votePromptSeenKey(), JSON.stringify(seen)); } catch (e) {}
   }
-  // «بعدين»: ما تطلع النافذة مرة ثانية أبدًا لامتحانات اليوم، والطالب يروح
-  // بنفسه لمكان التقييم من اختصار التبويب متى ما بغى
+  // «بعدين»: يسكّر الإعلان لهذا الدخول بس، ويرجع يطلع كل ما يدخل
+  // الموقع مرة ثانية لين يقيّم
+  var votePromptDismissedThisEntry = false;
   function dismissVotePromptLater() {
     var box = document.getElementById("vote-prompt");
-    markVotePromptSeen(openVoteExams().map(voteKey).concat(votePromptKey));
+    votePromptDismissedThisEntry = true;
     if (box) box.hidden = true; // يكمّل تصفح محتوى المادة اللي فتحها
   }
   // امتحان المادة المفتوح تقييمه اليوم إن وجد
@@ -860,7 +861,7 @@
     var exam = openVoteExamForSubject(code, now);
     if (!exam) return null;
     var key = voteKey(exam);
-    if (hasVotedExam(key) || votePromptSeen()[key]) return null;
+    if (hasVotedExam(key) || votePromptDismissedThisEntry) return null;
     return exam;
   }
   function goToVote(key) {
@@ -882,7 +883,7 @@
     }
   }
   // معاينة شكل التنبيه والاختصار قبل ما يفتح أي تقييم: ?vote-preview
-  // نفس سلوك الحقيقي: إذا قيّم أو ضغط «بعدين» ما يطلع الإعلان مرة ثانية،
+  // نفس سلوك الحقيقي: «بعدين» يرجّع الإعلان كل دخول لين يقيّم،
   // بس الحفظ محلي بمفاتيح منفصلة ما تلوّث صوت الامتحان الحقيقي
   var votePreviewMode = typeof location !== "undefined" && /[?&]vote-preview\b/.test(location.search || "");
   var votesClosed = false, voteTodayCount = 0;
@@ -920,17 +921,12 @@
     var box = document.getElementById("vote-prompt");
     if (!box) return;
     // ما تظهر النافذة إذا قيّم أي امتحان اليوم وخلّص، أو ضغط «بعدين»
-    // قبل (كل امتحانات اليوم محفوظة «شافها») — في المعاينة مثل الحقيقي
+    // في هذا الدخول — وترجع في الدخول الجاي لين يقيّم
     var pending = openVoteExams().filter(function (e) { return !hasVotedExam(voteKey(e)); });
-    if (votesClosed || !pending.length || votedAnyOpenExam()) { box.hidden = true; return; }
-    var seen = votePromptSeen();
-    if (!exam || hasVotedExam(voteKey(exam)) || seen[voteKey(exam)]) {
-      exam = pending.filter(function (e) { return !seen[voteKey(e)]; })[0];
-    }
+    if (votesClosed || !pending.length || votedAnyOpenExam() || votePromptDismissedThisEntry) { box.hidden = true; return; }
+    if (!exam || hasVotedExam(voteKey(exam))) exam = pending[0];
     if (!exam) { box.hidden = true; return; }
     votePromptKey = voteKey(exam);
-    // ينحفظ إنه شاف الطلب من لحظة ظهوره، فما يتكرر أبدًا لهذا الامتحان
-    if (markSeen) markVotePromptSeen(votePromptKey);
     updateVotePromptTitle(exam);
     var rateLabel = L("votePromptRate", "بقيّم");
     if (rateLabel === "يقيّم الحين" || rateLabel === "يقيم الحين") rateLabel = "بقيّم";
@@ -946,7 +942,7 @@
       box.dataset.bound = "1";
       // الانتقال لمكان التقييم فقط عند ضغط «بقيّم»، مو عند اختيار المادة
       document.getElementById("vote-prompt-rate").addEventListener("click", function () {
-        markVotePromptSeen(votePromptKey);
+        votePromptDismissedThisEntry = true; // يرجع الدخول الجاي إذا ما قيّم
         goToVote(votePromptKey);
       });
       document.getElementById("vote-prompt-later").addEventListener("click", dismissVotePromptLater);
@@ -2078,8 +2074,8 @@
     }
     bindCommentSettings();
     // أول ما يدخل الموقع يطلع إعلان التقييم إذا فيه امتحان فتح تقييمه
-    // وما قيّم وما ضغط «بعدين» — مرة وحدة في كل دخول، وإذا قيّم أو
-    // ضغط «بعدين» ما يطلع له مرة ثانية. المعاينة مثل الحقيقي تمامًا.
+    // وما قيّم — مرة وحدة في كل دخول، و«بعدين» يرجّعه الدخول الجاي
+    // لين يقيّم، وبعد التقييم ما يطلع ذاك اليوم. المعاينة مثل الحقيقي.
     if (!voteEntryPromptShown && todays.length) {
       var firstPending = todays.filter(function (e) { return !hasVotedExam(voteKey(e)); })[0];
       showVotePrompt(firstPending || todays[0], false);
