@@ -864,3 +864,15 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 }
 
 .subject-submit-file{display:grid;gap:.35rem;font-weight:700}.subject-submit-file input{font-weight:400}.subject-file-download{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex:1}
+
+/* عد تنازلي حي للامتحانات والبثوث */
+.countdown{display:inline-block;font-weight:800;font-size:.85rem;color:var(--blue);background:rgba(0,71,171,.08);border-radius:999px;padding:.14rem .65rem;white-space:nowrap}
+.countdown.is-live{color:#b00020;background:rgba(176,0,32,.1)}
+.countdown.is-ended{color:#8a8a8a;background:#eee}
+.exam-countdown{display:block;width:fit-content;margin:.35rem auto .1rem;font-size:.95rem}
+.ad-countdown{font-size:.8rem}
+.golden-countdown{margin:.35rem 0 0}
+.golden-card.live{border-color:#b00020}
+.golden-card.past{filter:grayscale(1)}
+.join-btn.join-disabled{background:#bdbdbd!important;color:#f5f5f5;cursor:not-allowed;pointer-events:none;box-shadow:none}
+.ad-next-row{flex-wrap:wrap}

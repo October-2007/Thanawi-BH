@@ -505,7 +505,8 @@
     document.getElementById("exam-list").innerHTML = examDaysHTML(upcoming) +
       '<p class="exam-admin-add-day">' + examAddBtn("", "", "", "") + "</p>";
     document.getElementById("past-exams").innerHTML = examDaysHTML(past);
-    var next = upcoming[0];
+    var nowMs = Date.now();
+    var next = upcoming.filter(function (e) { return examEndsAt(e) > nowMs; })[0];
     if (next) {
       var dayExams = upcoming.filter(function (e) { return e[0] === next[0]; });
       var chips = periodGroups(dayExams).map(function (p) {
@@ -518,6 +519,7 @@
       }).join("");
       document.getElementById("bus-card").innerHTML =
         '<p class="next-head">📝 ' + EL("busNext", "أقرب امتحان") + ': <span data-exam-field="day" data-exam-index="' + next._idx + '">' + esc(next[1]) + '</span> <span data-exam-field="date" data-exam-index="' + next._idx + '">' + fmtDate(next[0]) + "</span></p>" +
+        '<p class="countdown exam-countdown" data-countdown data-kind="exam" data-start="' + examStartsAt(next) + '" data-end="' + examEndsAt(next) + '">' + countdownText(examStartsAt(next), examEndsAt(next), "exam") + "</p>" +
         '<div class="next-periods">' + chips + "</div>" +
         '<div class="times">🚌 <span data-exam-field="bus" data-exam-index="' + next._idx + '">' + esc(next[6]) + "</span></div>" +
         "<p>" + EL("busReturn", "عودة الحافلات") + " — " + EL("busNote", "أوقات عودة الحافلات من المدرسة في ذلك اليوم") + "</p>";
@@ -536,6 +538,78 @@
     var h = Number(m[1]);
     if (/ظهرًا|عصرًا|مساءً|ليلًا/.test(timeText) && h < 12) h += 12;
     return h * 60 + Number(m[2]);
+  }
+  // ---------- عد تنازلي حي (امتحانات وبثوث) بتوقيت البحرين ----------
+  function fmtCountdown(ms) {
+    var sec = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(sec / 86400), h = Math.floor(sec % 86400 / 3600),
+        m = Math.floor(sec % 3600 / 60), ss = sec % 60, parts = [];
+    if (d) parts.push(d === 1 ? "يوم" : d === 2 ? "يومين" : d + " أيام");
+    if (h) parts.push(h === 1 ? "ساعة" : h === 2 ? "ساعتين" : h + " ساعات");
+    if (m) parts.push(m === 1 ? "دقيقة" : m === 2 ? "دقيقتين" : m + " دقائق");
+    if (!d && !h && (ss || !m)) parts.push(ss === 1 ? "ثانية" : ss + " ثوانٍ");
+    return parts.join(" و");
+  }
+  function countdownState(start, end, now) {
+    var t = now == null ? Date.now() : now;
+    return t < start ? "before" : t < end ? "live" : "ended";
+  }
+  function countdownText(start, end, kind, now) {
+    var t = now == null ? Date.now() : now, st = countdownState(start, end, t);
+    if (st === "before") return "⏳ يبدأ بعد " + fmtCountdown(start - t);
+    if (st === "live") return "🔴 جارٍ الآن · ينتهي بعد " + fmtCountdown(end - t);
+    return kind === "exam" ? "انتهى الامتحان" : "انتهى البث";
+  }
+  function goldenTimes(g) {
+    var text = String(g.time || "");
+    var times = [], re = /(\d{1,2}):(\d{2})/g, m;
+    while ((m = re.exec(text))) times.push([Number(m[1]), Number(m[2])]);
+    if (!times.length || !g.date) return null;
+    var pm = /ظهرًا|عصرًا|مساءً|ليلًا/.test(text);
+    function at(pair) {
+      var h = pair[0];
+      if (pm && h < 12) h += 12;
+      if (!pm && h === 12) h = 0;
+      var p = g.date.split("-").map(Number);
+      return Date.UTC(p[0], p[1] - 1, p[2], h - 3, pair[1]); // البحرين UTC+3
+    }
+    var start = at(times[0]);
+    var end = times.length > 1 ? at(times[1]) : start + 3600000; // بلا نهاية مكتوبة: ساعة وحدة
+    if (end <= start) end += 3600000;
+    return { start: start, end: end };
+  }
+  function goldenCountdownHTML(g, cls) {
+    var t = goldenTimes(g); if (!t) return "";
+    return '<span class="countdown ' + (cls || "") + '" data-countdown data-kind="broadcast" data-start="' + t.start + '" data-end="' + t.end + '">' +
+      countdownText(t.start, t.end, "broadcast") + "</span>";
+  }
+  function joinBtnHTML(g, lv, style) {
+    if (!g.url) return "";
+    var t = goldenTimes(g);
+    if (t && countdownState(t.start, t.end) === "ended")
+      return '<span class="join-btn join-disabled" aria-disabled="true" title="انتهى البث">' + EL("pastBadge", "انتهى") + "</span>";
+    return '<a class="join-btn level-' + lv + '"' + (style || "") + ' href="' + escAttr(g.url) +
+      '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>";
+  }
+  var countdownTimer = null;
+  function tickCountdowns() {
+    var rerender = false;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-countdown]"), function (node) {
+      var start = Number(node.getAttribute("data-start")), end = Number(node.getAttribute("data-end"));
+      var kind = node.getAttribute("data-kind") || "broadcast";
+      var st = countdownState(start, end);
+      node.textContent = countdownText(start, end, kind);
+      node.classList.toggle("is-live", st === "live");
+      node.classList.toggle("is-ended", st === "ended");
+      if (node.getAttribute("data-state") && node.getAttribute("data-state") !== st) rerender = true;
+      node.setAttribute("data-state", st);
+    });
+    // عند عبور البداية/النهاية: إعادة رسم عشان الزر ينفصل ويصير رمادي فورًا
+    if (rerender && !document.body.classList.contains("admin-editing")) { renderExams(); renderGolden(); tickCountdowns(); }
+  }
+  function startCountdowns() {
+    tickCountdowns();
+    if (!countdownTimer) countdownTimer = setInterval(tickCountdowns, 1000);
   }
   function renderGolden() {
     var box = document.getElementById("golden-list");
@@ -561,7 +635,7 @@
       if (x.date !== y.date) return x.date < y.date ? -1 : 1;
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
-    var upcoming = all.filter(function (g) { return g.date >= today; }).length;
+    var upcoming = all.filter(function (g) { var t = goldenTimes(g); return !t || countdownState(t.start, t.end) !== "ended"; }).length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
       // بثوث اليوم كلها تبين (لو بثين اليوم يبين الاثنان)، وإذا ما فيه بث
@@ -575,8 +649,7 @@
             return '<span class="ad-next-row">' +
               '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
               '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
-              (nxt.url ? '<a class="join-btn level-' + nlv + '" href="' + escAttr(nxt.url) +
-                '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>" : "") +
+              goldenCountdownHTML(nxt, "ad-countdown") + joinBtnHTML(nxt, nlv) +
               "</span>";
           }).join("");
       } else { nextBox.innerHTML = ""; }
@@ -585,7 +658,8 @@
       "(" + all.length + " · " + EL("goldenUpcoming", "القادم منها") + " " + upcoming + ")";
     box.innerHTML = all.map(function (g) {
       var lv = primaryLevel(g.code);
-      var past = g.date < today, isToday = g.date === today;
+      var gt = goldenTimes(g), gState = gt ? countdownState(gt.start, gt.end) : (g.date < today ? "ended" : "before");
+      var past = gState === "ended", isToday = g.date === today && !past, isLive = gState === "live";
       var colored = /^#[0-9a-fA-F]{6}$/.test(g.color || "");
       var cardStyle = colored ? ' style="border-inline-start:6px solid ' + g.color + '"' : "";
       var codeStyle = colored ? ' style="color:' + g.color + '"' : "";
@@ -593,13 +667,13 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + '"' + cardStyle + '>' +
+      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + '"' + (past ? "" : cardStyle) + '>' +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
         '<div class="golden-row"><span class="golden-code level-' + lv + '"' + codeStyle + gf("code") + ">" + codeHTML(esc(g.code)) + "</span>" +
-        (g.url ? '<a class="join-btn level-' + lv + '"' + btnStyle + ' href="' + escAttr(g.url) + '" target="_blank" rel="noopener">' +
-          EL("joinBroadcast", "انضم للقاء") + "</a>" : "") + "</div>" +
+        joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
+        '<p class="golden-countdown">' + goldenCountdownHTML(g) + "</p>" +
         (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
     }).join("");
   }
@@ -1354,7 +1428,7 @@
   }
 
   function init() {
-    renderStats(); renderSubjects(); renderExams(); renderGolden(); initLevels(); initVote(); initSubmit(); bumpStat("visits"); initVisitorCounter();
+    renderStats(); renderSubjects(); renderExams(); renderGolden(); startCountdowns(); initLevels(); initVote(); initSubmit(); bumpStat("visits"); initVisitorCounter();
     document.getElementById("search").addEventListener("input", function (ev) {
       state.query = ev.target.value; renderSubjects();
     });
@@ -1397,7 +1471,7 @@
     });
     if (typeof SiteAdmin !== "undefined") {
       SiteAdmin.onLabelsChanged = function () {
-        renderStats(); renderSubjects(); renderExams(); renderGolden(); initLevels(); initVote(); initSubmit(); bumpStat("visits");
+        renderStats(); renderSubjects(); renderExams(); renderGolden(); startCountdowns(); initLevels(); initVote(); initSubmit(); bumpStat("visits");
         if (currentSubjectCode && !document.getElementById("subject-dialog").hidden) openSubject(currentSubjectCode);
         document.getElementById("toggle-past").textContent =
           pastBox.hidden ? L("showPast", "عرض الامتحانات السابقة أيضًا") : L("hidePast", "إخفاء الامتحانات السابقة");
@@ -1407,6 +1481,6 @@
 
   if (typeof document !== "undefined" && document.getElementById("subject-grid")) init();
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay };
+    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState };
   }
 })();
