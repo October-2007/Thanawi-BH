@@ -635,10 +635,11 @@
       if (x.date !== y.date) return x.date < y.date ? -1 : 1;
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
-    // البث المنتهي يبقى موجودًا لكن مسكّر فوق القادمة، ويطلع بضغط زر
+    // منتهية اليوم تبين في القائمة مع القادمة (رمادية)، ومنتهية الأيام الماضية مخفية داخل زر مطوي
     function isEnded(g) { var t = goldenTimes(g); return t ? countdownState(t.start, t.end) === "ended" : g.date < today; }
     var active = all.filter(function (g) { return !isEnded(g); });
-    var ended = all.filter(isEnded);
+    var visible = all.filter(function (g) { return !isEnded(g) || g.date === today; });
+    var pastDaysEnded = all.filter(function (g) { return isEnded(g) && g.date < today; });
     var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
@@ -666,7 +667,7 @@
     var cardHTML = function (g) {
       var lv = primaryLevel(g.code);
       var gt = goldenTimes(g), gState = gt ? countdownState(gt.start, gt.end) : (g.date < today ? "ended" : "before");
-      var past = gState === "ended", isToday = g.date === today && !past, isLive = gState === "live";
+      var past = gState === "ended", isToday = g.date === today, isLive = gState === "live", isUpcoming = gState === "before";
       var colored = /^#[0-9a-fA-F]{6}$/.test(g.color || "");
       var cardStyle = colored ? ' style="border-inline-start:6px solid ' + g.color + '"' : "";
       var codeStyle = colored ? ' style="color:' + g.color + '"' : "";
@@ -674,7 +675,7 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + '"' + (past ? "" : cardStyle) + '>' +
+      return '<article class="golden-card' + (past ? " past" : "") + (isToday && !past ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + '"' + (past ? "" : cardStyle) + '>' +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
@@ -686,12 +687,12 @@
     var endedFold = box.querySelector(".golden-ended-fold");
     var endedOpen = !!(endedFold && endedFold.open);
     box.innerHTML =
-      (ended.length
+      (pastDaysEnded.length
         ? '<details class="golden-ended-fold"' + (endedOpen ? " open" : "") + ">" +
-          '<summary class="golden-ended-btn">🗂️ البثوث اللي خلصت (' + ended.length + ") — اضغط عشان تطلع</summary>" +
-          '<div class="golden-ended-list">' + ended.map(cardHTML).join("") + "</div></details>"
+          '<summary class="golden-ended-btn">🗂️ بثوث الأيام الماضية اللي خلصت (' + pastDaysEnded.length + ") — اضغط عشان تطلع</summary>" +
+          '<div class="golden-ended-list">' + pastDaysEnded.map(cardHTML).join("") + "</div></details>"
         : "") +
-      (active.length ? active.map(cardHTML).join("")
+      (visible.length ? visible.map(cardHTML).join("")
         : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>');
   }
 

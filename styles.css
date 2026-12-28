@@ -910,3 +910,8 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 .ad-next-row.is-ended{filter:grayscale(1);opacity:.62}
 .ad-next-row.is-ended .ad-next-code{color:#777!important}
 @media (max-width:640px){.ad-next-row:nth-child(n+3){border-top:1px dashed var(--border)}.ad-next-row:nth-child(2){border-top:0}}
+
+/* قائمة البثوث: منتهية اليوم رمادية، والجارية/القادمة مبرزة أكثر */
+.golden-card.past{opacity:.55;background:#f0f0f0;box-shadow:none}
+.golden-card.upcoming{border:2px solid var(--gold);background:#fffdf4;box-shadow:0 3px 12px rgba(240,160,48,.28)}
+.golden-card.live{border:2.5px solid #b00020;background:#fff5f5;box-shadow:0 0 0 3px rgba(176,0,32,.18),0 4px 16px rgba(176,0,32,.3)}
