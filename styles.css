@@ -546,8 +546,6 @@ body.admin-editing .level-card .editable:focus{color:var(--ink)}
 .admin-db-inbox .admin-golden-row{flex-wrap:wrap;align-items:center}
 .admin-db-inbox .admin-golden-info{flex:1 1 100%}
 
-.visitor-counter{color:var(--muted);font-weight:700;margin:.2rem 0}
-.visitor-counter b{color:var(--green)}
 
 /* تعليقات الطلاب مثل مواقع التواصل: مخفية بزر 💬 وبطاقات صغيرة مدمجة */
 .vote-comments-wrap{margin-top:.7rem;border-top:1.5px solid var(--border);padding-top:.55rem}

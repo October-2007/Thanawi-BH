@@ -131,10 +131,7 @@
     ["vote-stars-label", "عبارة النجوم", "شنو تقييمك للامتحان؟"],
     ["vote-mood-label", "عبارة الخيارات", "وش صار معاك؟ اختر وحدة بس"],
     ["vote-comment-label", "عبارة التعليق", "تبي تقول شي زيادة؟ (اختياري)"],
-    ["vote-submit", "زر إرسال التقييم", "أرسل تقييمي"],
-    ["visitors-label", "عدّاد الزوار: العنوان", "👥 زوار الموقع"],
-    ["visitors-unique-label", "عدّاد الزوار: زائر", "زائر"],
-    ["visits-label", "عدّاد الزوار: الزيارات", "الزيارات"]
+    ["vote-submit", "زر إرسال التقييم", "أرسل تقييمي"]
   ];
 
   // أقسام الشاشة الرئيسية القابلة للتحريك اليدوي بالسحب والإفلات
@@ -1600,6 +1597,9 @@
     else if (isLoggedIn()) { showFab(); }
   }
 
+  window.addEventListener("thanawi-visitor-stats", function () {
+    if (typeof panelOpen !== "undefined" && panelOpen) renderAdminStats();
+  });
   applyStatic();
   initTriggers();
   watchDom();

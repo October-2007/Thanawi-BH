@@ -1294,15 +1294,12 @@
   // عدّاد زوار حقيقي عبر Firestore: زيارة واحدة لكل جلسة متصفح،
   // وزائر فريد لكل جهاز. بلا إعداد قاعدة بيانات يبقى الرقم «—» دون أرقام وهمية.
   function initVisitorCounter() {
-    var uniqueEl = document.getElementById("visitor-unique");
-    var visitsEl = document.getElementById("visitor-visits");
-    if (!uniqueEl || !visitsEl) return;
+    // الأرقام للأدمن بس في لوحة المشرف، مو مكشوفة للزوار في التذييل.
     if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
     ThanawiDB.subscribeVisitorStats(function (s) {
       window.__thanawiVisitorStats = { visits: Number(s.visits || 0), uniqueVisitors: Number(s.uniqueVisitors || 0) };
-      uniqueEl.textContent = Number(s.uniqueVisitors || 0).toLocaleString("en-US");
-      visitsEl.textContent = Number(s.visits || 0).toLocaleString("en-US");
-    }, function () { uniqueEl.textContent = "—"; visitsEl.textContent = "—"; });
+      try { window.dispatchEvent(new Event("thanawi-visitor-stats")); } catch (e) {}
+    }, function () {});
     var counted = false;
     try { counted = sessionStorage.getItem("thanawi-visit-counted") === "1"; } catch (e) {}
     if (!counted) {
