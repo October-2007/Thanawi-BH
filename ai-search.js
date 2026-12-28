@@ -15,7 +15,7 @@
     "مواد":"ماده","الماده":"ماده","مقرر":"ماده","مقررات":"ماده",
     "ملفات":"ملف","الملف":"ملف","لينك":"رابط","الرابط":"رابط",
     "درجات":"درجه","علامه":"درجه","نتائج":"درجه",
-    "بثوث":"بث","لايف":"بث","كتب":"كتاب","الكتاب":"كتاب","دروس":"درس","الدروس":"درس",
+    "بثوث":"بث","لايف":"بث","مراجعه":"بث","مراجعات":"بث","المراجعه":"بث","المراجعات":"بث","كتب":"كتاب","الكتاب":"كتاب","دروس":"درس","الدروس":"درس",
     "باجر":"باجر","باكر":"باجر","غدا":"باجر","بكره":"باجر",
     "ادمن":"ادمن","الادمن":"ادمن","مشرف":"ادمن","ادمنز":"ادمن",
     "قناه":"قناه","القناه":"قناه","ساعات":"ساعه","معدلي":"معدل","المعدل":"معدل",
@@ -36,7 +36,7 @@
       .replace(/(.)\1{2,}/g, "$1").replace(/\s+/g, " ").trim();
     t = t.replace(/ما فيه|ما فيها|ما في|مو موجود|مش موجود|غير موجود|غير متاح|مو متاح/g, "مفقود")
          .replace(/واتس اب/g, "واتساب")
-         .replace(/ساعه ذهبيه|الساعه الذهبيه|مراجعه ذهبيه/g, "بث")
+         .replace(/ساعه ذهبيه|الساعه الذهبيه|مراجعه ذهبيه|حصه مراجعه|حصص مراجعه|حصه بث/g, "بث")
          .replace(/دروس مطلوبه|الدروس المطلوبه|الدرس المطلوب/g, "مطلوبه")
          .replace(/امتحانات سابقه|امتحان سابق|اسئله سابقه/g, "سابق");
     return t.split(" ").map(function (w) { return SYN[w] || w; }).join(" ");
@@ -75,12 +75,81 @@
     for (var i = 0; i < EXAMS.length; i++) if (EXAMS[i][2] === code) return EXAMS[i];
     return null;
   }
-  function goldenOf(code) {
-    if (typeof GOLDEN === "undefined") return null;
-    var today = new Date().toISOString().slice(0, 10);
-    var upcoming = GOLDEN.filter(function (g) { return (!code || g[2] === code) && g[0] >= today; });
-    upcoming.sort(function (a, b) { return a[0] < b[0] ? -1 : 1; });
-    return upcoming[0] || null;
+  // «مراجعة» عند الطلاب تعني بث الساعة الذهبية
+  var GOLDEN_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function bahrainNow(override) {
+    if (override && override.date) return override;
+    try {
+      var parts = {};
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bahrain", year: "numeric",
+        month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date()).forEach(function (x) { parts[x.type] = x.value; });
+      return { date: parts.year + "-" + parts.month + "-" + parts.day,
+               minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+    } catch (e) {
+      var d = new Date();
+      return { date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+               String(d.getDate()).padStart(2, "0"), minutes: d.getHours() * 60 + d.getMinutes() };
+    }
+  }
+  function addDaysISO(iso, n) {
+    var p = iso.split("-").map(Number);
+    return new Date(Date.UTC(p[0], p[1] - 1, p[2] + n)).toISOString().slice(0, 10);
+  }
+  function fmtISODate(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function dayNameISO(iso) {
+    var p = iso.split("-").map(Number);
+    return GOLDEN_DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+  }
+  function goldenTimes(timeText) {
+    var ms = String(timeText || "").match(/(\d{1,2}):(\d{2})/g) || [];
+    function toMin(t) {
+      var m = t.match(/(\d{1,2}):(\d{2})/), h = Number(m[1]);
+      if (/ظهرًا|عصرًا|مساءً|ليلًا/.test(timeText) && h < 12) h += 12;
+      return h * 60 + Number(m[2]);
+    }
+    var start = ms.length ? toMin(ms[0]) : 0;
+    var end = ms.length > 1 ? toMin(ms[1]) : start + 60;
+    if (end <= start) end += 12 * 60;
+    return { start: start, end: end };
+  }
+  function allGolden() {
+    if (typeof GOLDEN === "undefined") return [];
+    var edits = (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenEdits) ? SiteAdmin.goldenEdits() : {};
+    var all = GOLDEN.map(function (g, i) {
+      var item = { date: g[0], day: g[1], code: g[2], teacher: g[3], time: g[4], url: g[5] };
+      var ed = edits[i];
+      if (ed) ["date", "day", "code", "teacher", "time"].forEach(function (f) {
+        if (ed[f] != null) item[f] = ed[f];
+      });
+      return item;
+    });
+    if (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenExtra) {
+      SiteAdmin.goldenExtra().forEach(function (g) {
+        all.push({ date: g.date, day: dayNameISO(g.date), code: g.code,
+                   teacher: g.teacher, time: g.time, url: g.url });
+      });
+    }
+    all.sort(function (x, y) {
+      if (x.date !== y.date) return x.date < y.date ? -1 : 1;
+      return goldenTimes(x.time).start - goldenTimes(y.time).start;
+    });
+    return all;
+  }
+  function upcomingGolden(code, now) {
+    return allGolden().filter(function (g) {
+      return (!code || g.code === code) &&
+        (g.date > now.date || (g.date === now.date && goldenTimes(g.time).end > now.minutes));
+    });
+  }
+  function goldenOn(date, code, now) {
+    return allGolden().filter(function (g) {
+      return g.date === date && (!code || g.code === code) &&
+        (date > now.date || goldenTimes(g.time).end > now.minutes);
+    });
+  }
+  function describeGolden(g) {
+    return g.day + " " + fmtISODate(g.date) + " · " + g.time + (g.teacher ? " · " + g.teacher : "");
   }
   function fileCount(code) {
     if (typeof SUBJECT_FILES === "undefined") return 0;
@@ -88,7 +157,7 @@
   }
   function subjHref(code) { return "?subject=" + encodeURIComponent(code) + "#subjects"; }
 
-  function search(query) {
+  function search(query, nowOverride) {
     var t = norm(query), toks = t.split(" ").filter(Boolean);
     if (!toks.length) return [];
     var code = subjectCode(query);
@@ -100,9 +169,15 @@
     var wantPast = has(toks, ["سابق", "نماذج"]);
     var wantBook = has(toks, ["كتاب"]);
     var wantLessons = has(toks, ["مطلوبه", "مطلوب", "ادرس", "مذاكره"]);
-    var wantExam = has(toks, ["امتحان", "متى", "جدول", "فتره", "موعد", "باجر"]);
+    var wantGoldenWord = has(toks, ["بث", "ذهبيه", "لقاء", "تيمز"]);
+    // «متى المراجعة/باجر» بث، و«متى الامتحان» امتحان
+    var wantExam = has(toks, ["امتحان", "جدول", "فتره", "موعد"]) ||
+      (!wantGoldenWord && has(toks, ["متى", "باجر"]));
     var wantBus = has(toks, ["حافله", "عوده", "ترجع"]);
-    var wantGolden = has(toks, ["بث", "ذهبيه", "لقاء", "تيمز", "مراجعه"]);
+    var wantGolden = wantGoldenWord;
+    var now = bahrainNow(nowOverride);
+    var wantTomorrow = has(toks, ["باجر"]);
+    var wantToday = has(toks, ["اليوم", "الحين"]);
     var wantGpa = has(toks, ["معدل", "حاسبه", "تراكمي", "فصلي", "درجه"]);
     var wantComplaint = has(toks, ["شكوى", "شكاوى", "مشكله", "ادمن", "مساعده", "ساعدني", "رقم", "تلفون", "هاتف", "صاحب", "تواصل"]);
     var wantGroup = has(toks, ["قروب", "قناه", "انضم", "واتساب"]);
@@ -135,10 +210,23 @@
           subjHref(c));
       }
       if (wantGolden) {
-        var g = goldenOf(c);
-        add(base + 28, "⭐", "بث الساعة الذهبية " + c,
-          g ? g[1] + " " + g[0] + " · " + g[4] + " · " + g[3] : "بثوث المراجعة الذهبية",
-          g && g[5] ? g[5] : "#golden", !!(g && g[5]));
+        var target = wantTomorrow ? addDaysISO(now.date, 1) : wantToday ? now.date : null;
+        var dayList = target ? goldenOn(target, c, now) : [];
+        var g = upcomingGolden(c, now)[0] || null;
+        if (target && dayList.length) {
+          dayList.forEach(function (dg) {
+            add(base + 34, "⭐", "مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
+              describeGolden(dg), dg.url || "#golden", !!dg.url);
+          });
+        } else if (target) {
+          add(base + 34, "⭐", "ما فيه مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
+            g ? "أقرب بث قادم: " + describeGolden(g) : "ما فيه بث قادم مسجل لهذه المادة",
+            g && g.url ? g.url : "#golden", !!(g && g.url));
+        } else {
+          add(base + 28, "⭐", "بث الساعة الذهبية " + c,
+            g ? describeGolden(g) : "ما فيه بث قادم مسجل لهذه المادة",
+            g && g.url ? g.url : "#golden", !!(g && g.url));
+        }
       }
       add(base + (wantSummary || wantPast || wantBook || wantLessons ? 26 : 20),
         wantBook ? "🏫" : wantLessons ? "📖" : wantPast ? "📝" : "📚",
@@ -154,10 +242,24 @@
     if (wantExam && !top.length)
       add(29, "📝", "جدول الامتحانات القادمة", "كل الأيام بالفترات الثلاث والدقائق المضافة والحافلات", "#exams");
     if (wantGolden && !top.length) {
-      var g2 = goldenOf("");
-      add(28, "⭐", "بثوث الساعة الذهبية",
-        g2 ? "أقرب بث: " + g2[2] + " · " + g2[1] + " " + g2[4] + " · " + g2[3] : "حصص مراجعة أونلاين على Teams",
-        "#golden");
+      var gTarget = wantTomorrow ? addDaysISO(now.date, 1) : wantToday ? now.date : null;
+      var gDay = gTarget ? goldenOn(gTarget, "", now) : [];
+      var g2 = upcomingGolden("", now)[0] || null;
+      if (gTarget && gDay.length) {
+        gDay.forEach(function (dg) {
+          add(34, "⭐", "مراجعة " + dg.code + (wantTomorrow ? " باجر" : " اليوم"),
+            describeGolden(dg), dg.url || "#golden", !!dg.url);
+        });
+      } else if (gTarget) {
+        add(34, "⭐", "ما فيه مراجعة " + (wantTomorrow ? "باجر" : "اليوم"),
+          g2 ? "أقرب بث قادم: " + g2.code + " · " + describeGolden(g2)
+             : "ما فيه بثوث قادمة مسجلة في الموقع",
+          g2 && g2.url ? g2.url : "#golden", !!(g2 && g2.url));
+      } else {
+        add(28, "⭐", "بثوث الساعة الذهبية",
+          g2 ? "أقرب بث: " + g2.code + " · " + describeGolden(g2) : "حصص مراجعة أونلاين على Teams",
+          g2 && g2.url ? g2.url : "#golden", !!(g2 && g2.url));
+      }
     }
     if (wantGpa)
       add(27, "🧮", "حاسبة المعدل", "احسب معدلك الفصلي والتراكمي بساعات موادك الصحيحة", "gpa.html");

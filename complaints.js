@@ -24,6 +24,7 @@
     "ملفات": "ملف", "الملف": "ملف", "لينك": "رابط", "الرابط": "رابط", "روابط": "رابط",
     "درجات": "درجه", "علامه": "درجه", "علامات": "درجه", "نتيجه": "درجه", "نتائج": "درجه",
     "بثوث": "بث", "لايف": "بث", "مباشر": "بث",
+    "مراجعه": "بث", "مراجعات": "بث", "المراجعه": "بث", "المراجعات": "بث",
     "كتب": "كتاب", "الكتاب": "كتاب",
     "دروس": "درس", "الدروس": "درس",
     "ارسل": "اضيف", "اضيف": "اضيف", "ارفع": "اضيف", "احط": "اضيف", "اضافه": "اضيف", "انشر": "اضيف",
@@ -47,7 +48,7 @@
     t = t.replace(/ما فيه|ما فيها|ما في|مو موجود|مش موجود|غير موجود|غير متاح|مو متاح|مش متاح/g, "مفقود")
          .replace(/ما يشتغل|ما يفتح|ما ينفتح|ما ينزل|ما يطلع|ما يبين|لا يعمل|لا يفتح/g, "عطل")
          .replace(/واتس اب/g, "واتساب")
-         .replace(/ساعه ذهبيه|الساعه الذهبيه/g, "بث")
+         .replace(/ساعه ذهبيه|الساعه الذهبيه|حصه مراجعه|حصص مراجعه|حصه بث/g, "بث")
          .replace(/دروس مطلوبه|الدروس المطلوبه|الدرس المطلوب/g, "مطلوبه");
     return t.split(" ").map(function (w) { return SYN[w] || w; }).join(" ");
   }
@@ -91,6 +92,121 @@
   };
   function subjLink(code) {
     return code ? { href: "index.html?subject=" + encodeURIComponent(code) + "#subjects", label: "📚 بطاقة " + code } : L.subjects;
+  }
+
+  // ---------- بثوث الساعة الذهبية: «مراجعة» عند الطلاب تعني البث ----------
+  var GOLDEN_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function bahrainNow(override) {
+    if (override && override.date) return override;
+    try {
+      var parts = {};
+      new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Bahrain", year: "numeric",
+        month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })
+        .formatToParts(new Date()).forEach(function (x) { parts[x.type] = x.value; });
+      return { date: parts.year + "-" + parts.month + "-" + parts.day,
+               minutes: Number(parts.hour) * 60 + Number(parts.minute) };
+    } catch (e) {
+      var d = new Date();
+      return { date: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" +
+               String(d.getDate()).padStart(2, "0"), minutes: d.getHours() * 60 + d.getMinutes() };
+    }
+  }
+  function addDaysISO(iso, n) {
+    var p = iso.split("-").map(Number);
+    var d = new Date(Date.UTC(p[0], p[1] - 1, p[2] + n));
+    return d.toISOString().slice(0, 10);
+  }
+  function fmtISODate(iso) { var p = iso.split("-"); return p[2] + "/" + p[1] + "/" + p[0]; }
+  function dayNameISO(iso) {
+    var p = iso.split("-").map(Number);
+    return GOLDEN_DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()];
+  }
+  function goldenTimes(timeText) {
+    var ms = String(timeText || "").match(/(\d{1,2}):(\d{2})/g) || [];
+    function toMin(t) {
+      var m = t.match(/(\d{1,2}):(\d{2})/), h = Number(m[1]);
+      if (/ظهرًا|عصرًا|مساءً|ليلًا/.test(timeText) && h < 12) h += 12;
+      return h * 60 + Number(m[2]);
+    }
+    var start = ms.length ? toMin(ms[0]) : 0;
+    var end = ms.length > 1 ? toMin(ms[1]) : start + 60;
+    if (end <= start) end += 12 * 60;
+    return { start: start, end: end };
+  }
+  function allGolden() {
+    if (typeof GOLDEN === "undefined") return [];
+    var edits = (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenEdits) ? SiteAdmin.goldenEdits() : {};
+    var all = GOLDEN.map(function (g, i) {
+      var item = { date: g[0], day: g[1], code: g[2], teacher: g[3], time: g[4], url: g[5] };
+      var ed = edits[i];
+      if (ed) ["date", "day", "code", "teacher", "time"].forEach(function (f) {
+        if (ed[f] != null) item[f] = ed[f];
+      });
+      return item;
+    });
+    if (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenExtra) {
+      SiteAdmin.goldenExtra().forEach(function (g) {
+        all.push({ date: g.date, day: dayNameISO(g.date), code: g.code,
+                   teacher: g.teacher, time: g.time, url: g.url });
+      });
+    }
+    all.sort(function (x, y) {
+      if (x.date !== y.date) return x.date < y.date ? -1 : 1;
+      return goldenTimes(x.time).start - goldenTimes(y.time).start;
+    });
+    return all;
+  }
+  function describeGolden(g) {
+    return g.code + " " + g.day + " " + fmtISODate(g.date) + " الساعة " + g.time +
+      (g.teacher ? " مع " + g.teacher : "");
+  }
+  function joinLink(g) {
+    return g && g.url ? { href: g.url, label: "⭐ انضم لبث " + g.code, external: true } : null;
+  }
+  function goldenAnswer(c) {
+    var now = bahrainNow(c.now), today = now.date, tomorrow = addDaysISO(today, 1);
+    var all = allGolden();
+    var upcoming = all.filter(function (g) {
+      return g.date > today || (g.date === today && goldenTimes(g.time).end > now.minutes);
+    });
+    var scoped = c.code ? upcoming.filter(function (g) { return g.code === c.code; }) : upcoming;
+    var wantTomorrow = /(^| )باجر( |$)/.test(c.t || "");
+    var wantToday = /(^| )(اليوم|الحين)( |$)/.test(c.t || "");
+    function dayAnswer(target, label) {
+      var dayList = all.filter(function (g) {
+        return g.date === target && (!c.code || g.code === c.code) &&
+          (target > today || goldenTimes(g.time).end > now.minutes);
+      });
+      if (dayList.length) {
+        return { a: "إيه، فيه مراجعة " + label + " (" + dayNameISO(target) + " " + fmtISODate(target) + "): " +
+                 dayList.map(describeGolden).join("، وبعدها ") +
+                 ". اضغط «انضم» وقت البث وبيفتح لك Teams.",
+                 links: dayList.map(joinLink).filter(Boolean).concat([L.golden]) };
+      }
+      var next = scoped[0];
+      return { a: "لا، ما فيه مراجعة (بث ساعة ذهبية) " + label + " " + dayNameISO(target) + " " +
+               fmtISODate(target) + (c.code ? " لمادة " + c.code : "") + ". " +
+               (next ? "أقرب بث قادم: " + describeGolden(next) + "."
+                     : "وما فيه بثوث قادمة مسجلة بعدها في الموقع."),
+               links: [joinLink(next), L.golden].filter(Boolean) };
+    }
+    if (wantTomorrow) return dayAnswer(tomorrow, "باجر");
+    if (wantToday) return dayAnswer(today, "اليوم");
+    var next = scoped[0];
+    if (!next) {
+      return { a: "ما فيه مراجعة (بث ساعة ذهبية) قادمة مسجلة" +
+               (c.code ? " لمادة " + c.code : "") + " في الموقع الحين. قائمة البثوث كلها في قسم الساعة الذهبية، وإذا نزل بث جديد بيطلع هناك وفي لافتة الإعلانات فوق الرئيسية.",
+               links: [L.golden] };
+    }
+    var when = next.date === today
+      ? (goldenTimes(next.time).start <= now.minutes ? "شغالة الحين" : "اليوم")
+      : next.date === tomorrow ? "باجر" : "";
+    var after = scoped[1];
+    return { a: "أقرب مراجعة قادمة (بث الساعة الذهبية)" + (c.code ? " لمادة " + c.code : "") +
+             (when ? " " + when : "") + ": " + describeGolden(next) +
+             (after && !c.code ? ". وبعدها: " + describeGolden(after) : "") +
+             ". اضغط «انضم» وقت البث وبيفتح لك Teams.",
+             links: [joinLink(next), L.golden].filter(Boolean) };
   }
 
   // كل نية: عبارات قوية + كلمات مفتاحية + جواب بخطوات عملية وروابط
@@ -145,15 +261,16 @@
       keys: ["كتاب", "الكتروني"],
       ans: function (c) { return { a: "كتاب كل مادة داخل بطاقتها بقسم الكتاب، برابطه المباشر من بوابة edunet الرسمية لأغلب المواد. افتح المادة" + (c.code ? " " + c.code : "") + " من قسم المواد واضغط زر الكتاب. مواد الإنجليزي وبعض المواد ما لها كتاب إلكتروني في البوابة، وبيطلع لك تلميح يشرح شلون توصل له من البوابة.", links: [subjLink(c.code)] }; } },
     { id: "lessons", phrases: ["مطلوبه", "درس مطلوب", "شنو المطلوب", "شنو ادرس"],
-      keys: ["مطلوبه", "مطلوب", "ادرس", "مذاكره", "مراجعه"],
+      keys: ["مطلوبه", "مطلوب", "ادرس", "مذاكره"],
       ans: function (c) { return { a: "الدروس المطلوبة لكل مادة داخل بطاقتها: شريحة الخطة الرسمية كما هي، وتحتَها الجدول النصي بالدروس والصفحات. افتح المادة" + (c.code ? " " + c.code : "") + " واضغط الشريحة لتكبيرها. ذي هي الدروس اللي يجي منها الامتحان، فركّز عليها أول.", links: [subjLink(c.code), L.lessons] }; } },
     { id: "subject-missing", phrases: ["ماده مفقود", "ماده غير موجود", "ما القى ماده", "ماده مو موجوده"],
       keys: ["مفقود", "ماده"],
       need: ["مفقود", "ماده"],
       ans: function (c) { return { a: "إذا ما لقيت مادتك: ١) اكتب رمزها في بحث المواد" + (c.code ? " مثل " + c.code : "") + " وتأكد من الرمز (مثل انج101 مو انج 101). ٢) جرّب فلتر «الكل» و«كل الفصول» لأن بعض المواد ما تظهر عند اختيار سنة أو فصل معين. ٣) إذا بقى مو موجودة، كلم الأدمنز على واتساب تحت واذكر رمز المادة واسمها عشان يضيفونها.", links: [L.subjects] }; } },
-    { id: "golden", phrases: ["بث ذهبي", "مراجعه ذهبيه", "انضم بث", "رابط بث", "متى بث", "بث انج", "بث ماده"],
-      keys: ["بث", "ذهبيه", "مراجعه", "انضم", "لقاء", "تيمز"],
-      ans: function () { return { a: "بثوث الساعة الذهبية حصص مراجعة أونلاين على Teams قبل الامتحانات. أقرب بث قادم يطلع في لافتة الإعلانات فوق الرئيسية بزر «انضم للقاء»، وقائمة البثوث كلها بقسم المراجعة الذهبية ملوّنة حسب مستوى المادة مع المعلم والوقت. اضغط «انضم للقاء» وقت البث وبيفتح لك Teams.", links: [L.golden, L.home] }; } },
+    { id: "golden", phrases: ["بث باجر", "في بث", "متى بث", "بث اليوم", "بث ذهبي", "انضم بث", "رابط بث", "بث انج", "بث ماده", "حصه بث"],
+      keys: ["بث", "ذهبيه", "انضم", "لقاء", "تيمز", "باجر", "اليوم"],
+      needAny: ["بث", "ذهبيه", "لقاء", "تيمز"],
+      ans: goldenAnswer },
     { id: "division", phrases: ["تخصص", "ادبي", "كيم حيا", "فيز ريض", "تجاري", "سنه فصل"],
       keys: ["تخصص", "ادبي", "تجاري", "علمي"],
       ans: function () { return { a: "تقسيمة المواد حسب السنة والفصل والتخصص (أدبي، كيم-حيا، فيز-ريض، تجاري) موجودة في حاسبة المعدل: اختر سنتك وفصلك وتخصصك وبتطلع موادك. وفي قسم المواد تقدر تفلتر بالسنة والفصل. إذا مادتك ما ظهرت، جرّب «الكل» و«كل الفصول».", links: [L.gpa, L.subjects] }; } },
@@ -181,7 +298,7 @@
       ans: function () { return { a: "أقدر أساعدك في: ملخص مادة مفقود، شلون ترسل ملف، رابط ما يشتغل، وقت امتحان أو حافلة، التقييم، حاسبة المعدل، القروبات والقناة، الكتاب والدروس المطلوبة، وبثوث الساعة الذهبية. اكتب مشكلتك بتفصيل أكثر واذكر اسم المادة إن وجدت، أو كلم الأدمنز على واتساب تحت.", links: [L.subjects, L.exams] }; } }
   ];
 
-  function autoReply(text) {
+  function autoReply(text, nowOverride) {
     var t = norm(text);
     var toks = t.split(" ").filter(Boolean);
     var code = subjectCode(text);
@@ -197,10 +314,13 @@
       });
       if (it.need && !it.need.every(function (n) { return keyHits[norm(n)]; })) score = Math.min(score, 2);
       if (it.needAny && !it.needAny.some(function (n) { return keyHits[norm(n)]; })) score = Math.min(score, 2);
+      // «مراجعة باجر» بث ساعة ذهبية، مو امتحان: لا يسرقها جواب الامتحانات
+      if ((it.id === "exam-time" || it.id === "lessons") &&
+          toks.indexOf("بث") !== -1 && toks.indexOf("امتحان") === -1) score = Math.min(score, 2);
       if (score > bestScore) { bestScore = score; best = it; }
     });
     if (best && bestScore >= 4) {
-      var r = best.ans({ code: code, text: text });
+      var r = best.ans({ code: code, text: text, t: t, now: nowOverride });
       return { a: r.a, links: r.links || [], intent: best.id, score: bestScore };
     }
     if (code) {
@@ -309,6 +429,7 @@
         replyBox.appendChild(document.createElement("br"));
         var a = el("a", "btn btn-outline", l.label);
         a.href = l.href;
+        if (l.external) { a.target = "_blank"; a.rel = "noopener"; }
         a.style.marginTop = ".4rem";
         a.style.display = "inline-block";
         replyBox.appendChild(a);
