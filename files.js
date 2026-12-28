@@ -772,6 +772,18 @@ const SUBJECT_FILES = [
   ["انج101", "english 101 final.pdf", "https://thanawi-bh.web.app/group-files/eng101-final-revision.pdf", "ملخصات"],
   ["انج101", "Eng-101-Final-Exam.zip", "https://thanawi-bh.web.app/group-files/eng101-final-exam.zip", "امتحانات سابقة"],
   ["ريض365", "Math-365-Al-Ta3awon-School.pdf", "https://thanawi-bh.web.app/group-files/math365-taawon.pdf", "ملخصات"],
+  ["ريض365", "-365-2025_compress.pdf", "https://thanawi-bh.web.app/group-files/math365-2025.pdf", "ملخصات"],
+  ["ريض365", "Math-365-Abdeen.pdf", "https://thanawi-bh.web.app/group-files/math365-abdeen.pdf", "ملخصات"],
+  ["ريض365", "final 365 11-24.pdf", "https://thanawi-bh.web.app/group-files/math365-final.pdf", "ملخصات"],
+  ["ريض365", "بوربوينت ريض365 كاملًا.pdf", "https://thanawi-bh.web.app/group-files/math365-powerpoint.pdf", "ملخصات"],
+  ["انج218", "فقرات eng218.pdf", "https://thanawi-bh.web.app/group-files/eng218-paragraphs.pdf", "ملخصات"],
+  ["انج218", "Eng_218 للنهائي.pdf", "https://thanawi-bh.web.app/group-files/eng218-final.pdf", "ملخصات"],
+  ["انج218", "Eng218 Writing Samples.pdf", "https://thanawi-bh.web.app/group-files/eng218-writing-samples.pdf", "ملخصات"],
+  ["انج218", "ENG218 Booklet.pdf", "https://thanawi-bh.web.app/group-files/eng218-booklet.pdf", "ملخصات"],
+  ["ريض362", "ورقة القوانين - ريض362.pdf", "https://thanawi-bh.web.app/group-files/math362-laws.pdf", "ملخصات"],
+  ["ريض362", "ملخص مراجعة الامتحان النهائي - ريض362.pdf", "https://thanawi-bh.web.app/group-files/math362-final-summary.pdf", "ملخصات"],
+  ["ريض362", "المراجعة النهائية ريض362 - نسخة الحل.pdf", "https://thanawi-bh.web.app/group-files/math362-final-revision-answers.pdf", "ملخصات"],
+  ["ريض362", "المراجعة النهائية ريض362 - نسخة الأسئلة.pdf", "https://thanawi-bh.web.app/group-files/math362-final-revision-questions.pdf", "ملخصات"],
 ];
 
 // ALMANAHJ_FILES: ملفات المناهج الأساسية حسب رمز المادة ونوعها
