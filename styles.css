@@ -992,3 +992,26 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
   .level-group{margin-top:.45rem;font-size:.76rem;padding:.42rem .15rem;gap:.22rem}
   .level-group::before{width:14px;height:14px}
 }
+
+/* القناة بنفس جو بطاقات المستويات + التبويبات تحت البحث + تقريب القناة من القروبات */
+body.home .ai-search{margin-bottom:.45rem}
+.main-nav{margin:.1rem auto .55rem}
+.channel-strip{margin-top:.2rem}
+.ad-channel{position:relative;overflow:hidden;min-height:56px;border-radius:22px;
+  background:linear-gradient(145deg,#005c2e,#007a3d 55%,#00a651);
+  box-shadow:0 10px 22px rgba(0,166,81,.32),inset 0 1px 0 rgba(255,255,255,.25)}
+.ad-channel::before{content:"";position:absolute;width:130px;height:130px;border-radius:50%;
+  border:22px solid rgba(255,255,255,.13);inset-inline-start:-60px;bottom:-85px}
+.ad-channel::after{content:"";position:absolute;width:110px;height:110px;border-radius:50%;
+  background:radial-gradient(circle,rgba(240,160,48,.5),transparent 70%);inset-inline-end:-35px;top:-55px}
+.ad-channel>*{position:relative;z-index:1}
+.ad-channel-text{text-shadow:0 1px 3px rgba(0,0,0,.25)}
+.ad-channel:hover,.ad-channel:focus-visible{transform:translateY(-2px);
+  box-shadow:0 14px 26px rgba(0,166,81,.38),inset 0 1px 0 rgba(255,255,255,.3)}
+.level-options{margin-top:.55rem}
+.level-options h2{margin-bottom:.45rem}
+@media (max-width:640px){
+  .main-nav{margin-bottom:.45rem}
+  .ad-channel{min-height:52px;border-radius:18px}
+  .level-options{margin-top:.45rem}
+}
