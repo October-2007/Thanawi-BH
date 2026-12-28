@@ -549,7 +549,7 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + '"' + cardStyle + '>' +
+      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + '"' + cardStyle + '>' +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +

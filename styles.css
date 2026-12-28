@@ -221,6 +221,7 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
 .golden-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:.5rem}
 .golden-card{border:1.5px solid var(--border);border-radius:14px;padding:.6rem .75rem;background:var(--paper-soft)}
 .golden-card.past{opacity:.55}
+.golden-card.today{border:2.5px solid #f5c400;background:#fffbe8;box-shadow:0 0 0 3px rgba(245,196,0,.35),0 0 18px 4px rgba(245,196,0,.55)}
 .golden-meta{margin:0;color:var(--muted);font-size:.85rem}
 .golden-row{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-top:.2rem}
 .golden-code{font-size:1.12rem;font-weight:800}
