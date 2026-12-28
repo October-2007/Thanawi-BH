@@ -72,6 +72,9 @@ const LINKS = {
   channel: "https://whatsapp.com/channel/0029VbDcZgk5q08ltaKJAf0Z",
   lessonPlans: "https://www.edunet.bh/Econtent/LessonsGuide",
   almanahjPlans: "https://almanahj.com/bh/id=16102",
+  adminWhats1: "+973 3211 0068",
+  adminWhats2: "+973 3919 0923",
+  adminWhats3: "+973 3693 8747",
   groups: {
     1: "https://chat.whatsapp.com/JxxYO0Kt9muL8Nj1Osd084",
     2: "https://chat.whatsapp.com/DXbhOvZb4JR11e6Z6aQO8M?mode=gi_t",
