@@ -587,8 +587,10 @@
   function joinBtnHTML(g, lv, style) {
     if (!g.url) return "";
     var t = goldenTimes(g);
+    // البث المنتهي يبقى رابطه شغالًا عشان الطلاب يوصلون للتسجيل
     if (t && countdownState(t.start, t.end) === "ended")
-      return '<span class="join-btn join-disabled" aria-disabled="true" title="انتهى البث">' + EL("pastBadge", "انتهى") + "</span>";
+      return '<a class="join-btn join-recording level-' + lv + '" href="' + escAttr(g.url) +
+        '" target="_blank" rel="noopener" title="انتهى البث — اضغط للتسجيل">' + EL("recordingBroadcast", "🎬 التسجيل") + "</a>";
     return '<a class="join-btn level-' + lv + '"' + (style || "") + ' href="' + escAttr(g.url) +
       '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>";
   }
@@ -607,7 +609,7 @@
       if (hideAfter && Date.now() >= hideAfter) rerender = true;
       node.setAttribute("data-state", st);
     });
-    // عند عبور البداية/النهاية: إعادة رسم عشان الزر ينفصل ويصير رمادي فورًا
+    // عند عبور البداية/النهاية: إعادة رسم عشان حالة البث وزر التسجيل يتحدثان فورًا
     if (rerender && !document.body.classList.contains("admin-editing")) { renderExams(); renderGolden(); tickCountdowns(); }
   }
   function startCountdowns() {
@@ -663,7 +665,8 @@
           shown.map(function (nxt) {
             var nlv = primaryLevel(nxt.code);
             var nxtEnded = isEnded(nxt);
-            return '<span class="ad-next-row' + (nxtEnded ? " is-ended" : "") + '">' +
+            var nxtT = goldenTimes(nxt), nxtLive = nxtT ? countdownState(nxtT.start, nxtT.end) === "live" : false;
+            return '<span class="ad-next-row' + (nxt.date === today ? " is-today" : "") + (nxtLive ? " is-live" : "") + (nxtEnded ? " is-ended" : "") + '">' +
               '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
               '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
               (nxtEnded ? '<span class="past-badge">انتهى</span>' : "") +
@@ -684,7 +687,7 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + (isToday && !past ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + '"' + (past ? "" : cardStyle) + '>' +
+      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + '"' + (past ? "" : cardStyle) + '>' +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
