@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#c4c4c4">
 <link rel="icon" href="favicon.svg?v=logo-full-4" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest?v=logo-full-4">
-<link rel="stylesheet" href="styles.css?v=1799019600">
+<link rel="stylesheet" href="styles.css?v=1799023200">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -58,7 +58,7 @@
   <nav class="main-nav" aria-label="أقسام الموقع">
     <a href="#subjects" data-edit="nav-subjects">المواد</a>
     <a href="#exams" data-edit="nav-exams">الامتحانات القادمة</a>
-    <a href="#vote" data-edit="nav-vote" hidden>تقييم الامتحان</a>
+    <a href="#vote" id="nav-vote-shortcut" class="nav-vote-shortcut" hidden><span class="nav-vote-label" data-edit="nav-vote">تقييم امتحانات اليوم</span><span id="nav-vote-badge" class="nav-vote-badge" hidden></span></a>
     <a href="gpa.html" data-edit="nav-gpa">حاسبة المعدل</a>
     <a href="complaints.html" data-edit="nav-complaints">الشكاوى والمساعدة</a>
   </nav>
@@ -112,6 +112,8 @@
         <select id="vote-exam" aria-label="اختر الامتحان"></select>
       </label>
       <p id="vote-day-note" class="vote-day-note" role="status" hidden></p>
+      <p id="vote-closed-note" class="vote-comments-closed-note" role="status" hidden>🔒 التقييمات موقوفة الحين من الأدمن</p>
+      <div id="vote-avg-stars" class="vote-avg-stars" aria-live="polite"></div>
       <fieldset class="vote-q vote-stars-q" id="vote-stars-field">
         <legend data-edit="vote-stars-label">شنو تقييمك للامتحان؟</legend>
         <div class="stars" dir="ltr">
@@ -142,6 +144,12 @@
       <button type="submit" id="vote-submit-btn" class="btn btn-green" data-edit="vote-submit">أرسل تقييمي</button>
       <div id="vote-result" class="vote-result" aria-live="polite"></div>
     </form>
+    <div id="vote-comments-admin" class="vote-comments-admin" hidden>
+      <button type="button" id="vote-comments-close-btn" class="vote-comments-admin-btn">🔒 سكّر التعليقات</button>
+      <button type="button" id="vote-ratings-close-btn" class="vote-comments-admin-btn">🔒 وقّف التقييمات</button>
+      <span id="vote-comments-admin-note" class="vote-comments-admin-note"></span>
+      <div id="vote-admin-ratings" class="vote-admin-ratings" hidden></div>
+    </div>
     <div class="vote-comments-wrap" id="vote-comments-wrap">
       <button type="button" id="vote-comments-toggle" class="vote-comments-toggle" aria-expanded="false" aria-controls="vote-comments">
         <span id="vote-comments-title-text" data-edit-label="voteCommentsTitle">💬 تعليقات الطلاب</span>
@@ -149,10 +157,6 @@
         <span class="vote-comments-chevron" aria-hidden="true">▾</span>
       </button>
       <p id="vote-comments-closed-note" class="vote-comments-closed-note" data-edit-label="voteCommentsClosed" hidden>🔒 التعليقات مسكّرة الحين من الأدمن</p>
-      <div id="vote-comments-admin" class="vote-comments-admin" hidden>
-        <button type="button" id="vote-comments-close-btn" class="vote-comments-admin-btn">🔒 سكّر التعليقات</button>
-        <span id="vote-comments-admin-note" class="vote-comments-admin-note"></span>
-      </div>
       <div id="vote-comments" class="vote-comments" aria-live="polite" hidden></div>
     </div>
   </section>
@@ -278,16 +282,27 @@
   </div>
 </div>
 
-<script src="data.js?v=1799019600"></script>
-<script src="files.js?v=1799019600"></script>
-<script src="plan-images.js?v=1799019600"></script>
-<script src="books.js?v=1799019600"></script>
-<script src="lessons.js?v=1799019600"></script>
-<script src="firebase-config.js?v=1799019600"></script>
-<script src="db.js?v=1799019600"></script>
-<script src="admin.js?v=1799019600"></script>
-<script src="division.js?v=1799019600"></script>
-<script src="app.js?v=1799019600"></script>
-<script src="ai-search.js?v=1799019600"></script>
+<div id="vote-prompt" class="dialog-backdrop vote-prompt-backdrop" hidden>
+  <div class="dialog vote-prompt" role="dialog" aria-modal="true" aria-labelledby="vote-prompt-title">
+    <h3 id="vote-prompt-title"></h3>
+    <div id="vote-prompt-exams" class="vote-prompt-exams" aria-label="امتحانات اليوم المفتوح تقييمها"></div>
+    <div class="vote-prompt-actions">
+      <button type="button" id="vote-prompt-rate" class="btn vote-prompt-rate"></button>
+      <button type="button" id="vote-prompt-later" class="btn vote-prompt-later"></button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js?v=1799023200"></script>
+<script src="files.js?v=1799023200"></script>
+<script src="plan-images.js?v=1799023200"></script>
+<script src="books.js?v=1799023200"></script>
+<script src="lessons.js?v=1799023200"></script>
+<script src="firebase-config.js?v=1799023200"></script>
+<script src="db.js?v=1799023200"></script>
+<script src="admin.js?v=1799023200"></script>
+<script src="division.js?v=1799023200"></script>
+<script src="app.js?v=1799023200"></script>
+<script src="ai-search.js?v=1799023200"></script>
 </body>
 </html>
