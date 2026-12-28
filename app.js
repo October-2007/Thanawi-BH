@@ -570,16 +570,11 @@
       var shown = todayList.length ? todayList
         : all.filter(function (g) { return g.date > today; }).slice(0, 2);
       if (shown.length) {
-        nextBox.innerHTML = '<span class="ad-next-label" data-edit-label="' +
-          (todayList.length ? "adTodayBroadcasts" : "adNextBroadcast") + '">' +
-          (todayList.length ? L("adTodayBroadcasts", "⏰ بثوث اليوم — الساعة الذهبية")
-                            : L("adNextBroadcast", "⏰ أقرب بث ساعة ذهبية")) + "</span>" +
-          shown.map(function (nxt) {
+        nextBox.innerHTML = shown.map(function (nxt) {
             var nlv = primaryLevel(nxt.code);
             return '<span class="ad-next-row">' +
               '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
-              '<span class="ad-next-meta">' + esc(nxt.day) + " · " + fmtDate(nxt.date) + " · " + esc(nxt.time) +
-              (nxt.teacher ? " · " + esc(nxt.teacher) : "") + '</span>' +
+              '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
               (nxt.url ? '<a class="join-btn level-' + nlv + '" href="' + escAttr(nxt.url) +
                 '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>" : "") +
               "</span>";
