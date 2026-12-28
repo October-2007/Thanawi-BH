@@ -437,13 +437,29 @@
   }
   function applySectionOrder() {
     var main = document.querySelector("main");
-    if (!main || !content.sectionOrder.length) return;
+    if (!main) return;
     var els = sectionEls();
     var byId = {};
     els.forEach(function (n) { byId[n.getAttribute("data-section")] = n; });
-    var ordered = content.sectionOrder.map(function (id) { return byId[id]; }).filter(Boolean);
-    els.forEach(function (n, i) { if (ordered.indexOf(n) === -1) ordered.splice(Math.min(i, ordered.length), 0, n); });
-    ordered.forEach(function (n) { main.appendChild(n); });
+    // بداية الموقع مثبّتة دائمًا: بحث ← تبويبات ← قناة ← بطاقات القروبات،
+    // وترتيب الأقسام المحفوظ من وضع المشرف لا يغيّرها.
+    var pinned = ["aisearch", "channel", "levels"];
+    var rest = content.sectionOrder.filter(function (id) { return pinned.indexOf(id) === -1; })
+      .map(function (id) { return byId[id]; }).filter(Boolean);
+    els.forEach(function (n) {
+      var id = n.getAttribute("data-section");
+      if (pinned.indexOf(id) === -1 && rest.indexOf(n) === -1) rest.push(n);
+    });
+    var nav = main.querySelector(".main-nav");
+    if (byId.aisearch && nav) main.insertBefore(byId.aisearch, nav);
+    var anchor = nav || byId.aisearch;
+    ["channel", "levels"].forEach(function (id) {
+      if (!byId[id]) return;
+      if (anchor && anchor.nextSibling) main.insertBefore(byId[id], anchor.nextSibling);
+      else main.appendChild(byId[id]);
+      anchor = byId[id];
+    });
+    rest.forEach(function (n) { main.appendChild(n); });
   }
   function saveSectionOrder() {
     content.sectionOrder = sectionEls().map(function (n) { return n.getAttribute("data-section"); });
