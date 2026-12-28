@@ -218,8 +218,8 @@
     var replyBox = document.getElementById("complaint-auto-reply");
     if (!textEl) return;
 
-    // أرقام الأدمنز على واتساب: الاسم يُعدّل مباشرة من الشاشة، والرقم/الرابط
-    // من لوحة المشرف (روابط adminWhats1..3).
+    // أرقام الأدمنز على واتساب: قائمة قابلة للإضافة والحذف وتعديل الاسم
+    // والرقم من وضع المشرف (بالضغط على الزر نفسه أو من اللوحة)، وتننشر للكل.
     function whatsappHref(raw) {
       var v = String(raw || "").trim();
       if (!v) return "";
@@ -228,23 +228,78 @@
       if (digits.length >= 8 && digits.length <= 15) return "https://wa.me/" + digits;
       return "";
     }
-    (function renderAdminWhatsApp() {
-      var any = false;
-      document.querySelectorAll("[data-admin-whatsapp]").forEach(function (a) {
-        var raw = (typeof SiteAdmin !== "undefined" && SiteAdmin.link)
-          ? SiteAdmin.link(a.getAttribute("data-admin-whatsapp")) : "";
-        var href = whatsappHref(raw);
-        if (href) { a.setAttribute("href", href); a.hidden = false; any = true; }
-        else { a.hidden = true; }
+    function displayNumber(raw) {
+      var v = String(raw || "").trim();
+      var m = v.match(/wa\.me\/(\d+)/);
+      var digits = m ? m[1] : v.replace(/[^0-9]/g, "");
+      if (digits.length === 11 && digits.indexOf("973") === 0)
+        return "+973 " + digits.slice(3, 7) + " " + digits.slice(7);
+      return v;
+    }
+    var WA_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg>';
+    function renderAdminWhatsApp() {
+      var listEl = document.getElementById("admin-whatsapp-list");
+      if (!listEl) return;
+      if (listEl.contains(document.activeElement) &&
+          document.activeElement.getAttribute &&
+          (document.activeElement.getAttribute("data-admin-wa-name") ||
+           document.activeElement.getAttribute("data-admin-wa-number"))) return;
+      var items = (typeof SiteAdmin !== "undefined" && SiteAdmin.adminWhatsApp)
+        ? SiteAdmin.adminWhatsApp() : [];
+      var editing = typeof SiteAdmin !== "undefined" && SiteAdmin.isEditing && SiteAdmin.isEditing();
+      listEl.innerHTML = "";
+      var shown = 0;
+      items.forEach(function (g) {
+        var href = whatsappHref(g.number);
+        if (!href && !editing) return;
+        shown++;
+        var a = el("a", "admin-wa-card");
+        a.href = href || "#";
+        a.target = "_blank"; a.rel = "noopener";
+        a.setAttribute("aria-label", "تواصل واتساب مع " + g.name + " " + displayNumber(g.number));
+        var icon = el("span", "admin-wa-icon");
+        icon.innerHTML = WA_ICON;
+        var text = el("span", "admin-wa-text");
+        var name = el("span", "admin-wa-name", g.name);
+        name.setAttribute("data-admin-wa-name", g.id);
+        var num = el("span", "admin-wa-number", displayNumber(g.number));
+        num.dir = "ltr";
+        num.setAttribute("data-admin-wa-number", g.id);
+        text.appendChild(name); text.appendChild(num);
+        var arrow = el("span", "admin-wa-arrow", "↗");
+        arrow.setAttribute("aria-hidden", "true");
+        a.appendChild(icon); a.appendChild(text); a.appendChild(arrow);
+        if (editing) {
+          var wrap = el("span", "admin-wa-wrap");
+          wrap.appendChild(a);
+          var del = el("button", "admin-wa-delete", "🗑️ حذف الرقم");
+          del.type = "button";
+          del.setAttribute("data-admin-wa-delete", g.id);
+          wrap.appendChild(del);
+          listEl.appendChild(wrap);
+        } else {
+          listEl.appendChild(a);
+        }
       });
+      if (editing) {
+        var add = el("button", "admin-wa-add", "➕ إضافة رقم أدمن");
+        add.type = "button";
+        add.setAttribute("data-admin-wa-add", "1");
+        listEl.appendChild(add);
+      }
       var empty = document.getElementById("admin-whatsapp-empty");
-      if (empty) empty.hidden = any;
-    })();
+      if (empty) empty.hidden = shown > 0 || editing;
+    }
+    renderAdminWhatsApp();
+    document.addEventListener("siteadmin-content", renderAdminWhatsApp);
 
     function showAuto(text, links) {
       replyBox.hidden = false;
       replyBox.innerHTML = "";
-      replyBox.appendChild(el("b", null, "🤖 الرد التلقائي: "));
+      var prefix = el("b", null,
+        (typeof SiteAdmin !== "undefined" && SiteAdmin.label) ? SiteAdmin.label("complaintReplyPrefix") : "🤖 الرد التلقائي: ");
+      prefix.setAttribute("data-edit-label", "complaintReplyPrefix");
+      replyBox.appendChild(prefix);
       replyBox.appendChild(document.createTextNode(text));
       (links || []).forEach(function (l) {
         replyBox.appendChild(document.createElement("br"));
@@ -260,15 +315,15 @@
     function askReply() {
       var text = textEl.value.trim();
       if (text.length < 3) {
-        showAuto("اكتب مشكلتك أو سؤالك أول، واذكر اسم المادة إن وجدت، بعدين اضغط «اسأل».", []);
+        showAuto((typeof SiteAdmin !== "undefined" && SiteAdmin.label) ? SiteAdmin.label("complaintReplyShort") : "اكتب مشكلتك أو سؤالك أول، واذكر اسم المادة إن وجدت، بعدين اضغط «اسأل».", []);
         textEl.focus();
         return;
       }
       var hit = autoReply(text);
       if (hit) {
-        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب تحت.", hit.links);
+        showAuto(hit.a + ((typeof SiteAdmin !== "undefined" && SiteAdmin.label) ? SiteAdmin.label("complaintReplySuffix") : " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب تحت."), hit.links);
       } else {
-        showAuto("ما أعرف جواب ذا بالضبط 🙏 عشان ما أجاوبك غلط، كلم الأدمنز على واتساب تحت واذكر مشكلتك واسم المادة إن وجدت، وبيردون عليك بنفسهم.", []);
+        showAuto((typeof SiteAdmin !== "undefined" && SiteAdmin.label) ? SiteAdmin.label("complaintReplyUnknown") : "ما أعرف جواب ذا بالضبط 🙏 عشان ما أجاوبك غلط، كلم الأدمنز على واتساب تحت واذكر مشكلتك واسم المادة إن وجدت، وبيردون عليك بنفسهم.", []);
       }
     }
     var askBtn = document.getElementById("complaint-ask");

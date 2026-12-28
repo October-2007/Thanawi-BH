@@ -220,7 +220,7 @@ service cloud.firestore {
       allow create, update: if isAdmin()
         && docId == 'main'
         && request.resource.data.content is map
-        && request.resource.data.content.keys().hasOnly(['texts', 'links', 'labels', 'goldenExtra', 'voteVersion', 'examEdits', 'examExtra', 'examDeleted', 'goldenEdits', 'subjectNames', 'autoTexts', 'sectionOrder', 'subjectFilesExtra'])
+        && request.resource.data.content.keys().hasOnly(['texts', 'links', 'labels', 'goldenExtra', 'voteVersion', 'examEdits', 'examExtra', 'examDeleted', 'goldenEdits', 'subjectNames', 'autoTexts', 'sectionOrder', 'subjectFilesExtra', 'adminWhatsApp'])
         && request.resource.data.updatedAt == request.time
         && request.resource.data.updatedBy == request.auth.uid
         && request.resource.data.keys().hasOnly(['content', 'updatedAt', 'updatedBy']);

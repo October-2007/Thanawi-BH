@@ -99,7 +99,11 @@
     ["lessonsNone", "الدروس: مادة بلا جدول موثّق", "الدروس المطلوبة في الخطة الدراسية"],
     ["lessonsPlansBtn", "الدروس: زر خطط edunet", "خطط دروس المقررات (edunet)"],
     ["lessonsSlideHint", "الدروس: تلميح تكبير الشريحة", "اضغط الشريحة لتكبيرها"],
-    ["lessonsTableFold", "الدروس: عنوان الجدول المطوي", "الجدول النصي للدروس"]
+    ["lessonsTableFold", "الدروس: عنوان الجدول المطوي", "الجدول النصي للدروس"],
+    ["complaintReplyPrefix", "الشكاوى: قبل الرد التلقائي", "🤖 الرد التلقائي: "],
+    ["complaintReplySuffix", "الشكاوى: بعد الرد التلقائي", " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب تحت."],
+    ["complaintReplyUnknown", "الشكاوى: رد ما أعرف", "ما أعرف جواب ذا بالضبط 🙏 عشان ما أجاوبك غلط، كلم الأدمنز على واتساب تحت واذكر مشكلتك واسم المادة إن وجدت، وبيردون عليك بنفسهم."],
+    ["complaintReplyShort", "الشكاوى: تنبيه كتابة المشكلة", "اكتب مشكلتك أو سؤالك أول، واذكر اسم المادة إن وجدت، بعدين اضغط «اسأل»."]
   ];
 
   // روابط قابلة للتعديل (تُطبق على كل زر/بطاقة يستخدم نفس الرابط)
@@ -109,10 +113,7 @@
     ["group2", "رابط قروب ثاني ثانوي"],
     ["group3", "رابط قروب ثالث ثانوي"],
     ["lessonPlans", "رابط خطط دروس المقررات"],
-    ["almanahjPlans", "رابط الخطط الدراسية في المناهج"],
-    ["adminWhats1", "واتساب الأدمن ١ (الرقم بمفتاح الدولة أو رابط wa.me)"],
-    ["adminWhats2", "واتساب الأدمن ٢ (الرقم بمفتاح الدولة أو رابط wa.me)"],
-    ["adminWhats3", "واتساب الأدمن ٣ (الرقم بمفتاح الدولة أو رابط wa.me)"]
+    ["almanahjPlans", "رابط الخطط الدراسية في المناهج"]
   ];
 
   // عبارات تقييم الامتحان: خمس فقط، من الأفضل إلى الأسوأ، اختيار واحد
@@ -150,7 +151,7 @@
 
   function emptyContent() {
     return { texts: {}, links: {}, labels: {}, goldenExtra: [], voteVersion: 2,
-      examEdits: {}, examExtra: [], examDeleted: [], goldenEdits: {}, subjectNames: {}, autoTexts: {}, sectionOrder: [], subjectFilesExtra: [] };
+      examEdits: {}, examExtra: [], examDeleted: [], goldenEdits: {}, subjectNames: {}, autoTexts: {}, sectionOrder: [], subjectFilesExtra: [], adminWhatsApp: null };
   }
 
   function sanitize(obj) {
@@ -231,6 +232,20 @@
         out.subjectFilesExtra.push(item);
       });
     }
+    if (Array.isArray(obj.adminWhatsApp)) {
+      out.adminWhatsApp = [];
+      obj.adminWhatsApp.forEach(function (g) {
+        if (!g || typeof g !== "object") return;
+        var item = {
+          id: typeof g.id === "string" ? g.id.trim().slice(0, 60) : "",
+          name: typeof g.name === "string" ? g.name.trim().slice(0, 60) : "",
+          number: typeof g.number === "string" ? g.number.trim().slice(0, 200) : ""
+        };
+        if (!item.id || !item.number) return;
+        if (!item.name) item.name = "أدمن واتساب";
+        out.adminWhatsApp.push(item);
+      });
+    }
     if (Array.isArray(obj.examDeleted)) {
       obj.examDeleted.forEach(function (n) {
         if (Number.isInteger(n) && n >= 0 && out.examDeleted.indexOf(n) === -1) out.examDeleted.push(n);
@@ -242,7 +257,7 @@
   function validateImport(obj) {
     if (!obj || typeof obj !== "object") return null;
     if (!obj.texts && !obj.links && !obj.labels && !obj.goldenExtra && !obj.voteVersion &&
-        !obj.examEdits && !obj.examExtra && !obj.examDeleted && !obj.goldenEdits && !obj.subjectNames && !obj.autoTexts && !obj.sectionOrder && !obj.subjectFilesExtra) return null;
+        !obj.examEdits && !obj.examExtra && !obj.examDeleted && !obj.goldenEdits && !obj.subjectNames && !obj.autoTexts && !obj.sectionOrder && !obj.subjectFilesExtra && !obj.adminWhatsApp) return null;
     return sanitize(obj);
   }
 
@@ -322,6 +337,7 @@
     clearTimeout(saveTimer);
     saveTimer = setTimeout(function () {
       try { storage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch (e) {}
+      notifyContentChanged();
       toast("تم الحفظ ✓");
       schedulePublish();
     }, 250);
@@ -348,6 +364,29 @@
     return fallback || defaultLink(key);
   }
 
+  function defaultAdminWhatsApp() {
+    var list = [];
+    [1, 2, 3].forEach(function (n) {
+      var number = link("adminWhats" + n);
+      if (!number) return;
+      list.push({ id: "wa" + n,
+        name: content.texts["admin-whatsapp-name" + n] || "أدمن واتساب",
+        number: number });
+    });
+    return list;
+  }
+  function adminWhatsAppList() {
+    var src = Array.isArray(content.adminWhatsApp) ? content.adminWhatsApp : defaultAdminWhatsApp();
+    return src.map(function (g) { return { id: g.id, name: g.name, number: g.number }; });
+  }
+  function ensureAdminWhatsApp() {
+    if (!Array.isArray(content.adminWhatsApp)) content.adminWhatsApp = defaultAdminWhatsApp();
+    return content.adminWhatsApp;
+  }
+  function notifyContentChanged() {
+    if (hasDOM) document.dispatchEvent(new CustomEvent("siteadmin-content"));
+  }
+
   var api = {
     label: label,
     link: link,
@@ -358,6 +397,7 @@
     goldenEdits: function () { return content.goldenEdits; },
     subjectName: function (code) { return content.subjectNames[code] || ""; },
     sectionOrder: function () { return content.sectionOrder.slice(); },
+    adminWhatsApp: adminWhatsAppList,
     subjectFilesExtra: function (code, kind) {
       return content.subjectFilesExtra.filter(function (g) { return g.code === code && g.kind === kind; });
     },
@@ -900,6 +940,74 @@
     });
     panel.appendChild(linksBox);
 
+    // ---------- أرقام الأدمنز على واتساب: إضافة / حذف / تعديل الاسم والرقم ----------
+    var waBox = el("details", "admin-group");
+    waBox.open = true;
+    waBox.appendChild(el("summary", null, "📱 أرقام الأدمنز على واتساب"));
+    waBox.appendChild(el("p", "admin-note",
+      "عدّل اسم كل أدمن ورقمه، أو احذفه، أو أضف رقمًا جديدًا. يظهر في صفحة الشكاوى، ويننشر للكل بعد دخولك بحساب Google."));
+    var waList = el("div", "admin-wa-edit-list");
+    waBox.appendChild(waList);
+    function renderWaEditList() {
+      waList.innerHTML = "";
+      var list = adminWhatsAppList();
+      if (!list.length) waList.appendChild(el("p", "admin-note", "لا أرقام أدمنز بعد — أضف أول رقم تحت."));
+      list.forEach(function (g) {
+        var row = el("div", "admin-wa-edit-row");
+        var nameIn = document.createElement("input");
+        nameIn.type = "text"; nameIn.className = "admin-input"; nameIn.value = g.name;
+        nameIn.placeholder = "اسم الأدمن"; nameIn.maxLength = 60;
+        nameIn.setAttribute("aria-label", "اسم الأدمن");
+        var numIn = document.createElement("input");
+        numIn.type = "tel"; numIn.className = "admin-input"; numIn.value = g.number;
+        numIn.placeholder = "+973 …"; numIn.dir = "ltr"; numIn.maxLength = 200;
+        numIn.setAttribute("aria-label", "رقم واتساب الأدمن");
+        function applyWa() {
+          var items = ensureAdminWhatsApp();
+          items.forEach(function (x) {
+            if (x.id === g.id) { x.name = nameIn.value.trim() || "أدمن واتساب"; x.number = numIn.value.trim(); }
+          });
+          save();
+        }
+        nameIn.addEventListener("input", applyWa);
+        numIn.addEventListener("input", applyWa);
+        var del = el("button", "admin-btn admin-btn-danger admin-btn-mini", "حذف الرقم");
+        del.type = "button";
+        del.addEventListener("click", function () {
+          if (!window.confirm("حذف رقم " + (g.name || "الأدمن") + " " + g.number + " من صفحة الشكاوى؟")) return;
+          content.adminWhatsApp = ensureAdminWhatsApp().filter(function (x) { return x.id !== g.id; });
+          save(); renderWaEditList();
+          toast("انحذف الرقم ✓");
+        });
+        row.appendChild(nameIn); row.appendChild(numIn); row.appendChild(del);
+        waList.appendChild(row);
+      });
+    }
+    var waNewName = document.createElement("input");
+    waNewName.type = "text"; waNewName.className = "admin-input";
+    waNewName.placeholder = "اسم الأدمن الجديد"; waNewName.maxLength = 60;
+    var waNewNum = document.createElement("input");
+    waNewNum.type = "tel"; waNewNum.className = "admin-input"; waNewNum.dir = "ltr";
+    waNewNum.placeholder = "+973 …"; waNewNum.maxLength = 200;
+    waBox.appendChild(fieldRow("اسم أدمن جديد", waNewName));
+    waBox.appendChild(fieldRow("رقم واتساب الجديد", waNewNum));
+    var waAdd = el("button", "admin-btn", "➕ إضافة رقم أدمن");
+    waAdd.type = "button";
+    waAdd.addEventListener("click", function () {
+      var number = waNewNum.value.trim();
+      if (!number) { toast("اكتب رقم الواتساب أولًا"); waNewNum.focus(); return; }
+      ensureAdminWhatsApp().push({
+        id: "wa" + Date.now().toString(36) + Math.floor(Math.random() * 9999),
+        name: waNewName.value.trim() || "أدمن واتساب", number: number
+      });
+      waNewName.value = ""; waNewNum.value = "";
+      save(); renderWaEditList();
+      toast("انضاف رقم الأدمن ✓");
+    });
+    waBox.appendChild(waAdd);
+    renderWaEditList();
+    panel.appendChild(waBox);
+
     var labelsBox = el("details", "admin-group");
     labelsBox.appendChild(el("summary", null, "✏️ نصوص البطاقات والجداول"));
     LABEL_DEFS.forEach(function (def) {
@@ -997,7 +1105,7 @@
   }
 
   // ---------- التحرير المباشر ----------
-  var EDITABLE_SEL = "[data-edit],[data-edit-label],[data-exam-field],[data-golden-field],[data-subject-name]";
+  var EDITABLE_SEL = "[data-edit],[data-edit-label],[data-exam-field],[data-golden-field],[data-subject-name],[data-admin-wa-name],[data-admin-wa-number]";
   function markEditable() {
     document.querySelectorAll(EDITABLE_SEL).forEach(function (n) {
       n.contentEditable = editing ? "true" : "false";
@@ -1109,6 +1217,7 @@
     markEditable();
     var btn = document.getElementById("admin-toggle-edit");
     if (btn) btn.textContent = on ? "إيقاف التحرير" : "تفعيل التحرير";
+    notifyContentChanged();
     if (on) toast("اضغط أي كلمة لتعديلها، واسحب ⠿ لتحريك الأقسام");
   }
 
@@ -1247,6 +1356,16 @@
     if (!editing) return;
     var t = ev.target;
     if (!t.getAttribute) return;
+    var waNameId = t.getAttribute("data-admin-wa-name");
+    var waNumId = t.getAttribute("data-admin-wa-number");
+    if (waNameId || waNumId) {
+      ensureAdminWhatsApp().forEach(function (x) {
+        if (waNameId && x.id === waNameId) x.name = t.textContent.trim() || "أدمن واتساب";
+        if (waNumId && x.id === waNumId) x.number = t.textContent.trim();
+      });
+      save();
+      return;
+    }
     var textKey = t.getAttribute("data-edit");
     var labelKey = t.getAttribute("data-edit-label");
     if (textKey) {
@@ -1307,6 +1426,31 @@
     if (panel && panel.contains(ev.target)) return;
     if (fab && fab.contains(ev.target)) return;
     if (ev.target.closest && ev.target.closest(".admin-drag-bar")) return;
+    var waDel = ev.target.closest ? ev.target.closest("[data-admin-wa-delete]") : null;
+    if (waDel) {
+      ev.preventDefault();
+      var waId = waDel.getAttribute("data-admin-wa-delete");
+      var waItem = adminWhatsAppList().filter(function (x) { return x.id === waId; })[0];
+      if (waItem && window.confirm("حذف رقم " + waItem.name + " " + waItem.number + " من صفحة الشكاوى؟")) {
+        content.adminWhatsApp = ensureAdminWhatsApp().filter(function (x) { return x.id !== waId; });
+        save(); toast("انحذف الرقم ✓");
+      }
+      return;
+    }
+    var waAddBtn = ev.target.closest ? ev.target.closest("[data-admin-wa-add]") : null;
+    if (waAddBtn) {
+      ev.preventDefault();
+      var waName = window.prompt("اسم الأدمن:", "أدمن واتساب");
+      if (waName == null) return;
+      var waNumber = window.prompt("رقم واتساب بمفتاح الدولة (مثال: +973 3xxx xxxx):", "+973 ");
+      if (waNumber == null || !waNumber.trim()) return;
+      ensureAdminWhatsApp().push({
+        id: "wa" + Date.now().toString(36) + Math.floor(Math.random() * 9999),
+        name: waName.trim() || "أدمن واتساب", number: waNumber.trim()
+      });
+      save(); toast("انضاف رقم الأدمن ✓");
+      return;
+    }
     var delBtn = ev.target.closest ? ev.target.closest("[data-exam-delete]") : null;
     if (delBtn) { ev.preventDefault(); deleteExamInteractive(delBtn); return; }
     var addBtn = ev.target.closest ? ev.target.closest("[data-add-exam]") : null;
@@ -1339,7 +1483,8 @@
     if (editing && ev.key === "Enter" && ev.target.getAttribute &&
         (ev.target.getAttribute("data-edit") || ev.target.getAttribute("data-edit-label") ||
          ev.target.getAttribute("data-exam-field") || ev.target.getAttribute("data-golden-field") ||
-         ev.target.getAttribute("data-subject-name") || ev.target.getAttribute("data-auto-original"))) {
+         ev.target.getAttribute("data-subject-name") || ev.target.getAttribute("data-auto-original") ||
+         ev.target.getAttribute("data-admin-wa-name") || ev.target.getAttribute("data-admin-wa-number"))) {
       ev.preventDefault();
       ev.target.blur();
     }
@@ -1474,8 +1619,10 @@
       if (content.examExtra.length) clean.examExtra = content.examExtra;
       if (content.examDeleted.length) clean.examDeleted = content.examDeleted;
       if (content.subjectFilesExtra.length) clean.subjectFilesExtra = content.subjectFilesExtra;
+      if (Array.isArray(content.adminWhatsApp)) clean.adminWhatsApp = content.adminWhatsApp;
       content = clean;
       applyStatic();
+      notifyContentChanged();
       if (api.onLabelsChanged) api.onLabelsChanged();
       if (editing) markEditable();
     }).catch(function () { /* تعذّر الاتصال: يبقى المحلي */ });
