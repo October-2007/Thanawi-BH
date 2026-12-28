@@ -203,15 +203,16 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
   border:1.5px solid var(--border);box-shadow:0 2px 10px rgba(17,17,17,.07);border-radius:18px;padding:.65rem .85rem;text-align:start;margin-top:.4rem}
 .ad-head{display:flex;align-items:center;justify-content:center;gap:.6rem}
 .ad-title{margin:0;font-size:clamp(1.1rem,3.5vw,1.35rem);color:var(--ink);white-space:nowrap}
-.ad-channel{display:flex;align-items:center;justify-content:center;flex:0 0 auto;width:72px;height:52px;
-  background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;text-decoration:none;
-  border:1px solid rgba(255,255,255,.45);border-radius:16px;padding:.35rem;
-  box-shadow:0 8px 20px rgba(18,140,126,.32),inset 0 1px 0 rgba(255,255,255,.4);
+.ad-channel{display:grid;place-items:center;flex:0 0 auto;width:58px;height:40px;
+  background:linear-gradient(145deg,#2ee06f,#12a150);color:#fff;text-decoration:none;
+  border:0;border-radius:14px;padding:0;
+  box-shadow:0 4px 12px rgba(18,161,80,.28),inset 0 1px 0 rgba(255,255,255,.35);
   transition:transform .16s ease,box-shadow .16s ease}
-.ad-channel:hover,.ad-channel:focus-visible{transform:translateY(-2px);box-shadow:0 12px 26px rgba(18,140,126,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+.ad-channel:hover,.ad-channel:focus-visible{transform:translateY(-1px) scale(1.04);box-shadow:0 7px 16px rgba(18,161,80,.34),inset 0 1px 0 rgba(255,255,255,.4)}
+.ad-channel:active{transform:scale(.97)}
 .ad-channel:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
-.ad-channel-icon{flex:0 0 auto;width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.2)}
-.ad-channel-icon svg{width:26px;height:26px;fill:#128c4b;display:block}
+.ad-channel-icon{display:grid;place-items:center;line-height:0}
+.ad-channel-icon svg{width:22px;height:22px;fill:#fff;display:block;filter:drop-shadow(0 1px 1px rgba(0,0,0,.12))}
 .ad-next{margin-top:.55rem;background:rgba(255,255,255,.75);border:1.5px solid var(--border);
   border-radius:14px;padding:.5rem .75rem;display:flex;flex-direction:column;gap:.15rem}
 .ad-next:empty{display:none}
@@ -343,9 +344,8 @@ body.admin-editing .level-card .editable:focus{color:var(--ink)}
   /* اللافتة الإعلانية والبثوث: أدمج وأقصر */
   .ad-banner{padding:.6rem .65rem;border-radius:16px}
   .ad-title{font-size:1.12rem}
-  .ad-channel{width:68px;height:50px;padding:.3rem;border-radius:15px}
-  .ad-channel-icon{width:40px;height:40px}
-  .ad-channel-icon svg{width:25px;height:25px}
+  .ad-channel{width:54px;height:38px;border-radius:13px}
+  .ad-channel-icon svg{width:21px;height:21px}
       .ad-next{padding:.45rem .6rem}
   .ad-next-row{gap:.45rem;padding:.25rem 0}
   .ad-next-code{font-size:.98rem}
