@@ -810,33 +810,41 @@ body.admin-editing .file-admin-delete{display:inline-block;background:none;borde
 .complaint-choice small{font-weight:500;color:var(--muted,#666);line-height:1.6}
 .complaint-choice[aria-pressed="true"]{border-color:var(--blue,#0047ab);background:#eef3ff;box-shadow:0 0 0 2px rgba(0,71,171,.15)}
 #complaint-choice-admin[aria-pressed="true"]{border-color:var(--green,#00a651);background:#eef7ee;box-shadow:0 0 0 2px rgba(0,166,81,.15)}
-/* أزرار التواصل مع الأدمنز: بطاقات واتساب احترافية في سطر واحد */
-.admin-whatsapp-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:.55rem;margin-top:.6rem}
-.admin-wa-card{position:relative;display:flex;align-items:center;gap:.55rem;min-width:0;padding:.65rem .7rem;border-radius:18px;text-decoration:none;color:#fff!important;background:linear-gradient(135deg,#1ebe5d,#128c4b);border:1px solid rgba(255,255,255,.35);box-shadow:0 6px 16px rgba(18,140,75,.28),inset 0 1px 0 rgba(255,255,255,.35);transition:transform .15s ease,box-shadow .15s ease}
-.admin-wa-card:hover,.admin-wa-card:focus-visible{transform:translateY(-2px);box-shadow:0 10px 22px rgba(18,140,75,.34),inset 0 1px 0 rgba(255,255,255,.4)}
-.admin-wa-icon{flex:0 0 auto;width:38px;height:38px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 2px 6px rgba(0,0,0,.18)}
-.admin-wa-icon svg{width:23px;height:23px;fill:#128c4b;display:block}
-.admin-wa-text{display:flex;flex-direction:column;min-width:0;line-height:1.35}
-.admin-wa-name{font-weight:900;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.admin-wa-number{font-size:.8rem;font-weight:700;opacity:.94;letter-spacing:.01em;white-space:nowrap}
-.admin-wa-arrow{margin-inline-start:auto;font-weight:900;opacity:.85}
+/* أرقام الأدمنز: بنفس جو بطاقات المستويات، الثلاثة في سطر واحد دون ترقيم */
+.admin-whatsapp-list{display:grid;grid-template-columns:repeat(3,1fr);gap:.7rem;margin-top:.6rem}
+.admin-wa-card{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35rem;min-width:0;padding:1.15rem .85rem 1rem;border:0;border-radius:22px;text-decoration:none;color:#fff!important;background:linear-gradient(145deg,#005c2e,#007a3d 55%,#00a651);box-shadow:0 10px 22px rgba(0,166,81,.32);transition:transform .18s ease,box-shadow .18s ease}
+.admin-wa-card::before{content:"";position:absolute;width:150px;height:150px;border-radius:50%;border:26px solid rgba(255,255,255,.13);inset-inline-start:-70px;bottom:-95px}
+.admin-wa-card>*{position:relative;z-index:1}
+.admin-wa-wrap:nth-child(1) .admin-wa-card,.admin-whatsapp-list>.admin-wa-card:nth-child(1){background:linear-gradient(145deg,#b83a0d,#e8761a 72%,var(--gold,#f0a030));box-shadow:0 10px 22px rgba(217,83,30,.35)}
+.admin-wa-wrap:nth-child(2) .admin-wa-card,.admin-whatsapp-list>.admin-wa-card:nth-child(2){background:linear-gradient(145deg,#00306e,var(--blue,#0047ab) 55%,#0077c8);box-shadow:0 10px 22px rgba(0,71,171,.35)}
+.admin-wa-card:hover,.admin-wa-card:focus-visible{transform:translateY(-3px)}
+.admin-wa-icon{flex:0 0 auto;width:3.5rem;height:3.5rem;border-radius:50%;background:#fff;border:3px solid rgba(255,210,122,.95);display:grid;place-items:center;box-shadow:0 5px 14px rgba(0,0,0,.25)}
+.admin-wa-icon svg{width:30px;height:30px;fill:#007a3d;display:block}
+.admin-wa-wrap:nth-child(1) .admin-wa-icon svg,.admin-whatsapp-list>.admin-wa-card:nth-child(1) .admin-wa-icon svg{fill:#c2410c}
+.admin-wa-wrap:nth-child(2) .admin-wa-icon svg,.admin-whatsapp-list>.admin-wa-card:nth-child(2) .admin-wa-icon svg{fill:var(--blue,#0047ab)}
+.admin-wa-text{display:flex;flex-direction:column;align-items:center;gap:.3rem;min-width:0;line-height:1.35}
+.admin-wa-name{font-weight:900;font-size:1.15rem;text-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
+.admin-wa-number{color:#fff;background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:.05rem .7rem;font-size:.85rem;font-weight:700;white-space:nowrap}
+.admin-wa-arrow{margin-top:.65rem;width:100%;background:#fff;color:#007a3d;font-weight:900;font-size:.95rem;border-radius:999px;padding:.55rem .5rem;box-shadow:0 5px 14px rgba(0,0,0,.22);white-space:nowrap}
+.admin-wa-arrow::before{content:"راسل واتساب "}
+.admin-wa-wrap:nth-child(1) .admin-wa-arrow,.admin-whatsapp-list>.admin-wa-card:nth-child(1) .admin-wa-arrow{color:#b83a0d}
+.admin-wa-wrap:nth-child(2) .admin-wa-arrow,.admin-whatsapp-list>.admin-wa-card:nth-child(2) .admin-wa-arrow{color:var(--blue,#0047ab)}
 .admin-wa-wrap{display:flex;flex-direction:column;gap:.35rem;min-width:0}
 .admin-wa-delete,.admin-wa-add{font:inherit;font-weight:800;cursor:pointer;border-radius:12px;padding:.45rem .6rem}
 .admin-wa-delete{background:#fff1f1;color:#b42318;border:1.5px solid #f0b8b3}
 .admin-wa-add{background:#eef7ee;color:#0b6b3a;border:2px dashed #1ebe5d;min-height:64px}
 .admin-wa-edit-row{display:grid;grid-template-columns:1fr 1fr auto;gap:.4rem;align-items:center;margin:.45rem 0}
 @media (max-width:640px){
-  .admin-whatsapp-list{gap:.4rem}
-  .admin-wa-card{flex-direction:column;justify-content:center;text-align:center;gap:.35rem;padding:.6rem .25rem;border-radius:16px}
-  .admin-wa-icon{width:34px;height:34px}
-  .admin-wa-icon svg{width:20px;height:20px}
-  .admin-wa-text{align-items:center}
-  .admin-wa-name{font-size:.78rem}
-  .admin-wa-number{font-size:.66rem;letter-spacing:-.02em}
-  .admin-wa-arrow{display:none}
+  .admin-whatsapp-list{gap:.45rem}
+  .admin-wa-card{padding:.9rem .4rem .8rem}
+  .admin-wa-icon{width:2.7rem;height:2.7rem}
+  .admin-wa-icon svg{width:23px;height:23px}
+  .admin-wa-name{font-size:.85rem}
+  .admin-wa-number{font-size:.62rem;padding:.05rem .35rem}
+  .admin-wa-arrow{font-size:.75rem;padding:.45rem .2rem}
   .admin-wa-edit-row{grid-template-columns:1fr}
 }
-@media (max-width:380px){.admin-wa-name{font-size:.72rem}.admin-wa-number{font-size:.6rem}}
+@media (prefers-reduced-motion:reduce){.admin-wa-card{transition:none}}.admin-wa-number{font-size:.6rem}}
 @media (max-width:640px){.complaints-choices{grid-template-columns:1fr}}
 
 /* بحث ذكي في الرئيسية */
