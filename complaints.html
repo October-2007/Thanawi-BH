@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#c4c4c4">
 <link rel="icon" href="favicon.svg?v=logo-full-3" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest?v=logo-full-3">
-<link rel="stylesheet" href="styles.css?v=1798445600">
+<link rel="stylesheet" href="styles.css?v=1798449200">
 </head>
 <body>
 <header class="site-header">
@@ -38,7 +38,7 @@
   <section class="section complaints-page" id="complaints" aria-label="الشكاوى والمساعدة">
     <a class="gpa-back" href="index.html" data-edit="complaints-back">→ رجوع للرئيسية</a>
     <h2 data-edit="complaints-title">🛎️ الشكاوى والمساعدة</h2>
-    <p class="section-sub" data-edit="complaints-sub">عندك مشكلة أو سؤال؟ اختر من البداية: رد تلقائي فوري، أو أدمن يرد عليك بنفسه. الخياران منفصلان، وطلب الأدمن يروح له مباشرة دون رد آلي قبله 😄</p>
+    <p class="section-sub" data-edit="complaints-sub-live">عندك مشكلة أو سؤال؟ اكتبه تحت وبيطلع لك الرد فورًا أثناء الكتابة، وإذا ما انحلت أرسلها للأدمن وبيرد عليك بنفسه 😄</p>
 
     <h3 class="complaints-step" data-edit="faq-title">❓ الأسئلة الشائعة</h3>
     <div id="faq-list">
@@ -55,38 +55,19 @@
       <details class="faq-item"><summary data-edit="faq-q6">وين قروبات الواتساب وقناة ملخصات الثانوي؟</summary>
         <p data-edit="faq-a6">زر قناة الواتساب في لافتة الإعلانات فوق الرئيسية، وقروب مستواك يطلع في بطاقة كل مستوى وداخل بطاقة المادة بعد.</p></details>
       <details class="faq-item"><summary data-edit="faq-q7">رابط ملف ما يشتغل أو مادة ناقصة، شنو أسوي؟</summary>
-        <p data-edit="faq-a7">اكتب شكواك تحت واذكر اسم المادة والملف، وإذا الرد التلقائي ما حلّها اضغط «أبي أدمن يرد عليّ» وبيشوفها الأدمن ويصلحها.</p></details>
+        <p data-edit="faq-a7-live">اكتب شكواك تحت واذكر اسم المادة والملف، وإذا الرد ما حلّها اضغط «أرسل للأدمن مباشرة» وبيشوفها الأدمن ويصلحها.</p></details>
       <details class="faq-item"><summary data-edit="faq-q8">هل شكواي تطلع لباقي الطلاب؟</summary>
         <p data-edit="faq-a8">لا، شكواك خاصة: تشوفها أنت من جهازك والأدمن بس، وما تظهر لأي طالب ثاني.</p></details>
     </div>
 
     <h3 class="complaints-step" data-edit="complaints-write-title">✍️ اكتب شكواك أو سؤالك</h3>
-    <p class="complaints-label" data-edit="complaints-choice-label">أول شي اختر منو يرد عليك:</p>
-    <div class="complaints-choices" role="group" aria-label="اختيار طريقة الرد">
-      <button type="button" id="complaint-choice-auto" class="complaint-choice" aria-pressed="false">
-        <span data-edit="complaints-choice-auto">🤖 رد تلقائي</span>
-        <small data-edit="complaints-choice-auto-sub">جواب فوري من الأسئلة الشائعة</small>
-      </button>
-      <button type="button" id="complaint-choice-admin" class="complaint-choice" aria-pressed="false">
-        <span data-edit="complaints-choice-admin">🙋 أبي أدمن يرد عليّ</span>
-        <small data-edit="complaints-choice-admin-sub">شكواك تروح للأدمن مباشرة، دون رد آلي</small>
-      </button>
-    </div>
     <label class="complaints-label" for="complaint-text" data-edit="complaints-label">شنو المشكلة؟ اكتبها باختصار واذكر المادة إن وجدت</label>
     <textarea id="complaint-text" rows="4" maxlength="2000" data-edit-placeholder="complaints-placeholder" placeholder="مثال: مادتي ما فيها ملخص متاح في الموقع"></textarea>
-    <div id="complaint-auto-panel" hidden>
-      <div class="complaints-actions">
-        <button type="button" id="complaint-auto" class="btn btn-blue" data-edit="complaints-auto-btn">🤖 رد تلقائي فوري</button>
-      </div>
-      <p class="complaints-note" data-edit="complaints-auto-note">الرد التلقائي يبحث في الأسئلة الشائعة. إذا ما لقى جوابًا أكيدًا بيقول لك بدل ما يجاوب غلط.</p>
-      <div id="complaint-auto-reply" class="complaint-reply" aria-live="polite" hidden></div>
+    <div id="complaint-auto-reply" class="complaint-reply" aria-live="polite" hidden></div>
+    <div class="complaints-actions">
+      <button type="button" id="complaint-admin" class="btn btn-outline" data-edit="complaints-admin-btn">🙋 أرسل للأدمن مباشرة</button>
     </div>
-    <div id="complaint-admin-panel" hidden>
-      <div class="complaints-actions">
-        <button type="button" id="complaint-admin" class="btn btn-outline" data-edit="complaints-admin-btn">🙋 أرسل للأدمن مباشرة</button>
-      </div>
-      <p class="complaints-note" data-edit="complaints-admin-note">طلبك يروح للأدمن نفسه مباشرة، وما بيطلع لك أي رد تلقائي قبله. رد الأدمن يوصلك هنا في «شكاواي وردود الأدمن».</p>
-    </div>
+    <p class="complaints-note" data-edit="complaints-admin-note-live">إذا ما انحلت مشكلتك، أرسلها للأدمن وبيرد عليك بنفسه هنا في «شكاواي وردود الأدمن».</p>
     <p id="complaint-msg" class="complaints-msg" aria-live="polite"></p>
 
     <h3 class="complaints-step" data-edit="complaints-mine-title">📬 شكاواي وردود الأدمن</h3>
@@ -106,10 +87,10 @@
   <p><span dir="ltr">Thanawi BH</span> — <a href="index.html" data-edit="complaints-footer-home">رجوع للرئيسية</a></p>
 </footer>
 
-<script src="data.js?v=1798445600"></script>
-<script src="firebase-config.js?v=1798445600"></script>
-<script src="db.js?v=1798445600"></script>
-<script src="admin.js?v=1798445600"></script>
-<script src="complaints.js?v=1798445600"></script>
+<script src="data.js?v=1798449200"></script>
+<script src="firebase-config.js?v=1798449200"></script>
+<script src="db.js?v=1798449200"></script>
+<script src="admin.js?v=1798449200"></script>
+<script src="complaints.js?v=1798449200"></script>
 </body>
 </html>

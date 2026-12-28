@@ -39,11 +39,11 @@
     {
       // مادة بلا ملخص متاح (شكوى Sayed المصوّرة)
       test: /(ما فيها|مافيها|ما فيه|مافيه|لا يوجد|مو موجود|مش موجود|غير متاح|ناقص|ناقصه).{0,30}(ملخص|ملخصات)|(ملخص|ملخصات).{0,30}(ناقص|ناقصه|غير متاح|مو موجود|مش موجود|ما فيه|مافيه)/,
-      answer: "إذا مادتك ما فيها ملخص متاح للحين، فالملخص مو موجود عندنا بعد لهذه المادة. تقدر تضيف ملف من بطاقة المادة بزر «إضافة ملف» وبيظهر بعد موافقة الأدمن، أو اختر «أبي أدمن يرد عليّ» واذكر اسم المادة عشان الأدمن يدور لك ملخصها أو يضيفه."
+      answer: "إذا مادتك ما فيها ملخص متاح للحين، فالملخص مو موجود عندنا بعد لهذه المادة. تقدر تضيف ملف من بطاقة المادة بزر «إضافة ملف» وبيظهر بعد موافقة الأدمن، أو أرسلها للأدمن من الزر تحت واذكر اسم المادة عشان الأدمن يدور لك ملخصها أو يضيفه."
     },
     {
       test: /(رابط|ملف).{0,25}(ما يشتغل|ما يفتح|خربان|معطل|لا يعمل)/,
-      answer: "إذا رابط ملف ما يشتغل، اذكر اسم المادة واسم الملف بالضبط. جرّب تحديث الصفحة أولًا، وإذا بقى خربان اختر «أبي أدمن يرد عليّ» عشان الأدمن يصلح الرابط."
+      answer: "إذا رابط ملف ما يشتغل، اذكر اسم المادة واسم الملف بالضبط. جرّب تحديث الصفحة أولًا، وإذا بقى خربان أرسلها للأدمن من الزر تحت عشان يصلح الرابط."
     }
   ];
 
@@ -83,31 +83,11 @@
 
   if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
     var textEl = document.getElementById("complaint-text");
-    var autoBtn = document.getElementById("complaint-auto");
     var adminBtn = document.getElementById("complaint-admin");
     var replyBox = document.getElementById("complaint-auto-reply");
     var msg = document.getElementById("complaint-msg");
     var mineBox = document.getElementById("complaints-mine");
-    var choiceAuto = document.getElementById("complaint-choice-auto");
-    var choiceAdmin = document.getElementById("complaint-choice-admin");
-    var autoPanel = document.getElementById("complaint-auto-panel");
-    var adminPanel = document.getElementById("complaint-admin-panel");
-    if (!textEl || !autoBtn || !adminBtn) return;
-
-    // فصل واضح من البداية: الرد التلقائي لا يظهر إلا إذا اختاره الطالب،
-    // وطلب الأدمن يرسل مباشرة دون أي رد آلي قبله.
-    var mode = "";
-    function setMode(next) {
-      mode = next;
-      if (choiceAuto) choiceAuto.setAttribute("aria-pressed", mode === "auto" ? "true" : "false");
-      if (choiceAdmin) choiceAdmin.setAttribute("aria-pressed", mode === "admin" ? "true" : "false");
-      if (autoPanel) autoPanel.hidden = mode !== "auto";
-      if (adminPanel) adminPanel.hidden = mode !== "admin";
-      if (mode !== "auto") replyBox.hidden = true;
-      msg.textContent = "";
-    }
-    if (choiceAuto) choiceAuto.addEventListener("click", function () { setMode("auto"); });
-    if (choiceAdmin) choiceAdmin.addEventListener("click", function () { setMode("admin"); });
+    if (!textEl || !adminBtn) return;
 
     // أرقام الأدمنز على واتساب: الاسم يُعدّل مباشرة من الشاشة، والرقم/الرابط
     // من لوحة المشرف (روابط adminWhats1..3). بلا أرقام تبقى عبارة «بيضيفها الأدمن».
@@ -140,16 +120,21 @@
       replyBox.appendChild(document.createTextNode(htmlText));
     }
 
-    autoBtn.addEventListener("click", function () {
+    // الرد يطلع فورًا أثناء الكتابة بعد توقف قصير، دون خيارات ودون ضغط زر.
+    var autoTimer = null;
+    function liveAutoReply() {
       var text = textEl.value.trim();
-      msg.textContent = "";
-      if (!text) { msg.textContent = "اكتب شكواك أو سؤالك أول، بعدين اضغط الرد التلقائي."; textEl.focus(); return; }
+      if (text.length < 4) { replyBox.hidden = true; return; }
       var hit = autoReply(text);
       if (hit) {
-        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، اختر «أبي أدمن يرد عليّ» من فوق وبيرد عليك الأدمن بنفسه.", true);
+        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، أرسلها للأدمن من الزر تحت وبيرد عليك بنفسه.", true);
       } else {
-        showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. اختر «أبي أدمن يرد عليّ» من فوق وبيشوف شكواك الأدمن ويرد عليك هنا بنفسه.", false);
+        showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. أرسلها للأدمن من الزر تحت وبيشوف شكواك ويرد عليك هنا بنفسه.", false);
       }
+    }
+    textEl.addEventListener("input", function () {
+      clearTimeout(autoTimer);
+      autoTimer = setTimeout(liveAutoReply, 500);
     });
 
     adminBtn.addEventListener("click", function () {
