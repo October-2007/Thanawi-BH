@@ -75,16 +75,23 @@ service cloud.firestore {
         && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'stars', 'mood', 'createdAt', 'updatedAt']);
     }
 
-    // إعداد إغلاق التعليقات/التقييمات على الموقع كله: قراءة عامة، وكتابة للأدمن فقط.
+    // إعداد إغلاق التعليقات/التقييمات وقائمة الكلمات المحظورة على الموقع
+    // كله: قراءة عامة، وكتابة للأدمن فقط.
     match /siteSettings/{docId} {
       allow get: if true;
       allow list: if false;
       allow create, update: if isAdmin()
-        && docId in ['comments', 'votes']
-        && request.resource.data.closed is bool
         && request.resource.data.updatedAt == request.time
         && request.resource.data.updatedBy == request.auth.uid
-        && request.resource.data.keys().hasOnly(['closed', 'updatedAt', 'updatedBy']);
+        && (
+          (docId in ['comments', 'votes']
+            && request.resource.data.closed is bool
+            && request.resource.data.keys().hasOnly(['closed', 'updatedAt', 'updatedBy']))
+          || (docId == 'blockedWords'
+            && request.resource.data.words is list
+            && request.resource.data.words.size() <= 500
+            && request.resource.data.keys().hasOnly(['words', 'version', 'updatedAt', 'updatedBy']))
+        );
       allow delete: if false;
     }
 

@@ -22,7 +22,7 @@
 <meta name="theme-color" content="#c4c4c4">
 <link rel="icon" href="favicon.svg?v=logo-full-4" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest?v=logo-full-4">
-<link rel="stylesheet" href="styles.css?v=1799023200">
+<link rel="stylesheet" href="styles.css?v=1799278800">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -104,9 +104,54 @@
     <div id="golden-list" class="golden-list"></div>
   </details>
 
+
+
+  <section class="next-strip" data-section="quick" aria-label="روابط سريعة">
+    <div class="quick-actions">
+      <a class="btn btn-gold" data-edit="hero-btn-exams" href="#exams">📝 جدول الامتحانات</a>
+      <a class="btn btn-outline" data-edit="hero-btn-gpa" href="gpa.html">🧮 حاسبة المعدل</a>
+    </div>
+    <div class="stats" id="stats" aria-label="إحصائيات الموقع"></div>
+  </section>
+
+  <section id="subjects" class="section" data-section="subjects">
+    <h2 data-edit="subjects-title">المواد</h2>
+    <p class="section-sub" data-edit="subjects-sub">ابحث برقم المادة أو صفِّ حسب السنة والفصل الدراسي. اضغط المادة لعرض موعد امتحانها وروابط الملخصات والامتحانات.</p>
+    <div class="controls">
+      <label class="search-box">
+        <span class="search-label" data-edit="search-label">🔎 ابحث عن مادتك</span>
+        <input id="search" type="search" inputmode="search" placeholder="ابحث… مثال: ريض364 أو انج" autocomplete="off">
+      </label>
+      <div class="level-filter year-filter" role="group" aria-label="تصفية حسب السنة">
+        <button type="button" data-level="0" class="chip active" data-edit="chip-all">الكل</button>
+        <button type="button" data-level="1" class="chip chip-1" data-edit-label="level1">أول ثانوي</button>
+        <button type="button" data-level="2" class="chip chip-2" data-edit-label="level2">ثاني ثانوي</button>
+        <button type="button" data-level="3" class="chip chip-3" data-edit-label="level3">ثالث ثانوي</button>
+      </div>
+      <div class="level-filter sem-filter" role="group" aria-label="تصفية حسب الفصل الدراسي">
+        <button type="button" data-sem="0" class="chip active" data-edit="chip-sem-all">كل الفصول</button>
+        <button type="button" data-sem="1" class="chip" data-edit="chip-sem-1">الفصل الأول</button>
+        <button type="button" data-sem="2" class="chip" data-edit="chip-sem-2">الفصل الثاني</button>
+      </div>
+      <p id="result-count" class="result-count" aria-live="polite"></p>
+    </div>
+    <div id="subject-grid"></div>
+    <p id="no-results" class="empty" hidden data-edit="no-results">لا توجد مواد مطابقة لبحثك. جرّب رقمًا آخر أو غيّر المستوى.</p>
+    <div class="show-all-row">
+      <button type="button" id="toggle-subjects" class="btn btn-outline">عرض كل المواد</button>
+    </div>
+  </section>
+
+  <section id="lessons" class="section" data-section="lessons">
+    <h2 data-edit="lessons-section-title">📖 الدروس المطلوبة</h2>
+    <p class="section-sub" data-edit="lessons-section-sub">اضغط أي مادة في قسم المواد وتظهر لك دروسها المطلوبة من الخطة الدراسية الرسمية: الدرس وصفحاته وأسبوعه.</p>
+    <a class="btn btn-blue" href="#subjects" data-edit="lessons-section-btn">اختر مادتك</a>
+    <a class="btn btn-outline" data-link="lessonPlans" data-edit="lessons-section-plans" href="https://www.edunet.bh/Econtent/LessonsGuide" target="_blank" rel="noopener">خطط دروس المقررات (edunet)</a>
+  </section>
+
   <section class="section vote-top" id="vote" data-section="vote" aria-label="تقييم الامتحان" hidden>
     <h2 data-edit="vote-title">⭐ قيّم امتحانك</h2>
-    <p class="section-sub" data-edit="vote-sub">خلّصت امتحانك؟ عطنا نجومك واختر اللي يعبّر عنك، وبس 😄</p>
+    <p class="section-sub" data-edit="vote-sub">خلّصت امتحانك؟ شاركنا تقييمك واختر اللي يعبّر عنك 😄</p>
     <form id="vote-form" class="vote-form">
       <label class="form-field"><span data-edit="vote-exam-label">الامتحان اللي خلّصته</span>
         <select id="vote-exam" aria-label="اختر الامتحان"></select>
@@ -148,7 +193,14 @@
       <button type="button" id="vote-comments-close-btn" class="vote-comments-admin-btn">🔒 سكّر التعليقات</button>
       <button type="button" id="vote-ratings-close-btn" class="vote-comments-admin-btn">🔒 وقّف التقييمات</button>
       <span id="vote-comments-admin-note" class="vote-comments-admin-note"></span>
-      <div id="vote-admin-ratings" class="vote-admin-ratings" hidden></div>
+      <div id="vote-blocked-words" class="vote-blocked-words">
+        <span class="vote-blocked-words-label">🚫 كلمات محظورة في التعليقات</span>
+        <span class="vote-blocked-words-add">
+          <input type="text" id="vote-blocked-word-input" maxlength="40" placeholder="اكتب كلمة" aria-label="كلمة محظورة جديدة">
+          <button type="button" id="vote-blocked-word-add" class="vote-comments-admin-btn">ضيف</button>
+        </span>
+        <div id="vote-blocked-words-list" class="vote-blocked-words-list"></div>
+      </div>
     </div>
     <div class="vote-comments-wrap" id="vote-comments-wrap">
       <button type="button" id="vote-comments-toggle" class="vote-comments-toggle" aria-expanded="false" aria-controls="vote-comments">
@@ -162,56 +214,11 @@
   </section>
 
 
-  <section class="next-strip" data-section="quick" aria-label="روابط سريعة">
-    <div class="quick-actions">
-      <a class="btn btn-blue" data-edit="hero-btn-subjects" href="#subjects">📚 موادك وملخصاتها</a>
-      <a class="btn btn-gold" data-edit="hero-btn-exams" href="#exams">📝 جدول الامتحانات</a>
-      <a class="btn btn-outline" data-edit="hero-btn-gpa" href="gpa.html">🧮 حاسبة المعدل</a>
-    </div>
-    <div class="stats" id="stats" aria-label="إحصائيات الموقع"></div>
-  </section>
-
-  <section id="subjects" class="section" data-section="subjects">
-    <h2 data-edit="subjects-title">المواد</h2>
-    <p class="section-sub" data-edit="subjects-sub">ابحث برقم المادة أو صفِّ حسب السنة والفصل الدراسي. اضغط المادة لعرض موعد امتحانها وروابط الملخصات والامتحانات.</p>
-    <div class="controls">
-      <label class="search-box">
-        <span class="sr-only" data-edit="search-label">بحث عن مادة</span>
-        <input id="search" type="search" inputmode="search" placeholder="ابحث… مثال: ريض364 أو انج" autocomplete="off">
-      </label>
-      <div class="level-filter year-filter" role="group" aria-label="تصفية حسب السنة">
-        <button type="button" data-level="0" class="chip active" data-edit="chip-all">الكل</button>
-        <button type="button" data-level="1" class="chip chip-1" data-edit-label="level1">أول ثانوي</button>
-        <button type="button" data-level="2" class="chip chip-2" data-edit-label="level2">ثاني ثانوي</button>
-        <button type="button" data-level="3" class="chip chip-3" data-edit-label="level3">ثالث ثانوي</button>
-      </div>
-      <div class="level-filter sem-filter" role="group" aria-label="تصفية حسب الفصل الدراسي">
-        <button type="button" data-sem="0" class="chip active" data-edit="chip-sem-all">كل الفصول</button>
-        <button type="button" data-sem="1" class="chip" data-edit="chip-sem-1">الفصل الأول</button>
-        <button type="button" data-sem="2" class="chip" data-edit="chip-sem-2">الفصل الثاني</button>
-      </div>
-      <p id="result-count" class="result-count" aria-live="polite"></p>
-    </div>
-    <div id="subject-grid"></div>
-    <p id="no-results" class="empty" hidden data-edit="no-results">لا توجد مواد مطابقة لبحثك. جرّب رقمًا آخر أو غيّر المستوى.</p>
-    <div class="show-all-row">
-      <button type="button" id="toggle-subjects" class="btn btn-outline">عرض كل المواد</button>
-    </div>
-  </section>
-
-
-  <section id="lessons" class="section" data-section="lessons">
-    <h2 data-edit="lessons-section-title">📖 الدروس المطلوبة</h2>
-    <p class="section-sub" data-edit="lessons-section-sub">اضغط أي مادة في قسم المواد وتظهر لك دروسها المطلوبة من الخطة الدراسية الرسمية: الدرس وصفحاته وأسبوعه.</p>
-    <a class="btn btn-blue" href="#subjects" data-edit="lessons-section-btn">اختر مادتك</a>
-    <a class="btn btn-outline" data-link="lessonPlans" data-edit="lessons-section-plans" href="https://www.edunet.bh/Econtent/LessonsGuide" target="_blank" rel="noopener">خطط دروس المقررات (edunet)</a>
-  </section>
-
   <details class="fold section" id="exams" data-section="exams" open>
     <summary data-edit="exams-title">الامتحانات القادمة</summary>
     <p class="section-sub" data-edit="exams-sub">جدول الامتحانات من اليوم فصاعدًا، مرتبًا بالأيام والفترات.</p>
     <div id="exam-list"></div>
-    <button type="button" id="toggle-past" class="btn btn-outline" data-edit-label="showPast">عرض الامتحانات السابقة أيضًا</button>
+    <button type="button" id="toggle-past" class="past-exams-toggle" aria-expanded="false" aria-controls="past-exams"><span class="past-exams-title"><span class="past-exams-icon" aria-hidden="true">🕘</span><span data-edit-label="pastExams">الامتحانات الماضية</span><span class="past-exams-badge">ماضية</span></span><span class="past-exams-chevron" aria-hidden="true">▾</span></button>
     <div id="past-exams" hidden></div>
   </details>
 
@@ -293,16 +300,16 @@
   </div>
 </div>
 
-<script src="data.js?v=1799023200"></script>
-<script src="files.js?v=1799023200"></script>
-<script src="plan-images.js?v=1799023200"></script>
-<script src="books.js?v=1799023200"></script>
-<script src="lessons.js?v=1799023200"></script>
-<script src="firebase-config.js?v=1799023200"></script>
-<script src="db.js?v=1799023200"></script>
-<script src="admin.js?v=1799023200"></script>
-<script src="division.js?v=1799023200"></script>
-<script src="app.js?v=1799023200"></script>
-<script src="ai-search.js?v=1799023200"></script>
+<script src="data.js?v=1799278800"></script>
+<script src="files.js?v=1799278800"></script>
+<script src="plan-images.js?v=1799278800"></script>
+<script src="books.js?v=1799278800"></script>
+<script src="lessons.js?v=1799278800"></script>
+<script src="firebase-config.js?v=1799278800"></script>
+<script src="db.js?v=1799278800"></script>
+<script src="admin.js?v=1799278800"></script>
+<script src="division.js?v=1799278800"></script>
+<script src="app.js?v=1799278800"></script>
+<script src="ai-search.js?v=1799278800"></script>
 </body>
 </html>

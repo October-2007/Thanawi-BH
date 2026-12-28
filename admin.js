@@ -23,8 +23,8 @@
     ["resultCount", "سطر عدد النتائج ({n} و {total})", "عرض {n} من {total} مادة"],
     ["showAllSubjects", "زر عرض كل المواد", "عرض كل المواد"],
     ["showFewerSubjects", "زر عرض أقل", "عرض أقل"],
-    ["showPast", "زر عرض الامتحانات السابقة", "عرض الامتحانات السابقة أيضًا"],
-    ["hidePast", "زر إخفاء الامتحانات السابقة", "إخفاء الامتحانات السابقة"],
+    ["pastExams", "زر الامتحانات الماضية", "الامتحانات الماضية"],
+    ["pastBroadcasts", "زر البثوث الماضية", "البثوث الماضية"],
     ["emptyExams", "رسالة لا امتحانات", "لا توجد امتحانات في هذه القائمة."],
     ["from", "كلمة «من» قبل الوقت", "من"],
     ["to", "كلمة «إلى» قبل الوقت", "إلى"],
@@ -126,7 +126,7 @@
   ];
   var VOTE_TEXT_DEFS = [
     ["vote-title", "عنوان التقييم", "⭐ قيّم امتحانك"],
-    ["vote-sub", "نص تحت العنوان", "خلّصت امتحانك؟ عطنا نجومك واختر اللي يعبّر عنك، وبس 😄"],
+    ["vote-sub", "نص تحت العنوان", "خلّصت امتحانك؟ شاركنا تقييمك واختر اللي يعبّر عنك 😄"],
     ["vote-exam-label", "عبارة اختيار الامتحان", "الامتحان اللي خلّصته"],
     ["vote-stars-label", "عبارة النجوم", "شنو تقييمك للامتحان؟"],
     ["vote-mood-label", "عبارة الخيارات", "وش صار معاك؟ اختر وحدة بس"],
@@ -304,6 +304,7 @@
 
   var content = loadContent();
   var editing = false;
+  var editSnapshot = null; // نسخة ما قبل تعديلات الجلسة، لزر «إلغاء التعديل»
   var saveTimer = null;
   var rerenderTimer = null;
 
@@ -314,7 +315,7 @@
       return Promise.resolve(false);
     }
     if (!ThanawiDB.isAdminUser(ThanawiDB.currentUser())) {
-      if (manual) toast("سجّل دخولك بحساب Google من قسم قاعدة البيانات عشان تننشر تعديلاتك للكل");
+      if (manual) toast("انحفظ على جهازك — سجّل دخولك بحساب Google من رأس اللوحة عشان يننشر للكل");
       return Promise.resolve(false);
     }
     return ThanawiDB.saveContent(content).then(function () {
@@ -339,6 +340,31 @@
       toast("تم الحفظ ✓");
       schedulePublish();
     }, 250);
+  }
+
+  // زر «حفظ التعديل» في رأس اللوحة: حفظ فوري على الجهاز + نشر للكل
+  function saveEditsNow() {
+    clearTimeout(saveTimer);
+    clearTimeout(publishTimer);
+    try { if (storage) storage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch (e) {}
+    editSnapshot = JSON.stringify(content);
+    notifyContentChanged();
+    publishContent(true);
+  }
+
+  // زر «إلغاء التعديل»: يرجّع المحتوى لما كان عليه قبل تعديلات الجلسة
+  function cancelEdits() {
+    if (!editSnapshot || editSnapshot === JSON.stringify(content)) {
+      toast("لا تعديلات جديدة تلغيها");
+      return;
+    }
+    if (!window.confirm("إلغاء تعديلات هذه الجلسة والرجوع لما كان قبلها؟")) return;
+    clearTimeout(saveTimer);
+    clearTimeout(publishTimer);
+    content = sanitize(JSON.parse(editSnapshot));
+    try { if (storage) storage.setItem(CONTENT_KEY, JSON.stringify(content)); } catch (e) {}
+    // إن كانت التعديلات اننشرت للكل، ننشر الرجوع بعد، ثم نحدّث الصفحة
+    publishContent(false).then(function () { location.reload(); });
   }
 
   function label(key, fallback) {
@@ -458,6 +484,13 @@
       var id = n.getAttribute("data-section");
       if (pinned.indexOf(id) === -1 && rest.indexOf(n) === -1) rest.push(n);
     });
+    // الترتيب المتفق عليه دائمًا: المواد ← الدروس المطلوبة ← التقييم،
+    // حتى لو الترتيب المحفوظ قديم، فلا يظهر التقييم فوق الدروس المطلوبة.
+    if (byId.subjects && (byId.lessons || byId.vote)) {
+      rest = rest.filter(function (n) { return n !== byId.lessons && n !== byId.vote; });
+      var afterSubjects = [byId.lessons, byId.vote].filter(Boolean);
+      rest.splice.apply(rest, [rest.indexOf(byId.subjects) + 1, 0].concat(afterSubjects));
+    }
     var nav = main.querySelector(".main-nav");
     if (byId.aisearch && nav) main.insertBefore(byId.aisearch, nav);
     var anchor = nav || byId.aisearch;
@@ -559,6 +592,7 @@
   }
 
   var panel = null, panelOpen = false, fab = null;
+  var showDefaultAdminTool = null;
   var linkInputs = {}, labelInputs = {}, voteTextInputs = {};
 
   function el(tag, cls, text) {
@@ -579,24 +613,104 @@
     panel = el("aside", "admin-panel");
     panel.setAttribute("aria-label", "لوحة المشرف");
 
+    // اللوقو مستطيل فوق الأدوات وفوق كل شي في اللوحة
+    var panelLogo = el("img", "admin-panel-logo");
+    panelLogo.src = "admin-logo.svg?v=1799131200";
+    panelLogo.alt = "ملخصات الثانوي";
+    panelLogo.width = 1264; panelLogo.height = 409;
+    panel.appendChild(panelLogo);
+
     var head = el("div", "admin-panel-head");
-    head.appendChild(el("strong", null, "🛠️ وضع المشرف"));
+    var panelTitle = el("strong", "admin-panel-title");
+    panelTitle.appendChild(el("span", "admin-panel-title-icon", "🛠️ "));
+    panelTitle.appendChild(el("span", "admin-panel-title-text", "وضع المشرف"));
+    head.appendChild(panelTitle);
     var closeBtn = el("button", "admin-btn admin-btn-ghost", "إغلاق اللوحة");
     closeBtn.type = "button";
     closeBtn.addEventListener("click", function () { togglePanel(false); });
     head.appendChild(closeBtn);
+
+    // رأس اللوحة: دخول Google ظاهر على طول، وحفظ/إلغاء التعديل جنبه
+    var accountRow = el("div", "admin-head-account");
+    var googleBtn = el("button", "admin-btn admin-google-btn", "دخول المشرف بحساب Google");
+    googleBtn.type = "button"; googleBtn.id = "admin-google-signin";
+    var accountLabel = el("span", "admin-account-label", "");
+    accountLabel.id = "admin-account-label";
+    var googleOutBtn = el("button", "admin-btn admin-btn-ghost", "خروج");
+    googleOutBtn.type = "button"; googleOutBtn.id = "admin-google-signout";
+    accountRow.appendChild(googleBtn);
+    accountRow.appendChild(accountLabel);
+    accountRow.appendChild(googleOutBtn);
+    head.appendChild(accountRow);
+
+    var headActions = el("div", "admin-head-actions");
+    var saveBtn = el("button", "admin-btn", "💾 حفظ التعديل");
+    saveBtn.type = "button"; saveBtn.id = "admin-save-edits";
+    saveBtn.addEventListener("click", saveEditsNow);
+    var cancelBtn = el("button", "admin-btn admin-btn-ghost", "إلغاء التعديل");
+    cancelBtn.type = "button"; cancelBtn.id = "admin-cancel-edits";
+    cancelBtn.addEventListener("click", cancelEdits);
+    headActions.appendChild(saveBtn);
+    headActions.appendChild(cancelBtn);
+    head.appendChild(headActions);
     panel.appendChild(head);
+
+    function refreshHeadAccount() {
+      var user = (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured())
+        ? ThanawiDB.currentUser() : null;
+      if (user && !user.isAnonymous && ThanawiDB.isAdminUser(user)) {
+        googleBtn.hidden = true;
+        accountLabel.textContent = "✅ مسجّل كمشرف: " + (user.email || "");
+        googleOutBtn.hidden = false;
+      } else if (user && !user.isAnonymous) {
+        googleBtn.hidden = true;
+        accountLabel.textContent = "حساب Google الحالي مو حساب المشرف: " + (user.email || "");
+        googleOutBtn.hidden = false;
+      } else {
+        googleBtn.hidden = false;
+        accountLabel.textContent = "";
+        googleOutBtn.hidden = true;
+      }
+    }
+    googleBtn.addEventListener("click", function () {
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
+        toast("قاعدة البيانات غير مربوطة بعد");
+        return;
+      }
+      ThanawiDB.adminSignIn().then(function () {
+        refreshHeadAccount(); refreshDbStatus(); loadInbox(); publishContent(false);
+      }).catch(function (err) {
+        var code = (err && err.code) || "";
+        toast(code === "auth/popup-closed-by-user" ? "أُغلقت نافذة Google قبل إكمال الدخول"
+          : code === "auth/unauthorized-domain" ? "النطاق غير مصرّح في Firebase"
+          : code === "auth/network-request-failed" ? "ما تم دخول Google — تأكد من النت وحاول مرة ثانية"
+          : "ما تم دخول Google" + (code ? " (" + code + ")" : ""));
+      });
+    });
+    googleOutBtn.addEventListener("click", function () {
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+      ThanawiDB.signOut().then(function () {
+        refreshHeadAccount(); refreshDbStatus(); loadInbox();
+      });
+    });
+    refreshHeadAccount();
+    // جهّز Firebase من بدري عشان ضغطة الدخول تفتح Google مباشرة
+    if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      ThanawiDB.init().then(function () {
+        refreshHeadAccount(); refreshDbStatus();
+        try {
+          var authErr = sessionStorage.getItem("thanawi-google-auth-error");
+          if (authErr) { sessionStorage.removeItem("thanawi-google-auth-error"); toast("ما تم دخول Google (" + authErr + ")"); }
+        } catch (e) {}
+      }).catch(function () {});
+    }
 
     var statsBox = el("div", "admin-stats-box");
     statsBox.id = "admin-stats-box";
-    panel.appendChild(statsBox);
-    panel.appendChild(el("p", "admin-note",
-      "اضغط أي كلمة في الصفحة وعدّلها مباشرة في مكانها — بما فيها مواد جدول الامتحانات وأوقاتها وشارة الدقائق والحافلات — واسحب شريط ⠿ فوق أي قسم لتحريكه. كل شي يُحفظ تلقائيًا، وإذا سجّلت دخولك بحساب Google من قسم قاعدة البيانات تننشر تعديلاتك للكل، وإلا تبقى على هذا الجهاز بس."));
 
-    var actions = el("div", "admin-actions");
-    var editBtn = el("button", "admin-btn", "إيقاف التحرير");
-    editBtn.type = "button"; editBtn.id = "admin-toggle-edit";
-    editBtn.addEventListener("click", function () { setEditing(!editing); });
+    var editBtn = el("button", "admin-btn admin-btn-ghost", "الخروج من وضع الإشراف");
+    editBtn.type = "button"; editBtn.id = "admin-exit";
+    editBtn.addEventListener("click", exitAdmin);
     var exportBtn = el("button", "admin-btn", "تصدير التعديلات");
     exportBtn.type = "button";
     exportBtn.addEventListener("click", exportJSON);
@@ -609,11 +723,177 @@
     var resetBtn = el("button", "admin-btn admin-btn-danger", "استعادة الافتراضي");
     resetBtn.type = "button";
     resetBtn.addEventListener("click", resetAll);
-    var exitBtn = el("button", "admin-btn admin-btn-ghost", "خروج المشرف");
-    exitBtn.type = "button";
-    exitBtn.addEventListener("click", exitAdmin);
-    [editBtn, exportBtn, importBtn, resetBtn, exitBtn, fileInput].forEach(function (n) { actions.appendChild(n); });
-    panel.appendChild(actions);
+    headActions.appendChild(editBtn);
+
+    // غير الضروري يوميًا مطوي، وينفتح بضغطة على عنوانه
+    var extraBox = el("details", "admin-group admin-extra");
+    extraBox.appendChild(el("summary", null, "⚙️ أدوات إضافية"));
+    extraBox.appendChild(statsBox);
+    var extraActions = el("div", "admin-actions");
+    [exportBtn, importBtn, resetBtn, fileInput].forEach(function (n) { extraActions.appendChild(n); });
+    extraBox.appendChild(extraActions);
+    // «أدوات إضافية» تنضم لتبويب الإعدادات تحت، ما تبان فوق التبويبات
+
+    // قائمة جانبية مثل SIS: بحث فوق، أقسام بسهم، والمفتوح تنفتح أدواته تحته
+    var workspace = el("div", "admin-workspace");
+    var tabContent = el("div", "admin-tab-content");
+    var toolTitle = el("h3", "admin-tool-title");
+    tabContent.appendChild(toolTitle);
+    var nav = el("nav", "admin-nav admin-side-nav");
+    nav.setAttribute("aria-label", "أقسام أدوات المشرف");
+    var navSearch = document.createElement("input");
+    navSearch.type = "search"; navSearch.className = "admin-nav-search";
+    navSearch.placeholder = "ابحث..."; navSearch.setAttribute("aria-label", "بحث في أدوات المشرف");
+    nav.appendChild(navSearch);
+    var adminTabDefs = [["✏️", "المحتوى", "المحتوى", "admin-cat-content"],
+     ["📅", "الامتحانات والبثوث", "الامتحانات", "admin-cat-exams"],
+     ["⭐", "التقييم", "التقييم", "admin-cat-vote"],
+     ["👥", "الطلاب والنشر", "الطلاب", "admin-cat-students"],
+     ["⚙️", "الإعدادات", "الإعدادات", "admin-cat-settings"]];
+    var adminSections = {};   // catId -> {btn, sub, tools:[{btn, box, label}]}
+    var activeAdminCat = null, activeAdminTool = null;
+    function expandSection(id, on) {
+      var sec = adminSections[id]; if (!sec) return;
+      sec.sub.hidden = !on;
+      sec.btn.setAttribute("aria-expanded", on ? "true" : "false");
+      sec.btn.classList.toggle("open", on);
+    }
+    function selectAdminTool(catId, tool) {
+      if (!tool) return;
+      activeAdminCat = catId; activeAdminTool = tool;
+      adminTabDefs.forEach(function (pair) {
+        var sec = adminSections[pair[3]];
+        if (sec) {
+          sec.btn.classList.toggle("active", pair[3] === catId);
+          sec.tools.forEach(function (t) {
+            t.btn.classList.toggle("active", t === tool);
+            if (t.box) { t.box.hidden = t !== tool; t.box.open = t === tool; }
+          });
+        }
+        var cat = panel.querySelector("#" + pair[3]);
+        if (cat) cat.hidden = pair[3] !== catId;
+      });
+      toolTitle.textContent = tool.label;
+    }
+    // طلب Sayed: لما يختار شي في القائمة يظهر فورًا في الصفحة،
+    // وكل أداة/تعديل مربوط بملفه/صفحته الخاصة: أدوات الرئيسية تروح
+    // للرئيسية وأدوات الشكاوى لصفحة الشكاوى، في الاتجاهين،
+    // في وضع الإشراف (الجلسة محفوظة، فما تنطلب كلمة السر من جديد)،
+    // وننزل لقسمه ونبرزه لحظة، واللوحة تبقى مفتوحة.
+    // أدوات الإعدادات (كلمة السر/أدوات إضافية) ما لها قسم في صفحة،
+    // فتبقى في اللوحة بس.
+    var toolPageTarget = {
+      "نصوص البطاقات والجداول": ["index.html", "top"],
+      "روابط الأزرار والبطاقات": ["index.html", "links"],
+      "أرقام الأدمنز على واتساب": ["complaints.html", "admin-whatsapp-list"],
+      "جدول الامتحانات والملفات والأقسام": ["index.html", "exams"],
+      "إضافة بث ساعة ذهبية": ["index.html", "golden"],
+      "العبارات والنجوم": ["index.html", "vote"],
+      "التعليقات كاملة حسب المادة": ["index.html", "vote"],
+      "كلمات البلاك لست": ["index.html", "vote"],
+      "قاعدة البيانات والتسليمات": ["index.html", "submit-file"],
+      "شكاوى الطلاب": ["complaints.html", "complaints"]
+    };
+    function currentPageFile() {
+      var file = location.pathname.split("/").pop();
+      return file || "index.html";
+    }
+    function flashPageSection(id) {
+      var target = document.getElementById(id || "");
+      if (!target) return;
+      if (target.tagName === "DETAILS") target.open = true;
+      target.hidden = false;
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      target.classList.remove("admin-reveal-flash");
+      void target.offsetWidth;
+      target.classList.add("admin-reveal-flash");
+      setTimeout(function () { target.classList.remove("admin-reveal-flash"); }, 1800);
+    }
+    function goToToolPage(tool, dest) {
+      // نحفظ الأداة المختارة عشان تنفتح هي في اللوحة بعد الوصول لصفحتها
+      try { sessionStorage.setItem("thanawi-admin-pending-tool", tool.label); } catch (e) {}
+      location.href = dest[0] + "?admin" +
+        (/[?&]vote-preview\b/.test(location.search) ? "&vote-preview" : "") +
+        "#" + dest[1];
+    }
+    function revealToolInPage(tool, allowCrossPage) {
+      if (!tool) return;
+      var dest = toolPageTarget[tool.label];
+      if (!dest) return;
+      if (dest[0] !== currentPageFile()) {
+        // ضغط القسم نفسه ما ينقّل لصفحة ثانية عشان يقدر يختار أداته،
+        // والضغط على الأداة نفسها هو اللي يروح لصفحتها
+        if (allowCrossPage) goToToolPage(tool, dest);
+        return;
+      }
+      flashPageSection(dest[1]);
+    }
+    function activateAdminTab(id, focusTab, toolLabel, reveal) {
+      var sec = adminSections[id]; if (!sec) return;
+      adminTabDefs.forEach(function (pair) { expandSection(pair[3], pair[3] === id); });
+      var tool = null;
+      sec.tools.forEach(function (t) { if (t.label === toolLabel) tool = t; });
+      if (!tool && id === "admin-cat-vote") tool = sec.tools[1] || sec.tools[0]; // التعليقات تبين على طول
+      if (!tool) tool = sec.tools[0];
+      selectAdminTool(id, tool);
+      if (reveal) revealToolInPage(tool);
+      if (focusTab) sec.btn.focus();
+      panel.scrollTop = 0;
+    }
+    adminTabDefs.forEach(function (pair) {
+      var secWrap = el("div", "admin-nav-section");
+      var btn = el("button", "admin-nav-section-btn");
+      btn.type = "button";
+      btn.id = "admin-tab-" + pair[3].replace("admin-cat-", "");
+      btn.setAttribute("aria-expanded", "false");
+      btn.setAttribute("aria-label", pair[1]);
+      btn.appendChild(el("span", "admin-tab-icon", pair[0]));
+      btn.appendChild(el("span", "admin-nav-section-label", pair[2]));
+      btn.appendChild(el("span", "admin-nav-chevron", "›"));
+      var sub = el("div", "admin-nav-sub");
+      sub.hidden = true;
+      btn.addEventListener("click", function () {
+        var sec = adminSections[pair[3]];
+        if (activeAdminCat === pair[3] && !sec.sub.hidden) { expandSection(pair[3], false); return; }
+        activateAdminTab(pair[3], false, activeAdminCat === pair[3] && activeAdminTool ? activeAdminTool.label : null, true);
+      });
+      secWrap.appendChild(btn); secWrap.appendChild(sub);
+      nav.appendChild(secWrap);
+      adminSections[pair[3]] = { btn: btn, sub: sub, wrap: secWrap, tools: [] };
+    });
+    navSearch.addEventListener("input", function () {
+      var q = navSearch.value.trim();
+      adminTabDefs.forEach(function (pair) {
+        var sec = adminSections[pair[3]];
+        var secMatch = !q || pair[1].indexOf(q) !== -1;
+        var anyTool = false;
+        sec.tools.forEach(function (t) {
+          var m = secMatch || t.label.indexOf(q) !== -1;
+          t.btn.hidden = !m; if (m) anyTool = true;
+        });
+        sec.wrap.hidden = !anyTool;
+        expandSection(pair[3], q ? anyTool : pair[3] === activeAdminCat);
+      });
+    });
+    workspace.appendChild(nav);
+    workspace.appendChild(tabContent);
+    panel.appendChild(workspace);
+
+    function goToSection(id) {
+      // أزرار أقسام الرئيسية من صفحة ثانية تروح للرئيسية في وضع الإشراف
+      if (currentPageFile() !== "index.html") {
+        goToToolPage({ label: "جدول الامتحانات والملفات والأقسام" }, ["index.html", id]);
+        return;
+      }
+      togglePanel(false);
+      var target = document.getElementById(id);
+      if (!target) return;
+      if (target.tagName === "DETAILS") target.open = true;
+      target.hidden = false;
+      setTimeout(function () {
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 60);
+    }
 
 
 
@@ -624,20 +904,17 @@
     var dbStatus = el("p", "admin-note", "");
     dbBox.appendChild(dbStatus);
     var dbActions = el("div", "admin-actions");
-    var dbSignInBtn = el("button", "admin-btn", "دخول المشرف بحساب Google");
-    dbSignInBtn.type = "button";
     var dbPublishBtn = el("button", "admin-btn", "نشر تعديلاتي للكل الحين");
     dbPublishBtn.type = "button";
     var dbInboxBtn = el("button", "admin-btn admin-btn-ghost", "تحديث تسليمات الزوار");
     dbInboxBtn.type = "button";
-    var dbSignOutBtn = el("button", "admin-btn admin-btn-ghost", "خروج حساب Google");
-    dbSignOutBtn.type = "button";
-    [dbSignInBtn, dbPublishBtn, dbInboxBtn, dbSignOutBtn].forEach(function (b) { dbActions.appendChild(b); });
+    [dbPublishBtn, dbInboxBtn].forEach(function (b) { dbActions.appendChild(b); });
     dbBox.appendChild(dbActions);
     var dbInbox = el("div", "admin-db-inbox");
     dbBox.appendChild(dbInbox);
 
     function refreshDbStatus() {
+      refreshHeadAccount();
       if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
         dbStatus.textContent = "قاعدة البيانات غير مربوطة بعد (إعداد Firebase ناقص في firebase-config.js) — التقييم والتسليمات والتعديلات على هذا الجهاز بس.";
         return;
@@ -735,18 +1012,8 @@
         dbInbox.appendChild(el("p", "admin-note", "ما قدرنا نجلب التسليمات — تأكد من قواعد Firestore."));
       });
     }
-    dbSignInBtn.addEventListener("click", function () {
-      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) { refreshDbStatus(); return; }
-      ThanawiDB.adminSignIn().then(function () {
-        refreshDbStatus(); loadInbox(); publishContent(false);
-      }).catch(function () { toast("ما تم دخول Google"); });
-    });
     dbPublishBtn.addEventListener("click", function () { publishContent(true); });
     dbInboxBtn.addEventListener("click", loadInbox);
-    dbSignOutBtn.addEventListener("click", function () {
-      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
-      ThanawiDB.signOut().then(function () { refreshDbStatus(); loadInbox(); });
-    });
     if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
       ThanawiDB.init().then(function () { refreshDbStatus(); loadInbox(); }).catch(refreshDbStatus);
       ThanawiDB.onAuth(function () { refreshDbStatus(); loadInbox(); });
@@ -822,9 +1089,7 @@
     // ---------- عبارات تقييم الامتحان ----------
     var voteBox = el("details", "admin-group");
     voteBox.open = true;
-    voteBox.appendChild(el("summary", null, "⭐ عبارات تقييم الامتحان"));
-    voteBox.appendChild(el("p", "admin-note",
-      "خمس عبارات بس، من الأفضل إلى الأسوأ، والطالب يختار وحدة. عدّل العبارة أو رتّبها بالأسهم، ويُحفظ تلقائيًا على هذا الجهاز."));
+    voteBox.appendChild(el("summary", null, "⭐ العبارات والنجوم"));
     var voteInputs = voteTextInputs;
     function voteTextValue(def) {
       var v = content.texts[def[0]];
@@ -845,22 +1110,29 @@
       });
       voteInputs[def[0]] = input;
       var row = fieldRow((idx + 1) + " · " + def[1], input);
-      var moves = el("div", "admin-vote-moves");
-      [["⬆️", -1, "قدّمها"], ["⬇️", 1, "أخّرها"]].forEach(function (mv) {
-        var b = el("button", "admin-btn admin-btn-ghost admin-btn-mini", mv[0] + " " + mv[2]);
-        b.type = "button";
-        b.disabled = idx + mv[1] < 0 || idx + mv[1] >= VOTE_OPTION_DEFS.length;
-        b.addEventListener("click", function () {
-          var other = VOTE_OPTION_DEFS[idx + mv[1]];
-          var a = voteTextValue(def), c = voteTextValue(other);
-          content.texts[def[0]] = c;
-          content.texts[other[0]] = a;
-          save(); applyStatic(); refreshVoteInputs();
-          toast("ترتّبت العبارات ✓");
-        });
-        moves.appendChild(b);
+      var starSel = document.createElement("select");
+      starSel.className = "admin-input admin-vote-stars";
+      starSel.setAttribute("aria-label", "نجوم العبارة");
+      [5,4,3,2,1].forEach(function (n) {
+        var o = document.createElement("option");
+        o.value = n; o.textContent = "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n) + " " + n;
+        starSel.appendChild(o);
       });
-      row.appendChild(moves);
+      starSel.value = String(5 - idx);
+      starSel.addEventListener("change", function () {
+        var target = 5 - Number(starSel.value);
+        if (target === idx) return;
+        var other = VOTE_OPTION_DEFS[target];
+        var a = voteTextValue(def), c = voteTextValue(other);
+        content.texts[def[0]] = c;
+        content.texts[other[0]] = a;
+        save(); applyStatic(); refreshVoteInputs();
+        panel.querySelectorAll(".admin-vote-stars").forEach(function (sel2, i) {
+          sel2.value = String(5 - i);
+        });
+        toast("تبدّلت نجوم العبارة ✓");
+      });
+      row.appendChild(starSel);
       voteBox.appendChild(row);
     });
     VOTE_TEXT_DEFS.forEach(function (def) {
@@ -884,13 +1156,153 @@
     voteBox.appendChild(voteResetBtn);
     panel.appendChild(voteBox);
 
+    // التعليقات كاملة مقسمة حسب المادة + إيقاف التعليقات والتقييمات
+    // (app.js يركّب أزرار الإيقاف ويرسم المجموعات داخل الحاويتين)
+    var voteCommentsBox = el("details", "admin-group");
+    voteCommentsBox.id = "admin-vote-comments-box";
+    voteCommentsBox.open = true; // التعليقات تبين على طول، والأدمن يمسح منها
+    voteCommentsBox.appendChild(el("summary", null, "💬 التعليقات كاملة حسب المادة"));
+    var voteCommentsTools = el("div", "admin-vote-tools");
+    voteCommentsTools.id = "admin-vote-comments-tools";
+    voteCommentsBox.appendChild(voteCommentsTools);
+    var voteGroups = el("div", "admin-vote-groups");
+    voteGroups.id = "admin-vote-groups";
+    voteGroups.appendChild(el("p", "admin-note", "تظهر تعليقات مواد اليوم هنا."));
+    voteCommentsBox.appendChild(voteGroups);
+    panel.appendChild(voteCommentsBox);
+
+    // كلمات البلاك لست: أداة مستقلة في اللوحة نفسها، تظهر وتشتغل
+    // في كل الصفحات (الرئيسية والشكاوى والحاسبة) دون اعتماد على app.js،
+    // وما تظهر للطلاب لأنها داخل لوحة المشرف بس.
+    var voteBlacklistBox = el("details", "admin-group");
+    voteBlacklistBox.appendChild(el("summary", null, "🚫 كلمات البلاك لست"));
+    var voteBlacklistHost = el("div", "admin-vote-blacklist");
+    voteBlacklistHost.id = "admin-vote-blacklist";
+    var blacklistPreview = /[?&]vote-preview\b/.test(location.search || "");
+    var blacklistWords = (typeof ThanawiDB !== "undefined" && ThanawiDB.defaultBlockedWords)
+      ? ThanawiDB.defaultBlockedWords.slice() : [];
+    var blacklistGoogleAdmin = false;
+    function blacklistCanEdit() { return blacklistPreview || blacklistGoogleAdmin; }
+    var blacklistNote = el("p", "admin-note", "");
+    var blacklistAddRow = el("span", "vote-blocked-words-add");
+    var blacklistInput = document.createElement("input");
+    blacklistInput.type = "text"; blacklistInput.maxLength = 40;
+    blacklistInput.placeholder = "اكتب كلمة";
+    blacklistInput.setAttribute("aria-label", "كلمة محظورة جديدة");
+    var blacklistAddBtn = el("button", "vote-comments-admin-btn", "ضيف");
+    blacklistAddBtn.type = "button";
+    blacklistAddRow.appendChild(blacklistInput);
+    blacklistAddRow.appendChild(blacklistAddBtn);
+    var blacklistList = el("div", "vote-blocked-words-list");
+    var blacklistWrap = el("div", "vote-blocked-words");
+    blacklistWrap.appendChild(blacklistAddRow);
+    blacklistWrap.appendChild(blacklistList);
+    voteBlacklistHost.appendChild(blacklistNote);
+    voteBlacklistHost.appendChild(blacklistWrap);
+    function renderBlacklist() {
+      var canEdit = blacklistCanEdit();
+      blacklistInput.disabled = !canEdit;
+      blacklistAddBtn.disabled = !canEdit;
+      blacklistNote.textContent = canEdit
+        ? blacklistWords.length + " كلمة محظورة" + (blacklistPreview ? " (معاينة محلية)" : "")
+        : "سجّل دخولك بحساب Google من لوحة المشرف عشان تضيف وتحذف الكلمات";
+      blacklistList.innerHTML = "";
+      if (!blacklistWords.length) {
+        blacklistList.appendChild(el("span", "vote-comments-admin-note", "ما فيه كلمات محظورة"));
+        return;
+      }
+      blacklistWords.forEach(function (w, i) {
+        var chip = el("span", "vote-blocked-word");
+        chip.appendChild(document.createTextNode(w));
+        var del = el("button", null, "×");
+        del.type = "button"; del.disabled = !canEdit;
+        del.setAttribute("aria-label", "احذف الكلمة");
+        del.addEventListener("click", function () {
+          var next = blacklistWords.slice();
+          next.splice(i, 1);
+          del.disabled = true;
+          saveBlacklist(next).catch(function () {
+            renderBlacklist();
+            window.alert("ما انحذفت الكلمة — تأكد أنك داخل بحساب Google حق الأدمن");
+          });
+        });
+        chip.appendChild(del);
+        blacklistList.appendChild(chip);
+      });
+    }
+    function saveBlacklist(words) {
+      var prev = blacklistWords.slice();
+      blacklistWords = words.slice();
+      renderBlacklist();
+      if (blacklistPreview) {
+        try {
+          var settings = JSON.parse(localStorage.getItem("thanawi-vote-preview-settings") || "{}");
+          settings.blockedWords = blacklistWords;
+          settings.blockedWordsVersion = (typeof ThanawiDB !== "undefined" &&
+            ThanawiDB.blockedWordsVersion) || 2;
+          localStorage.setItem("thanawi-vote-preview-settings", JSON.stringify(settings));
+        } catch (e) {}
+        try {
+          window.dispatchEvent(new CustomEvent("thanawi-blocked-words-changed",
+            { detail: { words: blacklistWords.slice() } }));
+        } catch (e) {}
+        return Promise.resolve();
+      }
+      return ThanawiDB.setBlockedWords(blacklistWords).catch(function (e) {
+        blacklistWords = prev; renderBlacklist(); throw e;
+      });
+    }
+    function addBlacklistWord() {
+      var word = blacklistInput.value.trim().slice(0, 40);
+      if (!word) return;
+      if (blacklistWords.indexOf(word) >= 0) { blacklistInput.value = ""; return; }
+      blacklistAddBtn.disabled = true;
+      saveBlacklist(blacklistWords.concat(word)).then(function () {
+        blacklistInput.value = "";
+      }).catch(function () {
+        renderBlacklist();
+        window.alert("ما انضافت الكلمة — تأكد أنك داخل بحساب Google حق الأدمن");
+      });
+    }
+    blacklistAddBtn.addEventListener("click", addBlacklistWord);
+    blacklistInput.addEventListener("keydown", function (ev) {
+      if (ev.key === "Enter") { ev.preventDefault(); addBlacklistWord(); }
+    });
+    if (blacklistPreview) {
+      try {
+        var previewSettings = JSON.parse(
+          localStorage.getItem("thanawi-vote-preview-settings") || "{}");
+        if (Array.isArray(previewSettings.blockedWords)) {
+          blacklistWords = previewSettings.blockedWords.slice();
+          if (typeof ThanawiDB !== "undefined" && ThanawiDB.mergeDefaultBlockedWords &&
+              !(previewSettings.blockedWordsVersion >= ThanawiDB.blockedWordsVersion)) {
+            blacklistWords = ThanawiDB.mergeDefaultBlockedWords(blacklistWords);
+          }
+        }
+      } catch (e) {}
+    } else if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      ThanawiDB.subscribeBlockedWords(function (words) {
+        blacklistWords = words.slice(); renderBlacklist();
+      }, function () {});
+    }
+    if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      ThanawiDB.onAuth(function (user) {
+        blacklistGoogleAdmin = ThanawiDB.isAdminUser(user); renderBlacklist();
+      });
+      ThanawiDB.init().then(function () {
+        blacklistGoogleAdmin = ThanawiDB.isAdminUser(ThanawiDB.currentUser());
+        renderBlacklist();
+      }).catch(function () {});
+    }
+    renderBlacklist();
+    voteBlacklistBox.appendChild(voteBlacklistHost);
+    panel.appendChild(voteBlacklistBox);
+
     // ---------- إضافة بثوث ساعة ذهبية يدويًا ----------
     var GOLDEN_PRESETS = ["#c99700", "#1bb26a", "#2277cc", "#ff5400", "#8e44ad", "#c0392b", "#0f766e", "#111111"];
     var goldenBox = el("details", "admin-group");
     goldenBox.open = true;
     goldenBox.appendChild(el("summary", null, "⏰ إضافة بث ساعة ذهبية"));
-    goldenBox.appendChild(el("p", "admin-note",
-      "أضف بثًا إضافيًا (مادة ووقت ولون من اختيارك) ويظهر مرتبًا مع بثوث الساعة الذهبية. يُحفظ على هذا الجهاز فقط."));
     function gInput(type, placeholder) {
       var i = document.createElement("input");
       i.type = type; i.className = "admin-input"; i.placeholder = placeholder || "";
@@ -963,7 +1375,6 @@
       toast("انضاف البث ✓");
     });
     goldenBox.appendChild(gAdd);
-    goldenBox.appendChild(el("p", "admin-note", "البثوث المضافة يدويًا (عدّل لونها أو احذفها):"));
     goldenBox.appendChild(gList);
     renderGoldenExtraList();
     panel.appendChild(goldenBox);
@@ -988,8 +1399,6 @@
     var waBox = el("details", "admin-group");
     waBox.open = true;
     waBox.appendChild(el("summary", null, "📱 أرقام الأدمنز على واتساب"));
-    waBox.appendChild(el("p", "admin-note",
-      "عدّل اسم كل أدمن ورقمه، أو احذفه، أو أضف رقمًا جديدًا. يظهر في صفحة الشكاوى، ويننشر للكل بعد دخولك بحساب Google."));
     var waList = el("div", "admin-wa-edit-list");
     waBox.appendChild(waList);
     function renderWaEditList() {
@@ -1085,6 +1494,95 @@
     passBox.appendChild(passBtn);
     panel.appendChild(passBox);
 
+    // أدوات تعديل من مكانها في الصفحة
+    var pageBox = el("details", "admin-group");
+    pageBox.appendChild(el("summary", null, "🗓️ جدول الامتحانات والملفات والأقسام"));
+    var pageActions = el("div", "admin-actions");
+    [["📝 جدول الامتحانات", "exams"], ["📚 المواد وإضافة ملف", "subjects"],
+     ["⠿ تحريك الأقسام", "top"]].forEach(function (pair) {
+      var b = el("button", "admin-btn admin-btn-ghost", pair[0]);
+      b.type = "button";
+      b.addEventListener("click", function () { goToSection(pair[1]); });
+      pageActions.appendChild(b);
+    });
+    pageBox.appendChild(pageActions);
+    panel.appendChild(pageBox);
+
+    // ترتيب ساحة العمل في أقسام واضحة، وقسم واحد مفتوح في كل مرة
+    var categories = [
+      ["admin-cat-content", "✏️ المحتوى", [labelsBox, linksBox, waBox]],
+      ["admin-cat-exams", "📅 الامتحانات والبثوث", [pageBox, goldenBox]],
+      ["admin-cat-vote", "⭐ التقييم", [voteBox, voteCommentsBox, voteBlacklistBox]],
+      ["admin-cat-students", "👥 الطلاب والنشر", [dbBox, complaintsBox]],
+      ["admin-cat-settings", "⚙️ الإعدادات", [passBox, extraBox]]
+    ];
+    var adminToolLabels = {
+      "admin-cat-content": ["نصوص البطاقات والجداول", "روابط الأزرار والبطاقات", "أرقام الأدمنز على واتساب"],
+      "admin-cat-exams": ["جدول الامتحانات والملفات والأقسام", "إضافة بث ساعة ذهبية"],
+      "admin-cat-vote": ["العبارات والنجوم", "التعليقات كاملة حسب المادة", "كلمات البلاك لست"],
+      "admin-cat-students": ["قاعدة البيانات والتسليمات", "شكاوى الطلاب"],
+      "admin-cat-settings": ["تغيير كلمة سر المشرف", "أدوات إضافية"]
+    };
+    categories.forEach(function (cat) {
+      var wrap = el("section", "admin-cat admin-tabpanel");
+      wrap.id = cat[0];
+      wrap.setAttribute("aria-labelledby", "admin-tab-" + cat[0].replace("admin-cat-", ""));
+      var sec = adminSections[cat[0]];
+      cat[2].forEach(function (box, i) {
+        box.open = false; box.hidden = true; wrap.appendChild(box);
+        var label = (adminToolLabels[cat[0]] || [])[i] || cat[1];
+        var item = el("button", "admin-nav-item", label);
+        item.type = "button";
+        var tool = { btn: item, box: box, label: label };
+        item.addEventListener("click", function () {
+          expandSection(cat[0], true);
+          selectAdminTool(cat[0], tool);
+          revealToolInPage(tool, true);
+          panel.scrollTop = 0;
+        });
+        sec.tools.push(tool);
+        sec.sub.appendChild(item);
+      });
+      tabContent.appendChild(wrap);
+    });
+    // طلب Sayed: «أدوات إضافية» هي اللي تظهر في البداية دائمًا،
+    // حتى لو كان آخر خيار قبل تسكير اللوحة شي ثاني.
+    showDefaultAdminTool = function () {
+      navSearch.value = "";
+      adminTabDefs.forEach(function (pair) {
+        var sec = adminSections[pair[3]];
+        if (!sec) return;
+        sec.wrap.hidden = false;
+        sec.tools.forEach(function (tool) { tool.btn.hidden = false; });
+      });
+      // إذا وصلنا هنا بانتقال أداة لصفحتها، تنفتح هي وقسمها في الصفحة
+      var pending = null;
+      try {
+        pending = sessionStorage.getItem("thanawi-admin-pending-tool");
+        if (pending) sessionStorage.removeItem("thanawi-admin-pending-tool");
+      } catch (e) {}
+      if (pending) {
+        var pendingCat = null;
+        adminTabDefs.forEach(function (pair) {
+          var sec = adminSections[pair[3]];
+          if (sec) sec.tools.forEach(function (tool) {
+            if (tool.label === pending) pendingCat = pair[3];
+          });
+        });
+        if (pendingCat) {
+          activateAdminTab(pendingCat, false, pending);
+          // نمهل رسم الصفحة لحظة ثم ننزل لقسم الأداة ونبرزه
+          setTimeout(function () {
+            var dest = toolPageTarget[pending];
+            if (dest && dest[0] === currentPageFile()) flashPageSection(dest[1]);
+          }, 350);
+          return;
+        }
+      }
+      activateAdminTab("admin-cat-settings", false, "أدوات إضافية");
+    };
+    showDefaultAdminTool();
+
     document.body.appendChild(panel);
   }
 
@@ -1132,9 +1630,13 @@
 
   function togglePanel(open) {
     if (!panel) buildPanel();
-    if (open) renderAdminStats();
+    if (open) {
+      if (showDefaultAdminTool) showDefaultAdminTool();
+      renderAdminStats();
+    }
     panelOpen = open;
     panel.classList.toggle("open", open);
+    document.body.classList.toggle("admin-panel-open", open);
     if (fab) fab.hidden = open;
   }
 
@@ -1174,11 +1676,11 @@
     sectionEls().forEach(function (sec) {
       if (sec.querySelector(":scope > .admin-drag-bar")) return;
       var bar = el("div", "admin-drag-bar");
-      var handle = el("span", "admin-drag-handle", "⠿ اسحب لتحريك: " + sectionName(sec.getAttribute("data-section")));
+      var handle = el("span", "admin-drag-handle", "⠿ " + sectionName(sec.getAttribute("data-section")));
       handle.title = "اسحب القسم لمكانه الجديد";
-      var up = el("button", "admin-drag-move", "⬆️");
+      var up = el("button", "admin-drag-move", "↑");
       up.type = "button"; up.title = "قدّم القسم";
-      var down = el("button", "admin-drag-move", "⬇️");
+      var down = el("button", "admin-drag-move", "↓");
       down.type = "button"; down.title = "أخّر القسم";
       up.addEventListener("click", function () {
         var prev = sec.previousElementSibling;
@@ -1191,7 +1693,10 @@
         if (next) { sec.parentNode.insertBefore(next, sec); saveSectionOrder(); }
       });
       bar.appendChild(handle); bar.appendChild(up); bar.appendChild(down);
-      sec.insertBefore(bar, sec.firstChild);
+      // في الأقسام المطوية لازم يبقى summary أول عنصر عشان يشتغل الطي
+      var summary = sec.tagName === "DETAILS" ? sec.querySelector(":scope > summary") : null;
+      if (summary) sec.insertBefore(bar, summary.nextSibling);
+      else sec.insertBefore(bar, sec.firstChild);
       handle.addEventListener("pointerdown", function (ev) { startSectionDrag(ev, sec, handle); });
     });
   }
@@ -1256,11 +1761,10 @@
   }
 
   function setEditing(on) {
+    if (on && !editSnapshot) editSnapshot = JSON.stringify(content);
     editing = on;
     document.body.classList.toggle("admin-editing", on);
     markEditable();
-    var btn = document.getElementById("admin-toggle-edit");
-    if (btn) btn.textContent = on ? "إيقاف التحرير" : "تفعيل التحرير";
     notifyContentChanged();
     if (on) toast("اضغط أي كلمة لتعديلها، واسحب ⠿ لتحريك الأقسام");
   }
@@ -1518,6 +2022,20 @@
     }
     var hit = ev.target.closest ? ev.target.closest("a,button,summary") : null;
     if (!hit || hit.id === "dialog-close") return;
+    // عناوين الأقسام المطوية تنفتح وتنغلق بضغطة حتى في وضع الإشراف
+    // (العنوان نفسه قابل للتحرير، فالطي اليدوي يضمن ما يتعطل)
+    if (hit.tagName === "SUMMARY") {
+      var fold = hit.parentElement;
+      if (fold && fold.tagName === "DETAILS") {
+        // يوم امتحان/بث مفتوح: الضغط على اليوم/التاريخ نفسه للتعديل، مو للتسكير
+        if (fold.open && ev.target.closest &&
+            ((fold.classList.contains("exam-day") && ev.target.closest("[data-exam-field]")) ||
+             (fold.classList.contains("golden-day") && ev.target.closest("[data-golden-field]")))) return;
+        ev.preventDefault();
+        fold.open = !fold.open;
+      }
+      return;
+    }
     if (hit.classList.contains("subject-card") &&
         !ev.target.closest("[data-subject-name],.auto-editable")) return;
     ev.preventDefault();
@@ -1562,6 +2080,9 @@
   }
 
   function askPassword() {
+    // كلمة السر ما تطلع أول ما يدخل الموقع: تنطلب بس بضغط اللوقو 5 مرات
+    // (أو مطوّلًا) أو رابط ?admin، وما تتكرر نافذتها فوق بعضها
+    if (document.querySelector(".admin-login-backdrop")) return;
     if (isLoggedIn()) { enterAdmin(); return; }
     var backdrop = el("div", "admin-login-backdrop");
     var box = el("div", "admin-login");

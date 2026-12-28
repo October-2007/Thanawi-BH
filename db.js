@@ -45,6 +45,10 @@
         auth.onAuthStateChanged(function (user) {
           authListeners.forEach(function (cb) { try { cb(user); } catch (e) {} });
         });
+        // إكمال دخول Google إذا رجعنا من صفحة اختيار الحساب (redirect على الجوال)
+        auth.getRedirectResult().catch(function (err) {
+          try { sessionStorage.setItem("thanawi-google-auth-error", (err && err.code) || "unknown"); } catch (e) {}
+        });
         return { app: app, auth: auth, db: db };
       })
       .catch(function (err) { initPromise = null; throw err; });
@@ -52,6 +56,310 @@
   }
 
   function serverTime() { return window.firebase.firestore.FieldValue.serverTimestamp(); }
+
+  // ---------- قائمة حظر كلمات التعليقات ----------
+  // قائمة بداية بكلمات بذيئة شائعة؛ ما تظهر للطلاب، والأدمن يقدر
+  // يضيف/يحذف منها من وضع المشرف وتنحفظ القائمة كاملة في Firestore.
+  var DEFAULT_BLOCKED_WORDS = [
+    // شتائم وإهانات عربية ولهجاتها
+    "كلب", "كلبة", "حمار", "حمارة", "بغل", "خنزير", "خنزيرة", "بهيم",
+    "غبي", "غبية", "احمق", "حمقاء", "اهبل", "هبلة", "عبيط", "معتوه",
+    "خبل", "هطف", "دلوخ", "طرطور", "تافه", "سخيف", "حقير", "حقيرة",
+    "خسيس", "نذل", "جبان", "كذاب", "كذابة", "منافق", "خاين", "حرامي",
+    "نصاب", "فاشل", "فاشلة", "واطي", "سافل", "منحط", "عديم", "صايع",
+    "بلطجي", "عربجي", "شرشوح", "شرشوحة", "وسخ", "وسخة", "قذر", "قذرة",
+    "نجس", "زبالة", "قمامة", "عفن", "مقرف", "مقزز", "زفت", "خرا",
+    "خراء", "لعين", "ملعون", "يلعن", "لعنة",
+    // كلمات بذيئة
+    "شرموطة", "قحبة", "عاهرة", "فاجرة", "زانية", "منيوك", "منيوكة",
+    "مابون", "خول", "لوطي", "سكس", "نيك", "ينيك", "انيك", "نايك",
+    "زب", "كس", "طيز", "قضيب", "فرج", "بظر",
+    // «زق» وتصريفاتها صريحةً لأنها حرفان: التكرار والتطويل والتشكيل
+    // وتقطيعها بمسافات يطويها التطبيع إليها، دون لقط كلمات بريئة
+    // فيها الحرفان مثل رزق ومرزوق وزقاق وزقزقة ويلزق
+    "زق", "الزق", "وزق", "زقة", "زقها", "زقك", "زقكم", "زقنا",
+    "زقي", "يزق", "تزق", "زقوا",
+    // إنجليزي شائع وشتائم مكتوبة بحروف لاتينية
+    "fuck", "fucking", "fucker", "motherfucker", "shit", "bullshit",
+    "bitch", "bastard", "asshole", "dick", "pussy", "cunt", "whore",
+    "slut", "stupid", "idiot", "moron", "dumb", "loser", "jerk",
+    "creep", "pervert", "faggot", "nigger", "nigga", "retard",
+    "kalb", "himar", "ghabi", "sharmuta", "qahba", "manyook", "khawal",
+    "zib", "teez", "wiskh", "haqeer",
+    // سبات هندية/أوردو بالحروف اللاتينية
+    "madarchod", "bhenchod", "behenchod", "bhanchod", "chutiya",
+    "chutiye", "gandu", "gaandu", "haramkhor", "haramzada",
+    "haramzadi", "kamina", "kamine", "kaminey", "kutta", "kutte",
+    "kutti", "kutiya", "saala", "saali", "randi", "bhadwa", "dalla",
+    "lodu", "laude", "lund", "choot", "bhosdi", "bhosdike",
+    "bhosdiwala", "tatti", "jhaant", "jhaantu", "bakchod",
+    "bakchodi", "chodu", "gaand", "phuddi", "bewakoof", "nalayak",
+    "nikamma", "gadha", "suar", "pagal", "besharam", "behaya",
+    "ghatiya", "neech", "lafanga", "awara", "badmash", "gunda",
+    "dhokebaaz", "kanjar", "kanjari", "chinal", "harami",
+    // سبات هندية/أوردو بحروفها
+    "मादरचोद", "बहनचोद", "भेनचोद", "चूतिया", "गांडू", "हरामी",
+    "हरामखोर", "हरामजादा", "कमीना", "कुत्ता", "कुत्ते", "कुत्ती",
+    "साला", "साली", "रंडी", "भड़वा", "लंड", "चूत", "भोसड़ी",
+    "झांटू", "बकचोद", "गांड", "फुद्दी", "बेवकूफ", "नालायक",
+    "निकम्मा", "गधा", "सूअर", "पागल", "बेशर्म", "घटिया", "नीच",
+    "लफंगा", "आवारा", "बदमाश", "गुंडा", "धोखेबाज", "कंजर",
+    "टट्टी", "चिनाल",
+    "مادرچود", "بہنچود", "چوتیا", "گانڈو", "حرامی", "حرامخور",
+    "حرامزادہ", "حرامزادی", "کمینہ", "کتا", "کتی", "سالا", "سالی",
+    "رنڈی", "بھڑوا", "لنڈ", "چوت", "بھوسڑی", "جھانٹو", "بکچود",
+    "گانڈ", "پھدی", "بیوقوف", "نالائق", "نکما", "گدھا", "سور",
+    "پاگل", "بےشرم", "گھٹیا", "نیچ", "لفنگا", "آوارہ", "بدمعاش",
+    "غنڈہ", "گنڈا", "دھوکےباز", "کنجر", "کنجری", "ٹٹی", "چنال",
+    // سبات هندية مكتوبة بالعربي
+    "مادارتشود", "بينتشود", "بهينتشود", "تشوتيا", "تشوتيه",
+    "غاندو", "قاندو", "گاندو", "حرامزاده", "كمينه",
+    "كمينا", "كتا", "راندي", "بهدوا", "لودو", "لوند", "تشوت",
+    "بهوسدي", "بوسدي", "جهانتو", "بكتشود", "فودي", "بيوكوف",
+    "نالايك", "نكما", "غدها", "باغال", "بيشرم", "گهتيا", "نيتش",
+    "لفنغا", "اوارا", "بدماش", "گوندا", "غوندا", "كنجر", "تتي"
+  ];
+  // نسخة قائمة البداية: القوائم المحفوظة قبل آخر إضافة (السبات الهندية
+  // ثم «زق» وتصريفاتها) تنضم لها الكلمات الجديدة مرة وحدة، وحذف
+  // الأدمن بعدها يبقى محفوظًا.
+  var BLOCKED_WORDS_VERSION = 3;
+  function mergeDefaultBlockedWords(words) {
+    var out = (Array.isArray(words) ? words : []).slice();
+    DEFAULT_BLOCKED_WORDS.forEach(function (w) {
+      if (out.indexOf(w) < 0) out.push(w);
+    });
+    return out;
+  }
+  // تطبيع ضد كل طرق التهرب: تكرار الحروف، التقطيع بمسافات أو نقاط
+  // أو رموز، التطويل، التشكيل، الهمزات، الحروف اللاتينية، والأرقام
+  // والرموز بدل الحروف. ويوحّد حروف الأوردو مع العربية ويبقي حروف
+  // الهندي (ديوناغري) كما هي.
+  function normalizeBlockedText(text) {
+    var t = String(text == null ? "" : text);
+    if (t.normalize) t = t.normalize("NFKD");
+    t = t.toLowerCase()
+      // أرقام عربية/مشرقية/هندية إلى أرقام غربية عشان تنقرأ بدل حروف
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); })
+      .replace(/[\u0966-\u096F]/g, function (d) { return String(d.charCodeAt(0) - 0x966); })
+      // حروف لاتينية مزيّفة الشكل (سيريلية/يونانية) وحروف خاصة
+      .replace(/[аеорсху]/g, function (c) {
+        return { "а": "a", "е": "e", "о": "o", "р": "p", "с": "c", "х": "x", "у": "y" }[c];
+      })
+      .replace(/[αοριτυχκνμ]/g, function (c) {
+        return { "α": "a", "ο": "o", "ρ": "p", "ι": "i", "τ": "t", "υ": "u", "χ": "x", "κ": "k", "ν": "v", "μ": "m" }[c];
+      })
+      .replace(/ß/g, "ss").replace(/æ/g, "ae").replace(/ø/g, "o")
+      .replace(/đ/g, "d").replace(/ł/g, "l").replace(/þ/g, "th")
+      // عربيزي بعلامة: 3' غ، 7' خ، 9' ض، 6' ظ
+      .replace(/3['`’]/g, "غ").replace(/7['`’]/g, "خ")
+      .replace(/9['`’]/g, "ض").replace(/6['`’]/g, "ظ")
+      // رموز بدل حروف لاتينية إذا لاصقة بحرف
+      .replace(/([a-z0-9])@(?=[a-z0-9])/g, "$1a").replace(/@(?=[a-z])/g, "a")
+      .replace(/([a-z0-9])\$(?=[a-z0-9])/g, "$1s").replace(/\$(?=[a-z])/g, "s")
+      .replace(/([a-z0-9])!(?=[a-z0-9])/g, "$1i")
+      .replace(/([a-z0-9])\+(?=[a-z0-9])/g, "$1t")
+      .replace(/([a-z0-9])€(?=[a-z0-9])/g, "$1e").replace(/€(?=[a-z])/g, "e")
+      // تشكيل وتطويل وعلامات خفية وهمزات وحروف مشابهة الشكل
+      .replace(/[\u0300-\u036F\u064B-\u065F\u0670\u06D6-\u06ED\u0640\u200B-\u200F\uFEFF\u00AD]/g, "")
+      .replace(/[إأآٱ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي")
+      .replace(/ؤ/g, "و").replace(/ئ/g, "ي").replace(/ء/g, "")
+      .replace(/\u06CC/g, "ي").replace(/[\u06A9\u06AF\u06AD]/g, "ك")
+      .replace(/[\u06C1\u06BE\u06D5]/g, "ه").replace(/\u06D2/g, "ي")
+      .replace(/\u0686/g, "ج").replace(/\u067E/g, "ب")
+      .replace(/[\u06A4\u06A8]/g, "ف").replace(/\u06A7/g, "ق")
+      .replace(/\u06C6/g, "و").replace(/\u06CE/g, "ي")
+      // نجمة بين حرفين حرف ناقص: fu*k وk*lb، ونقطة أو رمز ثاني
+      // بين حرفين ينشال وتلتزق الكلمة: ك.ل.ب
+      .replace(/([a-z0-9\u0600-\u06FF\u0900-\u097F])[*#%]+(?=[a-z0-9\u0600-\u06FF\u0900-\u097F])/g, "$1\u0001")
+      .replace(/([a-z0-9\u0600-\u06FF\u0900-\u097F])[._~^|/\\:;،؛؟?\-–—=+<>]+(?=[a-z0-9\u0600-\u06FF\u0900-\u097F])/g, "$1")
+      .replace(/[^a-z0-9\u0001\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\u0900-\u097F]+/g, " ")
+      .trim();
+    return t;
+  }
+  function collapseRepeats(word) {
+    return String(word || "").replace(/(.)\1+/g, "$1");
+  }
+  function stripAffixes(word) {
+    return stripAffixVariants(word)[0] || word;
+  }
+  // كل احتمالات نزع السوابق واللواحق: كلبهم تنزع هم فتصير كلب،
+  // دون ما يسبقها نزع ك فيضيع الأصل
+  function stripAffixVariants(word) {
+    var prefixes = ["وال", "بال", "كال", "فال", "لل", "ال", "و", "ف", "ب", "ل", "ك"];
+    var suffixes = ["هما", "كما", "هم", "هن", "كم", "كن", "ها", "نا", "ني", "ه", "ي", "ك"];
+    var seen = {}, queue = [word], out = [];
+    while (queue.length) {
+      var w = queue.shift();
+      if (!w || seen[w]) continue;
+      seen[w] = true; out.push(w);
+      if (w.length <= 3) continue;
+      prefixes.forEach(function (pre) {
+        if (w.indexOf(pre) === 0 && w.length - pre.length >= 3) {
+          queue.push(w.slice(pre.length));
+        }
+      });
+      suffixes.forEach(function (suf) {
+        if (w.slice(-suf.length) === suf && w.length - suf.length >= 3) {
+          queue.push(w.slice(0, -suf.length));
+        }
+      });
+    }
+    return out;
+  }
+  // هيكل الكلمة بلا حروف علة: يلقط زيادة ا/و/ي أو حذفها وكتابة
+  // العربية بحروف لاتينية. الطيّ الصوتي (ط/ت، ص/س...) للاتيني بس،
+  // عشان ما تنحظر كلمات بريئة عربية مثل قلب وغاب.
+  function blockedSkeleton(word, fold) {
+    var w = collapseRepeats(String(word || "").replace(/[اويaeiou]/g, ""));
+    if (w.length > 3 && w.slice(-1) === "ه") w = w.slice(0, -1);
+    if (fold) {
+      w = w.replace(/ط/g, "ت").replace(/ص/g, "س")
+        .replace(/[ظذ]/g, "ز").replace(/ض/g, "د").replace(/ث/g, "س");
+    }
+    return w;
+  }
+  // كتابة العربية بحروف لاتينية (فرانكو) ترجع عربية تقريبية
+  function transliterateLatin(word) {
+    var w = String(word || "")
+      .replace(/sh/g, "ش").replace(/kh/g, "خ").replace(/gh/g, "غ")
+      .replace(/th/g, "ث").replace(/dh/g, "ذ").replace(/ch/g, "تش")
+      .replace(/ph/g, "ف").replace(/ck/g, "ك");
+    var map = {
+      a: "ا", b: "ب", c: "ك", d: "د", e: "ي", f: "ف", g: "ج",
+      h: "ح", i: "ي", j: "ج", k: "ك", l: "ل", m: "م", n: "ن",
+      o: "و", p: "ب", q: "ق", r: "ر", s: "س", t: "ت", u: "و",
+      v: "ف", w: "و", x: "كس", y: "ي", z: "ز"
+    };
+    return w.replace(/[a-z]/g, function (c) { return map[c] || c; });
+  }
+  // أشكال بديلة لمرشح واحد: أرقام عربيزي/ليت، ولاتيني يرجع عربي
+  function candidateForms(candidate) {
+    var exact = {}, skeletons = [];
+    // هيكل اللاتيني ونزع اللواحق للمرشح اللاتيني الأصل بس، عشان رمز
+    // مادة مثل انج101 وفيز210 ما يطابق كلمة قصيرة بالغلط؛ أما 7imar
+    // فأصله لاتيني فينلقط ولو صار بعد فك الرقم مخلوطًا بالعربي
+    var latinOrigin = !/[\u0600-\u06FF]/.test(candidate);
+    function addExact(w, fromDigits) {
+      w = collapseRepeats(String(w).replace(/\u0001/g, ""));
+      if (!w) return;
+      exact[w] = true;
+      if (!fromDigits || latinOrigin) {
+        stripAffixVariants(w).forEach(function (v) { exact[v] = true; });
+      }
+      if (/[a-z]/.test(w)) {
+        var tr = collapseRepeats(transliterateLatin(w));
+        exact[tr] = true;
+        if (!fromDigits || latinOrigin) {
+          stripAffixVariants(tr).forEach(function (v) { exact[v] = true; });
+        }
+        if (latinOrigin) {
+          skeletons.push({ form: blockedSkeleton(tr, true), min: 2, fold: true });
+        }
+        // لاتيني بلا حروف علة (fck، sht) هيكل كلمة محظورة لاتينية
+        if (!/[aeiou]/.test(w)) {
+          skeletons.push({ form: w, min: 3, latin: true });
+        }
+      }
+    }
+    addExact(candidate);
+    if (/[0-9]/.test(candidate)) {
+      var arabizi = { "2": "ق", "3": "ع", "4": "ذ", "5": "خ", "6": "ط", "7": "ح", "8": "غ", "9": "ص" };
+      var arabizi2 = { "2": "ا", "3": "ع", "4": "ذ", "5": "خ", "6": "ط", "7": "ح", "8": "غ", "9": "ص" };
+      var leet = { "0": "o", "1": "i", "2": "z", "3": "e", "4": "a", "5": "s", "6": "g", "7": "t", "8": "b", "9": "g" };
+      var leetL = { "0": "o", "1": "l", "2": "z", "3": "e", "4": "a", "5": "s", "6": "g", "7": "t", "8": "b", "9": "g" };
+      [arabizi, arabizi2, leet, leetL].forEach(function (map) {
+        addExact(candidate.replace(/[0-9]/g, function (d) { return map[d] || ""; }), true);
+      });
+      addExact(candidate.replace(/[0-9]/g, ""), true);
+    }
+    // عربي بحروف علة زايدة: كااالب، كيلب — الهيكل بس إذا أطول من
+    // الكلمة المحظورة، عشان غاب ما تنحظر بسبّة غبي
+    if (/[\u0600-\u06FF]/.test(candidate) && !/[a-z0-9]/.test(candidate)) {
+      skeletons.push({
+        form: blockedSkeleton(candidate, false), min: 3,
+        longerThan: candidate.length
+      });
+      stripAffixVariants(candidate).forEach(function (stripped) {
+        if (stripped !== candidate) {
+          skeletons.push({
+            form: blockedSkeleton(stripped, false), min: 3,
+            longerThan: stripped.length
+          });
+        }
+      });
+    }
+    return { exact: Object.keys(exact), skeletons: skeletons };
+  }
+  function containsBlockedWord(text, words) {
+    var tokens = normalizeBlockedText(text).split(" ").filter(Boolean)
+      .map(collapseRepeats);
+    if (!tokens.length) return false;
+    var list = (Array.isArray(words) && words.length ? words : DEFAULT_BLOCKED_WORDS)
+      .map(function (w) {
+        return normalizeBlockedText(w).split(" ").filter(Boolean)
+          .map(collapseRepeats).join("");
+      }).filter(Boolean);
+    var exactSet = {}, skeletonSet = {}, foldSkeletonSet = {}, latinSkeletonSet = {};
+    list.forEach(function (blocked) {
+      exactSet[blocked] = true;
+      var sk = blockedSkeleton(blocked, false);
+      if (sk.length >= 3 && !(sk in skeletonSet)) skeletonSet[sk] = blocked.length;
+      var fsk = blockedSkeleton(blocked, true);
+      if (fsk.length >= 2) foldSkeletonSet[fsk] = true;
+      if (/^[a-z]+$/.test(blocked)) {
+        var lsk = blocked.replace(/[aeiou]/g, "");
+        if (lsk.length >= 3) latinSkeletonSet[lsk] = true;
+      }
+    });
+    // مرشحون: كل كلمة، وكلمات متجاورة ملزقة تلقط التقطيع بمسافات
+    // أو رموز «ك ل ب» و«k a l b»، مع طيّ التكرار بعد اللزق
+    var candidates = tokens.slice();
+    for (var a = 0; a < tokens.length; a++) {
+      var acc = "";
+      for (var b = a; b < Math.min(tokens.length, a + 16); b++) {
+        acc += tokens[b];
+        if (b > a) candidates.push(collapseRepeats(acc));
+      }
+    }
+    for (var i = 0; i < candidates.length; i++) {
+      if (candidates[i].indexOf("\u0001") >= 0) {
+        var pattern = new RegExp("^" + candidates[i].split("\u0001")
+          .map(function (part) {
+            return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+          }).join(".?") + "$");
+        var patternTr = new RegExp("^" +
+          transliterateLatin(candidates[i]).split("\u0001")
+            .map(function (part) {
+              return part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            }).join(".?") + "$");
+        for (var q = 0; q < list.length; q++) {
+          if (pattern.test(list[q]) || patternTr.test(list[q])) return true;
+        }
+      }
+      var forms = candidateForms(candidates[i]);
+      for (var e = 0; e < forms.exact.length; e++) {
+        if (exactSet[forms.exact[e]]) return true;
+      }
+      for (var s = 0; s < forms.skeletons.length; s++) {
+        var skel = forms.skeletons[s];
+        if (!skel.form || skel.form.length < skel.min) continue;
+        if (skel.latin && latinSkeletonSet[skel.form]) return true;
+        if (skel.fold && foldSkeletonSet[skel.form]) return true;
+        if (skel.longerThan && skel.form in skeletonSet &&
+            (skel.longerThan > skeletonSet[skel.form] ||
+             (skel.form.length >= 4 &&
+              skel.longerThan >= skeletonSet[skel.form]))) return true;
+      }
+    }
+    // كلمة طويلة داخل كلمة ملزقة، دون ما نلقط القصيرة داخل كلمات
+    // بريئة (مثل gand داخل Gandhi وsala داخل salaam بعد التكرار)
+    return tokens.some(function (token) {
+      return list.some(function (blocked) {
+        return blocked.length >= 5 && token.indexOf(blocked) >= 0;
+      });
+    });
+  }
 
   // هوية مجهولة لهذا المتصفح/الجهاز (للعدّاد والحماية)؛ كل إرسال تقييم صوت جديد
   function ensureUser() {
@@ -81,13 +389,22 @@
     return ensureUser().then(function (user) {
       return Promise.all([
         db.collection("siteSettings").doc("comments").get(),
-        db.collection("siteSettings").doc("votes").get()
+        db.collection("siteSettings").doc("votes").get(),
+        db.collection("siteSettings").doc("blockedWords").get()
       ]).then(function (snaps) {
         if (snaps[1].exists && snaps[1].data() && snaps[1].data().closed === true) {
           var e = new Error("votes-closed"); e.code = "votes-closed"; throw e;
         }
         if (snaps[0].exists && snaps[0].data() && snaps[0].data().closed === true) {
           vote = Object.assign({}, vote, { comment: "" });
+        }
+        var blockedData = snaps[2].exists ? snaps[2].data() : null;
+        var blockedWords = blockedData && Array.isArray(blockedData.words)
+          ? (blockedData.version >= BLOCKED_WORDS_VERSION
+            ? blockedData.words : mergeDefaultBlockedWords(blockedData.words))
+          : null;
+        if (vote.comment && containsBlockedWord(vote.comment, blockedWords)) {
+          var be = new Error("blocked-word"); be.code = "blocked-word"; throw be;
         }
       }).then(function () { return user; });
     }).then(function (user) {
@@ -278,6 +595,41 @@
   }
   function setVotesClosed(closed) {
     return setSettingClosed("votes", closed, "إيقاف التقييمات");
+  }
+
+  // قائمة الكلمات المحظورة: قراءة عامة عشان تنمنع عند الكل، وكتابة
+  // للأدمن بحساب Google فقط. غياب المستند يعني قائمة البداية.
+  function subscribeBlockedWords(onData, onError) {
+    var unsub = null, cancelled = false;
+    init().then(function () {
+      if (cancelled) return;
+      unsub = db.collection("siteSettings").doc("blockedWords").onSnapshot(function (snap) {
+        var data = snap.exists ? snap.data() : null;
+        var words = data && Array.isArray(data.words)
+          ? data.words.filter(function (w) { return typeof w === "string" && w.trim(); })
+          : DEFAULT_BLOCKED_WORDS.slice();
+        if (data && !(data.version >= BLOCKED_WORDS_VERSION)) {
+          words = mergeDefaultBlockedWords(words);
+        }
+        onData(words);
+      }, function (err) { if (onError) onError(err); });
+    }).catch(function (err) { if (onError) onError(err); });
+    return function () { cancelled = true; if (unsub) unsub(); };
+  }
+  function setBlockedWords(words) {
+    return init().then(function () {
+      var user = auth.currentUser;
+      if (!isAdminUser(user)) throw new Error("الكلمات المحظورة للأدمن بحساب Google فقط");
+      var clean = [];
+      (Array.isArray(words) ? words : []).forEach(function (w) {
+        w = String(w == null ? "" : w).trim().slice(0, 40);
+        if (w && clean.indexOf(w) < 0 && clean.length < 500) clean.push(w);
+      });
+      return db.collection("siteSettings").doc("blockedWords").set({
+        words: clean, version: BLOCKED_WORDS_VERSION,
+        updatedAt: serverTime(), updatedBy: user.uid
+      });
+    });
   }
 
   function myUid() {
@@ -537,7 +889,16 @@
     return init().then(function () {
       var provider = new window.firebase.auth.GoogleAuthProvider();
       if (!isPlaceholder(adminEmail)) provider.setCustomParameters({ login_hint: adminEmail });
-      return auth.signInWithPopup(provider).then(function (cred) { return cred.user; });
+      // على الجوال النافذة المنبثقة تنحجب غالبًا، فنروح لصفحة Google ونرجع
+      var mobile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+      if (mobile) return auth.signInWithRedirect(provider).then(function () { return null; });
+      return auth.signInWithPopup(provider).then(function (cred) { return cred.user; })
+        .catch(function (err) {
+          if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request")) {
+            return auth.signInWithRedirect(provider).then(function () { return null; });
+          }
+          throw err;
+        });
     });
   }
 
@@ -564,6 +925,12 @@
     setCommentsClosed: setCommentsClosed,
     subscribeVoteSettings: subscribeVoteSettings,
     setVotesClosed: setVotesClosed,
+    defaultBlockedWords: DEFAULT_BLOCKED_WORDS.slice(),
+    blockedWordsVersion: BLOCKED_WORDS_VERSION,
+    mergeDefaultBlockedWords: mergeDefaultBlockedWords,
+    containsBlockedWord: containsBlockedWord,
+    subscribeBlockedWords: subscribeBlockedWords,
+    setBlockedWords: setBlockedWords,
     subscribeReactions: subscribeReactions,
     setReaction: setReaction,
     subscribeEmojiReactions: subscribeEmojiReactions,

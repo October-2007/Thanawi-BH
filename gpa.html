@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#c4c4c4">
 <link rel="icon" href="favicon.svg?v=logo-full-4" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest?v=logo-full-4">
-<link rel="stylesheet" href="styles.css?v=1799023200">
+<link rel="stylesheet" href="styles.css?v=1799278800">
 </head>
 <body>
 <header class="site-header">
@@ -38,7 +38,7 @@
   <section class="section gpa-section gpa-page" id="gpa" aria-label="حاسبة المعدل">
     <a class="gpa-back" href="index.html" data-edit="gpa-back">→ رجوع للرئيسية</a>
     <h2 data-edit="gpa-title">🧮 حاسبة المعدل</h2>
-    <p class="section-sub" data-edit="gpa-sub">اختر سنتك وفصلك وتخصصك، وحط درجتك في موادك 😄</p>
+    <p class="section-sub" data-edit="gpa-sub-v2">اختر مستواك وفصلك، وحط درجاتك.</p>
 
     <h3 class="gpa-step" data-edit="gpa-step1">1️⃣ اختر مستواك</h3>
     <div class="gpa-levels" role="group" aria-label="اختر مستواك الدراسي">
@@ -47,7 +47,7 @@
       <button type="button" class="gpa-level" data-level="3" data-edit="gpa-level-3">ثالث ثانوي</button>
     </div>
 
-    <h3 class="gpa-step" data-edit="gpa-step-sem">2️⃣ اختر فصلك الدراسي وتخصصك</h3>
+    <h3 class="gpa-step" data-edit="gpa-step-sem">2️⃣ اختر فصلك وتخصصك</h3>
     <div class="gpa-levels" role="group" aria-label="اختر فصلك الدراسي">
       <button type="button" class="gpa-level gpa-sem" data-sem="1" data-edit="gpa-sem-1">الفصل الأول</button>
       <button type="button" class="gpa-level gpa-sem" data-sem="2" data-edit="gpa-sem-2">الفصل الثاني</button>
@@ -55,11 +55,11 @@
     <div class="gpa-levels" id="gpa-tracks" role="group" aria-label="اختر تخصصك"></div>
 
     <h3 class="gpa-step" data-edit="gpa-step3">3️⃣ حط درجتك في كل مادة</h3>
-    <p class="gpa-hint" data-edit="gpa-hint">ذي كل مواد تقسيمك بساعاتها ونوعها. المادة اللي ما تاخذها خلّ درجتها فاضية أو احذفها، واضغط اسم المادة إذا تبي تشوف محتواها وملفاتها.</p>
+    <p class="gpa-hint" data-edit="gpa-hint-v2">المادة اللي ما تاخذها خلّ درجتها فاضية.</p>
     <div id="gpa-rows"></div>
     <p id="gpa-empty" class="gpa-empty" data-edit="gpa-empty">ما فيه مواد في ذا التقسيم للحين.</p>
     <details class="gpa-custom">
-      <summary data-edit="gpa-custom-title">مادتك مو موجودة؟ زيدها بنفسك</summary>
+      <summary data-edit="gpa-custom-title">مادة ناقصة؟ زيدها</summary>
       <div class="gpa-custom-row">
         <input id="gpa-custom-name" type="text" data-edit-placeholder="gpa-custom-name-placeholder" placeholder="اسم المادة / الرمز" aria-label="اسم المادة">
         <input id="gpa-custom-hours" type="number" inputmode="decimal" min="0" step="0.5" data-edit-placeholder="gpa-custom-hours-placeholder" placeholder="ساعاتها" aria-label="ساعات المادة">
@@ -75,19 +75,18 @@
       <div class="gpa-result"><span data-edit="gpa-hours-label">ساعات ذا الفصل</span><b id="gpa-hours-total" dir="ltr">—</b></div>
     </div>
 
-    <h3 class="gpa-step" data-edit="gpa-step4">4️⃣ معدلاتك الفصلية القديمة (إذا عندك)</h3>
-    <p class="gpa-hint" data-edit="gpa-old-hint">ذا أول فصل لك؟ خلّها فاضية، ما فيه معدل تراكمي للفصل الأول — التراكمي يطلع من الفصل الثاني لما تجمع فصليك القديم مع ذا الفصل. وإذا عندك فصول قديمة، زيد كل فصل بمعدله الفصلي وساعاته.</p>
+    <h3 class="gpa-step" data-edit="gpa-step4-v3">4️⃣ فصول سابقة</h3>
+    <p class="gpa-hint" data-edit="gpa-old-hint-v3">حط معدل كل فصل سابق وساعاته عشان يطلع التراكمي.</p>
     <div id="gpa-old-list"></div>
-    <p id="gpa-old-empty" class="gpa-empty" data-edit="gpa-old-empty">ما عندك فصل قديم — معدلك الفصلي فوق هو نتيجتك، والتراكمي يبدأ من فصلك الثاني 😄</p>
     <div class="gpa-actions">
-      <button type="button" id="gpa-add-old" class="btn btn-blue" data-edit="gpa-add-old-btn">➕ زيد فصل قديم</button>
+      <button type="button" id="gpa-add-old" class="btn btn-blue" data-edit="gpa-add-old-btn-v3">➕ زيد فصل سابق</button>
     </div>
 
     <div class="gpa-results" id="gpa-cum-results" aria-live="polite" hidden>
       <div class="gpa-result gpa-result-main" id="gpa-cum-card"><span data-edit="gpa-cumulative-label">معدلك التراكمي</span><b id="gpa-cumulative" dir="ltr">—</b></div>
       <div class="gpa-result" id="gpa-all-hours-card"><span data-edit="gpa-all-hours-label">مجموع ساعاتك</span><b id="gpa-all-hours" dir="ltr">—</b></div>
     </div>
-    <p class="gpa-note" data-edit="gpa-note">الحساب موزون بالساعات، ودرجاتك تنحفظ على جهازك بس.</p>
+    <p class="gpa-note" data-edit="gpa-note-v2">درجاتك تنحفظ على جهازك بس.</p>
   </section>
 </main>
 
@@ -95,11 +94,11 @@
   <p><span dir="ltr">Thanawi BH</span> — <a href="index.html" data-edit="gpa-footer-home">رجوع للرئيسية</a></p>
 </footer>
 
-<script src="data.js?v=1799023200"></script>
-<script src="firebase-config.js?v=1799023200"></script>
-<script src="db.js?v=1799023200"></script>
-<script src="admin.js?v=1799023200"></script>
-<script src="division.js?v=1799023200"></script>
-<script src="gpa.js?v=1799023200"></script>
+<script src="data.js?v=1799278800"></script>
+<script src="firebase-config.js?v=1799278800"></script>
+<script src="db.js?v=1799278800"></script>
+<script src="admin.js?v=1799278800"></script>
+<script src="division.js?v=1799278800"></script>
+<script src="gpa.js?v=1799278800"></script>
 </body>
 </html>

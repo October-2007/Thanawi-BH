@@ -37,6 +37,13 @@
       if (g.color) c.color = g.color;
       base.push(c);
     });
+    var seenExam = {};
+    base = base.filter(function (e) {
+      var key = [e[0], e[2], e[3], e[4]].join("|");
+      if (seenExam[key]) return false;
+      seenExam[key] = true;
+      return true;
+    });
     return base.sort(function (x, y) {
       if (x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
       return x[3] < y[3] ? -1 : x[3] > y[3] ? 1 : String(x._idx) < String(y._idx) ? -1 : 1;
@@ -81,28 +88,24 @@
   }
 
   // دالة بحث/تصفية نقية (قابلة للاختبار)
-  function divisionEntries(code) {
-    return (typeof SubjectDivision !== "undefined") ? SubjectDivision.planEntries(code) : [];
+  // لكل مادة تصنيف واحد في SUBJECT_PLACEMENTS (data.js) من تقسيمة المرجع
+  // ومجلدات الملفات وجدول امتحانات الفصل الأول، لا من أول رقم في الرمز:
+  // اجا103 ثالث وادر111 ثاني وبدن201 أول. الظهور الاختياري الإضافي في
+  // مسار آخر لا ينقل المادة لبطاقة مستوى ثانٍ ولا يكررها في الفلتر.
+  function subjectPlacements(code) {
+    return (typeof SUBJECT_PLACEMENTS !== "undefined" && SUBJECT_PLACEMENTS[code]) || [];
   }
-  // مستوى المادة من تقسيمة المرجع (لا من أول رقم في الرمز): اجا103 ثالث وادر111 ثاني وبدن201 أول.
-  // مادة غير موجودة في المرجع ترجع لمئات الرمز للعرض فقط، ولا تظهر في فلتر سنة/فصل.
   function primaryLevel(code) {
-    var entries = divisionEntries(code);
-    if (!entries.length) return levelOf(code);
-    return Math.min.apply(null, entries.map(function (e) { return e.level; }));
+    var placements = subjectPlacements(code);
+    return placements.length ? placements[0][0] : levelOf(code);
   }
   function filterSubjects(codes, query, level, sem) {
     var q = normalize(query);
     return codes.filter(function (code) {
-      if (level && !sem) {
-        // فلتر السنة وحده بنفس عدّ بطاقات المستويات وأقسام المواد: مستوى المادة الأساسي
-        if (primaryLevel(code) !== level) return false;
-      } else if (level || sem) {
-        var ok = divisionEntries(code).some(function (e) {
-          return (!level || e.level === level) && (!sem || e.sem === sem);
-        });
-        if (!ok) return false;
-      }
+      var placements = subjectPlacements(code);
+      if ((level || sem) && !placements.some(function (p) {
+        return (!level || p[0] === level) && (!sem || p[1] === sem);
+      })) return false;
       if (q && normalize(code).indexOf(q) === -1) return false;
       return true;
     });
@@ -196,12 +199,7 @@
     var list = filterSubjects(codes, query, level, sem);
     var partial = !query && !level && !sem && !expanded;
     var groups = [1, 2, 3].map(function (lv) {
-      var inLevel = list.filter(function (c) {
-        if (level) return lv === level;
-        if (sem) return divisionEntries(c).some(function (e) { return e.level === lv && e.sem === sem; }) &&
-          !divisionEntries(c).some(function (e) { return e.level < lv && e.sem === sem; });
-        return primaryLevel(c) === lv;
-      });
+      var inLevel = list.filter(function (c) { return primaryLevel(c) === lv; });
       return { level: lv, total: inLevel.length, codes: partial ? inLevel.slice(0, PER_LEVEL) : inLevel };
     }).filter(function (g) { return g.codes.length > 0; });
     var shown = groups.reduce(function (n, g) { return n + g.codes.length; }, 0);
@@ -225,10 +223,11 @@
         .replace("{n}", plan.shown).replace("{total}", SUBJECT_CODES.length);
     document.getElementById("no-results").hidden = plan.total > 0;
     grid.innerHTML = plan.groups.map(function (g) {
-      return '<h3 class="level-head level-' + g.level + '"><span class="level-badge">' + g.level + '</span>' +
+      return '<div class="level-shelf level-' + g.level + '">' +
+        '<h3 class="level-head level-' + g.level + '"><span class="level-badge">' + g.level + '</span>' +
         '<span class="level-title" data-edit-label="level' + g.level + '">' + levelName(g.level) + '</span>' +
         ' <span class="count">' + g.total + " " + EL("statSubjects", "مادة") + "</span></h3>" +
-        '<div class="subject-grid">' + g.codes.map(function (c) { return subjectCardHTML(c, g.level); }).join("") + "</div>";
+        '<div class="subject-grid">' + g.codes.map(function (c) { return subjectCardHTML(c, g.level); }).join("") + "</div></div>";
     }).join("");
     Array.prototype.forEach.call(grid.querySelectorAll(".subject-card"), function (btn) {
       btn.addEventListener("click", function () { openSubject(btn.getAttribute("data-code")); });
@@ -362,7 +361,8 @@
       }).join("")+"</div>";
     }
     h+='<p class="subject-files-empty" id="subject-files-none" hidden>'+L("subjectFilesNone","لا توجد ملفات مطابقة لبحثك في هذه المادة.")+"</p>";
-    h+='<section class="subject-files-section subject-submit"><h3>'+EL("subjectSubmitTitle","➕ إضافة ملف للمادة")+"</h3>"+
+    // نموذج إضافة الملف مخفي، ويطلع بس لما يضغط الطالب «إضافة ملف للمادة»
+    h+='<section class="subject-files-section subject-submit"><details class="subject-submit-fold"><summary>'+EL("subjectSubmitTitle","➕ إضافة ملف للمادة")+"</summary>"+
       '<p class="subject-files-empty">'+L("subjectSubmitHint","عندك ملخص أو امتحان سابق لهذه المادة؟ ارفع الملف من جهازك أو حط رابطه، ويظهر للكل بعد موافقة الأدمن.")+"</p>"+
       '<form id="subject-submit-form" data-code="'+escAttr(code)+'">'+
       '<input type="text" id="subject-submit-title" maxlength="200" placeholder="'+escAttr(L("subjectSubmitName","اسم الملف"))+'" aria-label="'+escAttr(L("subjectSubmitName","اسم الملف"))+'">'+
@@ -374,7 +374,7 @@
       '<option value="summary">'+L("subjectSubmitSummary","ملخص")+'</option>'+
       '<option value="exam">'+L("subjectSubmitExam","امتحان سابق")+'</option></select>'+
       '<button type="submit" class="btn btn-gold">'+L("subjectSubmitBtn","إرسال للأدمن")+"</button>"+
-      '<p class="subject-submit-msg" id="subject-submit-msg" role="status"></p></form></section>';
+      '<p class="subject-submit-msg" id="subject-submit-msg" role="status"></p></form></details></section>';
     return h+"</div>";
   }
   function lessonsHTML(code){
@@ -422,7 +422,7 @@
       html += "<p>" + EL("noExam", "لا يوجد موعد امتحان مسجل لهذه المادة حاليًا.") + "</p>";
     }
     html += subjectFilesHTML(code, lessonsHTML(code)) +
-      '<a class="btn btn-gold" href="' + linkFor("group" + lv, LINKS.groups[lv]) + '" target="_blank" rel="noopener">' + EL("groupBtnPrefix", "قروب") + " " + levelName(lv) + "</a>";
+      '<a class="level-group subject-group subject-group-' + lv + '" href="' + linkFor("group" + lv, LINKS.groups[lv]) + '" target="_blank" rel="noopener">' + EL("groupBtnPrefix", "قروب") + " " + levelName(lv) + "</a>";
     document.getElementById("dialog-body").innerHTML = html;
     document.getElementById("subject-dialog").hidden = false;
     var fileSearch=document.getElementById("subject-files-search");
@@ -501,7 +501,17 @@
     return days;
   }
 
-  function examDaysHTML(exams) {
+  // كل يوم سطر واحد (اليوم والتاريخ بس)، والضغط عليه يطلع جدوله والضغط مرة ثانية يسكّره
+  var openExamDays = {};
+  document.addEventListener("toggle", function (ev) {
+    var t = ev.target;
+    if (t && t.classList && t.classList.contains("exam-day")) {
+      var date = t.getAttribute("data-exam-date");
+      if (date) openExamDays[date] = !!t.open;
+    }
+  }, true);
+
+  function examDaysHTML(exams, isPast) {
     if (!exams.length) return '<p class="empty">' + EL("emptyExams", "لا توجد امتحانات في هذه القائمة.") + "</p>";
     return groupByDay(exams).map(function (d) {
       var firstIdx = d.items[0]._idx;
@@ -514,8 +524,11 @@
         return '<div class="exam-period"><h4><span data-edit-label="' + p.key + '">' + p.title + '</span> <span class="exam-period-time">' + p.start + "</span></h4>" + items +
           examAddBtn(d.date, d.day, d.bus, p.start) + "</div>";
       }).join("");
-      return '<article class="exam-day"><h3><span data-exam-field="day" data-exam-index="' + firstIdx + '">' + esc(d.day) + '</span> <span data-exam-field="date" data-exam-index="' + firstIdx + '">' + fmtDate(d.date) + "</span></h3>" + rows +
-        '<p class="bus-line">🚌 ' + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + firstIdx + '">' + esc(d.bus) + "</span></p></article>";
+      return '<details class="exam-day' + (isPast ? ' exam-day-past' : '') + '" data-exam-date="' + esc(d.date) + '"' + (openExamDays[d.date] ? " open" : "") + '>' +
+        '<summary class="exam-day-head"><span class="exam-day-title">' + (isPast ? '<span class="past-exams-badge">ماضية</span> ' : '') + '<span data-exam-field="day" data-exam-index="' + firstIdx + '">' + esc(d.day) + '</span> <span data-exam-field="date" data-exam-index="' + firstIdx + '">' + fmtDate(d.date) + '</span></span>' +
+        '<span class="exam-day-chevron" aria-hidden="true">▾</span></summary>' +
+        '<div class="exam-day-body">' + rows +
+        '<p class="bus-line">🚌 ' + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + firstIdx + '">' + esc(d.bus) + "</span></p></div></details>";
     }).join("");
   }
 
@@ -524,9 +537,10 @@
     var allExams = examsData();
     var upcoming = allExams.filter(function (e) { return e[0] >= today; });
     var past = allExams.filter(function (e) { return e[0] < today; });
+    // قائمة الامتحانات القادمة تشمل كل الأيام من أقرب يوم، وكل يوم مرة وحدة
     document.getElementById("exam-list").innerHTML = examDaysHTML(upcoming) +
       '<p class="exam-admin-add-day">' + examAddBtn("", "", "", "") + "</p>";
-    document.getElementById("past-exams").innerHTML = examDaysHTML(past);
+    document.getElementById("past-exams").innerHTML = examDaysHTML(past, true);
     var nowMs = Date.now();
     var next = upcoming.filter(function (e) { return examEndsAt(e) > nowMs; })[0];
     if (next) {
@@ -638,6 +652,14 @@
     tickCountdowns();
     if (!countdownTimer) countdownTimer = setInterval(tickCountdowns, 1000);
   }
+  // البثوث القادمة ظاهرة كما هي، وبس الماضية مخفية بسطر مسكّر والضغط يفتحها
+  var openGoldenPast = false;
+  document.addEventListener("toggle", function (ev) {
+    var t = ev.target;
+    if (!t || !t.classList) return;
+    if (t.classList.contains("golden-past-fold")) openGoldenPast = !!t.open;
+  }, true);
+
   function renderGolden() {
     var box = document.getElementById("golden-list");
     if (!box || typeof GOLDEN === "undefined") return;
@@ -662,11 +684,12 @@
       if (x.date !== y.date) return x.date < y.date ? -1 : 1;
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
-    // منتهية اليوم تبين في القائمة مع القادمة (رمادية)، ومنتهية الأيام الماضية مخفية داخل زر مطوي
+    // بثوث اليوم والقادمة ظاهرة كما هي، والماضية داخل سطر مسكّر
     function isEnded(g) { var t = goldenTimes(g); return t ? countdownState(t.start, t.end) === "ended" : g.date < today; }
     var active = all.filter(function (g) { return !isEnded(g); });
-    var visible = all.filter(function (g) { return !isEnded(g) || g.date === today; });
-    var pastDaysEnded = all.filter(function (g) { return isEnded(g) && g.date < today; });
+    var todayBroadcasts = all.filter(function (g) { return g.date === today; });
+    var upcomingBroadcasts = all.filter(function (g) { return g.date > today; });
+    var pastBroadcasts = all.filter(function (g) { return g.date < today; });
     var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
@@ -719,16 +742,21 @@
         '<p class="golden-countdown">' + goldenCountdownHTML(g) + "</p>" +
         (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
     };
-    var endedFold = box.querySelector(".golden-ended-fold");
-    var endedOpen = !!(endedFold && endedFold.open);
+    var visibleBroadcasts = all.filter(function (g) { return g.date >= today; });
     box.innerHTML =
-      (pastDaysEnded.length
-        ? '<details class="golden-ended-fold"' + (endedOpen ? " open" : "") + ">" +
-          '<summary class="golden-ended-btn">🗂️ بثوث الأيام الماضية اللي خلصت (' + pastDaysEnded.length + ") — اضغط عشان تطلع</summary>" +
-          '<div class="golden-ended-list">' + pastDaysEnded.map(cardHTML).join("") + "</div></details>"
-        : "") +
-      (visible.length ? visible.map(cardHTML).join("")
-        : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>');
+      (visibleBroadcasts.length
+        ? '<div class="golden-visible-list">' + visibleBroadcasts.map(cardHTML).join("") + "</div>"
+        : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>') +
+      (pastBroadcasts.length
+        ? '<details class="golden-past-fold"' + (openGoldenPast ? " open" : "") + ">" +
+          '<summary class="golden-past-head"><span class="past-exams-title">' +
+          '<span class="past-exams-icon" aria-hidden="true">🕘</span>' +
+          '<span data-edit-label="pastBroadcasts">' + L("pastBroadcasts", "البثوث الماضية") + "</span>" +
+          '<span class="past-exams-badge">ماضية</span></span>' +
+          '<span class="golden-day-chevron" aria-hidden="true">▾</span></summary>' +
+          '<div class="golden-past-body"><div class="golden-past-list">' +
+          pastBroadcasts.map(cardHTML).join("") + "</div></div></details>"
+        : "");
   }
 
   // ---------- إحصائيات محلية للمشرف ----------
@@ -784,11 +812,11 @@
     catch (e) { return fallback; }
   }
   function voteKey(e) { return e[0] + "|" + e[2]; }
-  // ---------- تنبيه التقييم عند اختيار المادة + اختصار التبويب ----------
-  // الطلب يظهر مرة وحدة بس لكل امتحان: أول ما يختار الطالب مادة امتحانها
-  // اليوم وتقييمها فتح (من منتصف الوقت) وما قيّمها بعد. «يقيّم» يودّيه
-  // لمكان التقييم، و«بعدين» يكمّل تصفح المادة، ويقدر يرجع يدويًا من
-  // اختصار «تقييم الامتحان» المميّز في التبويبات.
+  // ---------- تنبيه التقييم عند دخول الموقع + اختصار التبويب ----------
+  // الطلب يظهر أول ما يدخل الطالب الموقع إذا فيه امتحان اليوم تقييمه فتح
+  // (من منتصف الوقت) وما قيّم وما ضغط «بعدين». «بقيّم» يودّيه لمكان
+  // التقييم، وإذا قيّم أو ضغط «بعدين» ما يطلع له مرة ثانية ذاك اليوم،
+  // ويقدر يرجع يدويًا من اختصار «تقييم امتحانات اليوم» في التبويبات.
   function myVotes() {
     // المعاينة تحفظ على الجهاز بمفتاح منفصل عشان ما تلوّث صوت الامتحان الحقيقي
     return loadJSON(votePreviewMode ? "thanawi-vote-preview-votes" : "thanawi-votes", {});
@@ -882,7 +910,7 @@
   function openVoteExams() {
     return votePreviewMode ? previewVoteExams() : voteExamsForDay(bahrainTodayISO());
   }
-  var votePromptKey = "", votePreviewShown = false;
+  var votePromptKey = "", voteEntryPromptShown = false;
   function maybePromptVoteForSubject(code) {
     var exam = shouldPromptVote(code);
     if (!exam) return;
@@ -992,8 +1020,11 @@
   }
   function updateVotePromptTitle(exam) {
     var title = document.getElementById("vote-prompt-title");
-    if (title && exam) title.textContent =
-      L("votePromptTitle", "خبرنا شصار وياك");
+    if (title && exam) {
+      var t = L("votePromptTitle", "اختار مادتك وخبرنا شصار وياك");
+      if (t === "خبرنا شصار وياك") t = "اختار مادتك وخبرنا شصار وياك";
+      title.textContent = t;
+    }
   }
   // اختيار المادة داخل النافذة يبدّل المادة المختارة بس، دون أي انتقال
   function selectVotePromptExam(key) {
@@ -1087,6 +1118,86 @@
     try { localStorage.setItem("thanawi-vote-preview-settings", JSON.stringify(next)); } catch (e) {}
     return next;
   }
+
+  // قائمة حظر كلمات التعليقات: بداية جاهزة من db.js ما تظهر للطلاب،
+  // والأدمن يضيف/يحذف منها من شريط المشرف وتنعكس على الكل عبر Firestore.
+  // في المعاينة تنحفظ محليًا على الجهاز بس مثل باقي أدوات التجربة.
+  var blockedWords = (typeof ThanawiDB !== "undefined" && ThanawiDB.defaultBlockedWords)
+    ? ThanawiDB.defaultBlockedWords.slice() : [];
+  var blockedWordsUiState = "";
+  function commentBlocked(text) {
+    return !!(text && typeof ThanawiDB !== "undefined" && ThanawiDB.containsBlockedWord &&
+      ThanawiDB.containsBlockedWord(text, blockedWords));
+  }
+  function saveBlockedWords(words) {
+    var prev = blockedWords.slice();
+    blockedWords = words.slice();
+    blockedWordsUiState = "";
+    if (votePreviewMode) {
+      savePreviewVoteSettings({
+        blockedWords: blockedWords,
+        blockedWordsVersion: (typeof ThanawiDB !== "undefined" &&
+          ThanawiDB.blockedWordsVersion) || 2
+      });
+      updateCommentsAdminBar();
+      return Promise.resolve();
+    }
+    return ThanawiDB.setBlockedWords(blockedWords).then(updateCommentsAdminBar)
+      .catch(function (e) {
+        blockedWords = prev; blockedWordsUiState = ""; updateCommentsAdminBar();
+        throw e;
+      });
+  }
+  function renderBlockedWordsAdmin() {
+    var list = document.getElementById("vote-blocked-words-list");
+    var input = document.getElementById("vote-blocked-word-input");
+    var addBtn = document.getElementById("vote-blocked-word-add");
+    if (!list || !input || !addBtn) return;
+    var canEdit = canModerateComments();
+    input.disabled = !canEdit;
+    addBtn.disabled = !canEdit;
+    var state = (canEdit ? "1" : "0") + "|" + blockedWords.join("\u0001");
+    if (state !== blockedWordsUiState) {
+      blockedWordsUiState = state;
+      list.innerHTML = blockedWords.length
+        ? blockedWords.map(function (w, i) {
+            return '<span class="vote-blocked-word">' + esc(w) +
+              '<button type="button" data-remove-blocked="' + i + '"' +
+              (canEdit ? "" : " disabled") + ' aria-label="احذف الكلمة">×</button></span>';
+          }).join("")
+        : '<span class="vote-comments-admin-note">ما فيه كلمات محظورة</span>';
+      list.querySelectorAll("[data-remove-blocked]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var next = blockedWords.slice();
+          next.splice(Number(btn.getAttribute("data-remove-blocked")), 1);
+          btn.disabled = true;
+          saveBlockedWords(next).catch(function () {
+            blockedWordsUiState = ""; updateCommentsAdminBar();
+            window.alert("ما انحذفت الكلمة — تأكد أنك داخل بحساب Google حق الأدمن");
+          });
+        });
+      });
+    }
+    if (!addBtn.dataset.bound) {
+      addBtn.dataset.bound = "1";
+      function addWord() {
+        var word = input.value.trim().slice(0, 40);
+        if (!word) return;
+        if (blockedWords.indexOf(word) >= 0) { input.value = ""; return; }
+        addBtn.disabled = true;
+        saveBlockedWords(blockedWords.concat(word)).then(function () {
+          input.value = "";
+        }).catch(function () {
+          blockedWordsUiState = ""; updateCommentsAdminBar();
+          window.alert("ما انضافت الكلمة — تأكد أنك داخل بحساب Google حق الأدمن");
+        });
+      }
+      addBtn.addEventListener("click", addWord);
+      input.addEventListener("keydown", function (ev) {
+        if (ev.key === "Enter") { ev.preventDefault(); addWord(); }
+      });
+    }
+  }
   // شريط الأدمن: إيقاف/فتح التعليقات والتقييمات في أي وقت، وحذف أي
   // تعليق أو تقييم. يظهر في وضع المشرف، ويشتغل بعد دخول Google، وينعكس
   // على كل الطلاب عبر Firestore. في المعاينة يشتغل محليًا على الجهاز بس.
@@ -1141,8 +1252,12 @@
     if (voteSection) voteSection.hidden = !(voteTodayCount || adminModeOn());
     var voteNav = document.querySelector('.main-nav a[href="#vote"]');
     if (voteNav) voteNav.hidden = !(voteTodayCount || adminModeOn());
+    var mounted = mountVoteAdminTools();
+    ensureAdminVoteSubscriptions();
+    renderAdminVoteGroups();
     if (!bar || !btn || !votesBtn) return;
-    bar.hidden = !adminModeOn();
+    bar.hidden = true; // أدوات التقييم في المساحة الجانبية بس، مو اليدوية
+    renderBlockedWordsAdmin();
     btn.textContent = commentsClosed
       ? L("voteCommentsOpenBtn", "🔓 افتح التعليقات")
       : L("voteCommentsCloseBtn", "🔒 سكّر التعليقات");
@@ -1196,6 +1311,14 @@
       var previewSettings = previewVoteSettings();
       commentsClosed = !!previewSettings.commentsClosed;
       votesClosed = !!previewSettings.votesClosed;
+      if (Array.isArray(previewSettings.blockedWords)) {
+        blockedWords = previewSettings.blockedWords.slice();
+        // قائمة معاينة محفوظة قبل إضافة السبات الهندية: تنضم لها الجديدة
+        if (typeof ThanawiDB !== "undefined" && ThanawiDB.mergeDefaultBlockedWords &&
+            !(previewSettings.blockedWordsVersion >= ThanawiDB.blockedWordsVersion)) {
+          blockedWords = ThanawiDB.mergeDefaultBlockedWords(blockedWords);
+        }
+      }
     }
     if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
       if (!votePreviewMode) {
@@ -1204,6 +1327,13 @@
         }, function () {});
         ThanawiDB.subscribeVoteSettings(function (closed) {
           votesClosed = !!closed; updateCommentsAdminBar();
+          if (votesClosed) {
+            var promptBox = document.getElementById("vote-prompt");
+            if (promptBox) promptBox.hidden = true;
+          }
+        }, function () {});
+        ThanawiDB.subscribeBlockedWords(function (words) {
+          blockedWords = words.slice(); updateCommentsAdminBar();
         }, function () {});
       }
       ThanawiDB.onAuth(function (user) {
@@ -1214,6 +1344,13 @@
         updateCommentsAdminBar();
       }).catch(function () {});
     }
+    // أداة البلاك لست في اللوحة تعدّل قائمة المعاينة المحلية، فنلتقطها هنا
+    window.addEventListener("thanawi-blocked-words-changed", function (ev) {
+      if (ev.detail && Array.isArray(ev.detail.words)) {
+        blockedWords = ev.detail.words.slice();
+        blockedWordsUiState = ""; updateCommentsAdminBar();
+      }
+    });
     // وضع المشرف قد يبدأ بعد تحميل الصفحة دون تحديثها
     setInterval(updateCommentsAdminBar, 1500);
     updateCommentsAdminBar();
@@ -1328,61 +1465,199 @@
   // قائمة تقييمات الامتحان المختار للأدمن: يقدر يمحي أي تقييم في أي وقت،
   // حتى اللي بلا تعليق، وينعكس الحذف على كل الطلاب عبر Firestore.
   function renderAdminRatings() {
-    var box = document.getElementById("vote-admin-ratings");
-    var sel = document.getElementById("vote-exam");
-    if (!box || !sel) return;
-    box.hidden = !adminModeOn() || !sel.value;
-    if (box.hidden) { box.innerHTML = ""; return; }
-    var commentsById = {};
-    (remoteComments || []).forEach(function (c) { if (c && c.id) commentsById[c.id] = c; });
-    var list;
-    if (votePreviewMode) {
-      var mine = myVotes()[sel.value];
-      list = mine ? [{ id: "preview__" + sel.value, uid: "preview-me",
-        stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
-        comment: mine.comment || "" }] : [];
-    } else {
-      list = (remoteVotes || []).map(function (v) {
-        var c = commentsById[v.id] || {};
-        return Object.assign({}, v, { comment: c.comment || "" });
+    // قائمة التقييمات والتعليقات في تبويب التقييم بالمساحة الجانبية بس
+    renderAdminVoteGroups();
+  }
+  // ---------- تبويب التقييم في ساحة الأدمن: التعليقات كاملة حسب المادة ----------
+  // كل مواد اليوم (أو مواد المعاينة) مجمعة تحت مادتها، مع حذف التعليق
+  // أو التقييم. أزرار إيقاف التعليقات والتقييمات تنتقل من قسم التقييم
+  // إلى قسمها في تبويب الأدمن أول ما تنبني اللوحة. أداة البلاك لست
+  // مستقلة داخل اللوحة نفسها (admin.js) وتشتغل في كل الصفحات، فما
+  // ننقل نسخة قسم التقييم فوقها عشان ما تتكرر.
+  function mountVoteAdminTools() {
+    var toolsHost = document.getElementById("admin-vote-comments-tools");
+    if (!toolsHost) return false;
+    ["vote-comments-close-btn", "vote-ratings-close-btn", "vote-comments-admin-note"]
+      .forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n && n.parentNode !== toolsHost) toolsHost.appendChild(n);
       });
-    }
-    if (!list.length) {
-      box.innerHTML = '<p class="vote-comments-none">ما فيه تقييمات على ذا الامتحان للحين</p>';
+    return true;
+  }
+  function adminVoteExams() {
+    if (votePreviewMode) return previewVoteExams();
+    var today = bahrainTodayISO(), seen = {}, out = [];
+    examsData().filter(function (e) {
+      return e[0] === today && e[2] && !/^\d+:\d+$/.test(e[2]);
+    }).forEach(function (e) {
+      if (!seen[e[2]]) { seen[e[2]] = 1; out.push(e); }
+    });
+    return out;
+  }
+  var adminVotesByKey = {}, adminCommentsByKey = {}, adminVoteUnsubs = {};
+  var adminGroupsSig = "";
+  function ensureAdminVoteSubscriptions() {
+    var host = document.getElementById("admin-vote-groups");
+    if (!host) return;
+    if (!adminModeOn() || votePreviewMode ||
+        typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
+      Object.keys(adminVoteUnsubs).forEach(function (k) {
+        adminVoteUnsubs[k].forEach(function (u) { u(); });
+        delete adminVoteUnsubs[k];
+      });
       return;
     }
-    box.innerHTML = list.map(function (v) {
-      var mood = moodLabel(v.mood);
-      return '<div class="vote-admin-rating"><span class="vote-admin-rating-text">' +
-        '<span class="vote-stars-shown" dir="ltr">' + starsText(v.stars) + "</span>" +
-        (mood ? " · " + esc(mood) : "") +
-        (v.comment ? " · 💬 " + esc(v.comment) : "") +
-        '</span><button type="button" class="rating-delete-btn" data-delete-rating="' +
-        esc(v.id || "") + '"' + (canModerateComments() ? "" : " disabled") +
-        '>🗑️ امحِ التقييم</button></div>';
+    var wanted = {};
+    adminVoteExams().forEach(function (e) { wanted[voteKey(e)] = 1; });
+    Object.keys(adminVoteUnsubs).forEach(function (k) {
+      if (!wanted[k]) {
+        adminVoteUnsubs[k].forEach(function (u) { u(); });
+        delete adminVoteUnsubs[k];
+        delete adminVotesByKey[k]; delete adminCommentsByKey[k];
+      }
+    });
+    Object.keys(wanted).forEach(function (k) {
+      if (adminVoteUnsubs[k]) return;
+      adminVoteUnsubs[k] = [
+        ThanawiDB.subscribeVotes(k, function (list) {
+          adminVotesByKey[k] = list; renderAdminVoteGroups();
+        }, function () { adminVotesByKey[k] = []; renderAdminVoteGroups(); }),
+        ThanawiDB.subscribeComments(k, function (list) {
+          adminCommentsByKey[k] = list; renderAdminVoteGroups();
+        }, function () { adminCommentsByKey[k] = []; renderAdminVoteGroups(); })
+      ];
+    });
+  }
+  function adminGroupList(exam) {
+    var key = voteKey(exam);
+    if (votePreviewMode) {
+      var mine = myVotes()[key];
+      return mine ? [{ id: "preview__" + key, uid: "preview-me", key: key,
+        stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
+        comment: mine.comment || "",
+        createdAt: mine.at ? { seconds: Math.floor(Date.parse(mine.at) / 1000) } : null }] : [];
+    }
+    var commentsById = {};
+    (adminCommentsByKey[key] || []).forEach(function (c) {
+      if (c && c.id) commentsById[c.id] = c;
+    });
+    var seen = {}, out = [];
+    (adminVotesByKey[key] || []).forEach(function (v) {
+      var c = commentsById[v.id] || {};
+      seen[v.id] = 1;
+      out.push(Object.assign({}, v, { key: key, comment: c.comment || "",
+        commentId: c.id || "", createdAt: c.createdAt || v.createdAt }));
+    });
+    // تعليق بلا تقييم مقابل (حالة نادرة) يظهر بعد، ما يضيع
+    (adminCommentsByKey[key] || []).forEach(function (c) {
+      if (c && c.id && !seen[c.id]) {
+        out.push(Object.assign({}, c, { key: key, commentId: c.id, orphan: true }));
+      }
+    });
+    return out.sort(function (a, b) {
+      var ta = a.createdAt && a.createdAt.seconds ? a.createdAt.seconds : 0;
+      var tb = b.createdAt && b.createdAt.seconds ? b.createdAt.seconds : 0;
+      return tb - ta;
+    });
+  }
+  function renderAdminVoteGroups(force) {
+    var host = document.getElementById("admin-vote-groups");
+    if (!host) return;
+    ensureAdminVoteSubscriptions();
+    var exams = adminVoteExams();
+    var groups = exams.map(function (e) { return { exam: e, list: adminGroupList(e) }; });
+    var sig = (canModerateComments() ? "1" : "0") + "|" + groups.map(function (g) {
+      return voteKey(g.exam) + ":" + g.list.map(function (v) {
+        return [v.id, v.stars, v.mood, v.comment].join("~");
+      }).join(",");
+    }).join("|");
+    if (!force && sig === adminGroupsSig) return;
+    adminGroupsSig = sig;
+    if (!exams.length) {
+      host.innerHTML = '<p class="admin-note">اليوم ما فيه امتحانات.</p>';
+      return;
+    }
+    host.innerHTML = groups.map(function (g) {
+      var comments = g.list.filter(function (v) { return v.comment; }).length;
+      var head = '<div class="admin-vote-group-head"><b>' + esc(codeText(g.exam[2])) +
+        '</b><span>' + g.list.length + " تقييم · " + comments + " تعليق</span></div>";
+      if (!g.list.length) {
+        return '<section class="admin-vote-group">' + head +
+          '<p class="admin-note">ما فيه تقييمات للحين.</p></section>';
+      }
+      return '<section class="admin-vote-group">' + head + g.list.map(function (v) {
+        var mood = moodLabel(v.mood);
+        return '<div class="vote-admin-rating"><span class="vote-admin-rating-text">' +
+          '<span class="vote-stars-shown" dir="ltr">' + starsText(v.stars) + "</span>" +
+          (mood ? " · " + esc(mood) : "") +
+          (v.createdAt ? ' <span class="vote-comment-time">' + esc(commentTime(v.createdAt)) + "</span>" : "") +
+          (v.comment ? "<br>💬 " + esc(v.comment) : "") +
+          '</span>' +
+          (v.comment ? '<button type="button" class="rating-delete-btn" data-admin-delete-comment="' +
+            esc(v.commentId || v.id || "") + '" data-admin-key="' + esc(v.key) + '"' +
+            (canModerateComments() ? "" : " disabled") + '>🗑️ امسح التعليق</button>' : "") +
+          (!v.orphan ? '<button type="button" class="rating-delete-btn" data-admin-delete-rating="' +
+            esc(v.id || "") + '" data-admin-key="' + esc(v.key) + '"' +
+            (canModerateComments() ? "" : " disabled") + '>🗑️ امسح التقييم</button>' : "") +
+          "</div>";
+      }).join("") + "</section>";
     }).join("");
-    box.querySelectorAll("[data-delete-rating]").forEach(function (btn) {
+    host.querySelectorAll("[data-admin-delete-comment]").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var voteId = btn.getAttribute("data-delete-rating");
+        var commentId = btn.getAttribute("data-admin-delete-comment");
+        var key = btn.getAttribute("data-admin-key");
+        if (!commentId || !window.confirm("تمحي ذا التعليق نهائيًا من عند الكل؟")) return;
+        btn.disabled = true;
+        if (votePreviewMode) {
+          var votes = myVotes();
+          if (votes[key]) {
+            votes[key].comment = "";
+            try { localStorage.setItem("thanawi-vote-preview-votes", JSON.stringify(votes)); } catch (e) {}
+          }
+          var reactions = previewReactions();
+          delete reactions[commentId];
+          try { localStorage.setItem("thanawi-vote-preview-reactions", JSON.stringify(reactions)); } catch (e) {}
+          adminGroupsSig = ""; renderVoteResult(); loadPreviewComments(); renderAdminVoteGroups(true);
+          return;
+        }
+        ThanawiDB.deleteComment(commentId).then(function () {
+          adminCommentsByKey[key] = (adminCommentsByKey[key] || [])
+            .filter(function (c) { return c.id !== commentId; });
+          remoteComments = (remoteComments || []).filter(function (c) { return c.id !== commentId; });
+          adminGroupsSig = ""; renderComments(); renderAdminVoteGroups(true);
+        }).catch(function () {
+          btn.disabled = false;
+          window.alert("ما انمحى التعليق — تأكد أنك داخل بحساب Google حق الأدمن");
+        });
+      });
+    });
+    host.querySelectorAll("[data-admin-delete-rating]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var voteId = btn.getAttribute("data-admin-delete-rating");
+        var key = btn.getAttribute("data-admin-key");
         if (!voteId || !window.confirm("تمحي ذا التقييم وتعليقه نهائيًا من عند الكل؟")) return;
         btn.disabled = true;
         if (votePreviewMode) {
-          clearMyLocalVote(sel.value);
+          clearMyLocalVote(key);
           var reactions = previewReactions();
           delete reactions[voteId];
           try { localStorage.setItem("thanawi-vote-preview-reactions", JSON.stringify(reactions)); } catch (e) {}
-          fillVoteForm(); updateVoteShortcut(); renderAdminRatings();
+          adminGroupsSig = ""; fillVoteForm(); updateVoteShortcut();
+          loadPreviewComments(); renderAdminVoteGroups(true);
           return;
         }
-        var target = (remoteVotes || []).filter(function (v) { return v.id === voteId; })[0];
+        var target = (adminVotesByKey[key] || [])
+          .filter(function (v) { return v.id === voteId; })[0];
         ThanawiDB.deleteVote(voteId).then(function () {
+          adminVotesByKey[key] = (adminVotesByKey[key] || [])
+            .filter(function (v) { return v.id !== voteId; });
+          adminCommentsByKey[key] = (adminCommentsByKey[key] || [])
+            .filter(function (c) { return c.id !== voteId; });
           remoteVotes = (remoteVotes || []).filter(function (v) { return v.id !== voteId; });
           remoteComments = (remoteComments || []).filter(function (c) { return c.id !== voteId; });
-          remoteReactions = (remoteReactions || []).filter(function (r) { return r.commentId !== voteId; });
-          remoteEmojiReactions = (remoteEmojiReactions || []).filter(function (r) { return r.commentId !== voteId; });
-          if (target && myUidCache && target.uid === myUidCache) clearMyLocalVote(sel.value);
-          fillVoteForm(); renderVoteStats(); renderComments(); renderAdminRatings();
-          updateVoteButton(); updateVoteShortcut();
+          if (target && myUidCache && target.uid === myUidCache) clearMyLocalVote(key);
+          adminGroupsSig = ""; fillVoteForm(); renderVoteStats(); renderComments();
+          updateVoteButton(); updateVoteShortcut(); renderAdminVoteGroups(true);
         }).catch(function () {
           btn.disabled = false;
           window.alert("ما انمحى التقييم — تأكد أنك داخل بحساب Google حق الأدمن");
@@ -1800,14 +2075,17 @@
     if (votePreviewMode) {
       var previewBtn = document.getElementById("vote-submit-btn");
       if (previewBtn) previewBtn.disabled = false;
-      if (!votePreviewShown && todays.length) {
-        votePreviewShown = true;
-        // المعاينة مثل الحقيقي: إذا قيّم أو ضغط «بعدين» ما يطلع مرة ثانية
-        var firstPending = todays.filter(function (e) { return !hasVotedExam(voteKey(e)); })[0];
-        showVotePrompt(firstPending || todays[0], false);
-      }
     }
     bindCommentSettings();
+    // أول ما يدخل الموقع يطلع إعلان التقييم إذا فيه امتحان فتح تقييمه
+    // وما قيّم وما ضغط «بعدين» — مرة وحدة في كل دخول، وإذا قيّم أو
+    // ضغط «بعدين» ما يطلع له مرة ثانية. المعاينة مثل الحقيقي تمامًا.
+    if (!voteEntryPromptShown && todays.length) {
+      var firstPending = todays.filter(function (e) { return !hasVotedExam(voteKey(e)); })[0];
+      showVotePrompt(firstPending || todays[0], false);
+      var promptBox = document.getElementById("vote-prompt");
+      if (promptBox && !promptBox.hidden) voteEntryPromptShown = true;
+    }
     initEmojiPicker();
     var form = document.getElementById("vote-form");
     if (form.dataset.bound) { fillVoteForm(); return; }
@@ -1838,6 +2116,10 @@
       var moodLabelEl = moodInput.closest(".poll-option").querySelector(".poll-text");
       var mood = { value: moodInput.value, label: moodLabelEl ? moodLabelEl.textContent.trim() : moodInput.value };
       var commentText = commentsClosed ? "" : document.getElementById("vote-comment").value.trim();
+      if (commentBlocked(commentText)) {
+        err.textContent = "🚫 تعليقك فيه كلمة ما تنقبل هنا، عدّله وحاول مرة ثانية";
+        return;
+      }
       function saveLocal() {
         var votes = myVotes();
         if (votes[sel.value]) return false;
@@ -1867,6 +2149,8 @@
             votedRemote[sel.value] = true; updateVoteButton();
             err.textContent = L("voteAlready", "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅");
             subscribeRemoteVotes(); subscribeRemoteComments();
+          } else if (e && e.code === "blocked-word") {
+            err.textContent = "🚫 تعليقك فيه كلمة ما تنقبل هنا، عدّله وحاول مرة ثانية";
           } else if (e && e.code === "votes-closed") {
             votesClosed = true; updateCommentsAdminBar();
             err.textContent = "🔒 التقييمات موقوفة الحين من الأدمن";
@@ -1992,7 +2276,21 @@
     }
   }
 
+  function initExamsFold() {
+    var exams = document.getElementById("exams");
+    if (!exams) return;
+    try {
+      var saved = localStorage.getItem("thanawi-exams-open");
+      if (saved === "0") exams.open = false;
+      else if (saved === "1") exams.open = true;
+    } catch (e) {}
+    exams.addEventListener("toggle", function () {
+      try { localStorage.setItem("thanawi-exams-open", exams.open ? "1" : "0"); } catch (e) {}
+    });
+  }
+
   function init() {
+    initExamsFold();
     renderStats(); renderSubjects(); renderExams(); renderGolden(); startCountdowns(); initLevels(); initVote(); initSubmit(); bumpStat("visits"); initVisitorCounter();
     document.getElementById("search").addEventListener("input", function (ev) {
       state.query = ev.target.value; renderSubjects();
@@ -2021,7 +2319,7 @@
     var pastBox = document.getElementById("past-exams");
     document.getElementById("toggle-past").addEventListener("click", function () {
       pastBox.hidden = !pastBox.hidden;
-      this.textContent = pastBox.hidden ? L("showPast", "عرض الامتحانات السابقة أيضًا") : L("hidePast", "إخفاء الامتحانات السابقة");
+      this.setAttribute("aria-expanded", pastBox.hidden ? "false" : "true");
     });
     var dialog = document.getElementById("subject-dialog");
     document.getElementById("dialog-close").addEventListener("click", function () { dialog.hidden = true; });
@@ -2038,14 +2336,14 @@
       SiteAdmin.onLabelsChanged = function () {
         renderStats(); renderSubjects(); renderExams(); renderGolden(); startCountdowns(); initLevels(); initVote(); initSubmit(); bumpStat("visits");
         if (currentSubjectCode && !document.getElementById("subject-dialog").hidden) openSubject(currentSubjectCode);
-        document.getElementById("toggle-past").textContent =
-          pastBox.hidden ? L("showPast", "عرض الامتحانات السابقة أيضًا") : L("hidePast", "إخفاء الامتحانات السابقة");
+        var pastLabel = document.querySelector("#toggle-past [data-edit-label]");
+        if (pastLabel) pastLabel.textContent = L("pastExams", "الامتحانات الماضية");
       };
     }
   }
 
   if (typeof document !== "undefined" && document.getElementById("subject-grid")) init();
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState, shouldPromptVote: shouldPromptVote, openVoteExamForSubject: openVoteExamForSubject };
+    module.exports = { filterSubjects: filterSubjects, subjectPlacements: subjectPlacements, primaryLevel: primaryLevel, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState, shouldPromptVote: shouldPromptVote, openVoteExamForSubject: openVoteExamForSubject };
   }
 })();

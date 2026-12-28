@@ -55,7 +55,8 @@
   if (!list) return;
   var oldList = document.getElementById("gpa-old-list");
   var KEY3 = "thanawi-gpa-v3";
-  var state = { level: 1, sem: 1, track: "a", levels: {}, oldSemesters: [] };
+  var OLD_NAMES = ["الفصل الأول", "الفصل الثاني", "الفصل الثالث", "الفصل الرابع", "الفصل الخامس"];
+  var state = { level: 1, sem: 1, track: "a", levels: {}, oldSemesters: [{ gpa: "", hours: "" }] };
   try {
     var saved = JSON.parse(localStorage.getItem(KEY3) || "null");
     if (saved && saved.levels) {
@@ -63,9 +64,11 @@
       if (!Array.isArray(state.oldSemesters)) {
         // ترحيل من النسخة السابقة: المعدل السابق وساعاته يصيران فصلًا قديمًا واحدًا
         state.oldSemesters = (state.prevGpa || state.prevHours)
-          ? [{ gpa: state.prevGpa || "", hours: state.prevHours || "" }] : [];
+          ? [{ gpa: state.prevGpa || "", hours: state.prevHours || "" }] : [{ gpa: "", hours: "" }];
       }
       delete state.prevGpa; delete state.prevHours; delete state.wantCum;
+      if (!state.oldSemesters.length) state.oldSemesters = [{ gpa: "", hours: "" }];
+      state.oldSemesters = state.oldSemesters.slice(0, OLD_NAMES.length);
     }
     else {
       // ترحيل من النسخة السابقة: المواد اللي فيها درجة تصير مختارة
@@ -73,7 +76,7 @@
       if (old && old.levels) {
         state.level = old.level || 1;
         state.oldSemesters = (old.prevGpa || old.prevHours)
-          ? [{ gpa: old.prevGpa || "", hours: old.prevHours || "" }] : [];
+          ? [{ gpa: old.prevGpa || "", hours: old.prevHours || "" }] : [{ gpa: "", hours: "" }];
         Object.keys(old.levels).forEach(function (lv) {
           state.levels[lv] = (old.levels[lv] || []).filter(function (r) {
             return r.name && r.grade !== "" && r.grade !== null && r.grade !== undefined;
@@ -126,7 +129,7 @@
     document.getElementById("gpa-semester").textContent = fmt(r.semester);
     document.getElementById("gpa-hours-total").textContent = r.hours ? String(r.hours) : "—";
     document.getElementById("gpa-empty").hidden = rows().length > 0;
-    document.getElementById("gpa-old-empty").hidden = state.oldSemesters.length > 0;
+    document.getElementById("gpa-add-old").hidden = state.oldSemesters.length >= OLD_NAMES.length;
     // التراكمي يظهر بس إذا فيه فصل قديم مكتمل وفصل حالي محسوب
     var showCum = r.cumulative !== null;
     document.getElementById("gpa-cum-results").hidden = !showCum;
@@ -140,10 +143,10 @@
       row.className = "gpa-row gpa-old-row";
       row.innerHTML =
         '<span class="gpa-old-name"></span>' +
-        '<input class="gpa-old-gpa" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="معدله الفصلي %" aria-label="معدل الفصل القديم">' +
-        '<input class="gpa-old-hours" type="number" inputmode="decimal" min="0" step="0.5" placeholder="ساعاته" aria-label="ساعات الفصل القديم">' +
-        '<button type="button" class="gpa-del" aria-label="احذف الفصل القديم">✕</button>';
-      row.querySelector(".gpa-old-name").textContent = "فصل قديم " + (i + 1);
+        '<input class="gpa-old-gpa" type="number" inputmode="decimal" min="0" max="100" step="0.01" placeholder="معدله الفصلي %" aria-label="معدل الفصل السابق">' +
+        '<input class="gpa-old-hours" type="number" inputmode="decimal" min="0" step="0.5" placeholder="ساعاته" aria-label="ساعات الفصل السابق">' +
+        '<button type="button" class="gpa-del" aria-label="احذف الفصل السابق">✕</button>';
+      row.querySelector(".gpa-old-name").textContent = OLD_NAMES[i] || ("الفصل " + (i + 1));
       var gpa = row.querySelector(".gpa-old-gpa");
       var hrs = row.querySelector(".gpa-old-hours");
       gpa.value = o.gpa; hrs.value = o.hours;
@@ -229,10 +232,11 @@
   document.getElementById("gpa-clear").addEventListener("click", function () {
     if (state.seeded) delete state.seeded[comboKey()];
     state.levels[comboKey()] = [];
-    state.oldSemesters = [];
+    state.oldSemesters = [{ gpa: "", hours: "" }];
     save(); render();
   });
   document.getElementById("gpa-add-old").addEventListener("click", function () {
+    if (state.oldSemesters.length >= OLD_NAMES.length) return;
     state.oldSemesters.push({ gpa: "", hours: "" });
     save(); render();
     var inputs = oldList.querySelectorAll(".gpa-old-gpa");
