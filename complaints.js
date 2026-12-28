@@ -1,6 +1,5 @@
 // قسم الشكاوى والمساعدة: رد تلقائي فوري من الأسئلة الشائعة بمطابقة كلمات
-// (رد آلي بقواعد، مو ذكاء اصطناعي حي)، وزر يرسل الشكوى للأدمن عبر
-// Firestore ويشوف الطالب رد الأدمن هنا بهوية جهازه المجهولة.
+// (رد آلي بقواعد، مو ذكاء اصطناعي حي)، والتواصل مع الأدمنز على واتساب بس.
 (function () {
   "use strict";
 
@@ -14,7 +13,7 @@
     ["حاسبة المعدل", "معدلي الفصلي", "المعدل التراكمي", "احسب معدلي", "أحسب معدلي"],
     ["قروبات الواتساب", "قروب الواتساب", "قناة الواتساب", "قناة ملخصات", "رابط القروب", "رابط القناة"],
     ["رابط ما يشتغل", "رابط ما يفتح", "الرابط خربان", "ملف ما يفتح", "رابط الملف ما"],
-    ["شكواي تطلع", "يشوفون شكواي", "خصوصية الشكوى", "شكواي خاصة"]
+    ["اتواصل مع الأدمن", "أتواصل مع الأدمن", "رقم الأدمن", "أرقام الأدمنز", "واتساب الأدمن"]
   ];
 
   function norm(s) {
@@ -39,11 +38,11 @@
     {
       // مادة بلا ملخص متاح (شكوى Sayed المصوّرة)
       test: /(ما فيها|مافيها|ما فيه|مافيه|لا يوجد|مو موجود|مش موجود|غير متاح|ناقص|ناقصه).{0,30}(ملخص|ملخصات)|(ملخص|ملخصات).{0,30}(ناقص|ناقصه|غير متاح|مو موجود|مش موجود|ما فيه|مافيه)/,
-      answer: "إذا مادتك ما فيها ملخص متاح للحين، فالملخص مو موجود عندنا بعد لهذه المادة. تقدر تضيف ملف من بطاقة المادة بزر «إضافة ملف» وبيظهر بعد موافقة الأدمن، أو أرسلها للأدمن من الزر تحت واذكر اسم المادة عشان الأدمن يدور لك ملخصها أو يضيفه."
+      answer: "إذا مادتك ما فيها ملخص متاح للحين، فالملخص مو موجود عندنا بعد لهذه المادة. تقدر تضيف ملف من بطاقة المادة بزر «إضافة ملف» وبيظهر بعد موافقة الأدمن، أو تواصل مع الأدمنز على واتساب تحت واذكر اسم المادة عشان يدورون لك ملخصها أو يضيفونه."
     },
     {
       test: /(رابط|ملف).{0,25}(ما يشتغل|ما يفتح|خربان|معطل|لا يعمل)/,
-      answer: "إذا رابط ملف ما يشتغل، اذكر اسم المادة واسم الملف بالضبط. جرّب تحديث الصفحة أولًا، وإذا بقى خربان أرسلها للأدمن من الزر تحت عشان يصلح الرابط."
+      answer: "إذا رابط ملف ما يشتغل، اذكر اسم المادة واسم الملف بالضبط. جرّب تحديث الصفحة أولًا، وإذا بقى خربان تواصل مع الأدمنز على واتساب تحت عشان يصلحون الرابط."
     }
   ];
 
@@ -73,21 +72,10 @@
     return n;
   }
 
-  function fmtTime(ts) {
-    try {
-      var d = ts && ts.toDate ? ts.toDate() : null;
-      if (!d) return "";
-      return d.toLocaleString("ar-BH", { day: "numeric", month: "numeric", hour: "numeric", minute: "2-digit" });
-    } catch (e) { return ""; }
-  }
-
   if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
     var textEl = document.getElementById("complaint-text");
-    var adminBtn = document.getElementById("complaint-admin");
     var replyBox = document.getElementById("complaint-auto-reply");
-    var msg = document.getElementById("complaint-msg");
-    var mineBox = document.getElementById("complaints-mine");
-    if (!textEl || !adminBtn) return;
+    if (!textEl) return;
 
     // أرقام الأدمنز على واتساب: الاسم يُعدّل مباشرة من الشاشة، والرقم/الرابط
     // من لوحة المشرف (روابط adminWhats1..3). بلا أرقام تبقى عبارة «بيضيفها الأدمن».
@@ -127,9 +115,9 @@
       if (text.length < 4) { replyBox.hidden = true; return; }
       var hit = autoReply(text);
       if (hit) {
-        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، أرسلها للأدمن من الزر تحت وبيرد عليك بنفسه.", true);
+        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب تحت.", true);
       } else {
-        showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. أرسلها للأدمن من الزر تحت وبيشوف شكواك ويرد عليك هنا بنفسه.", false);
+        showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. تواصل مع الأدمنز على واتساب تحت واذكر مشكلتك.", false);
       }
     }
     textEl.addEventListener("input", function () {
@@ -137,56 +125,6 @@
       autoTimer = setTimeout(liveAutoReply, 500);
     });
 
-    adminBtn.addEventListener("click", function () {
-      var text = textEl.value.trim();
-      if (!text) { msg.textContent = "اكتب شكواك أول، بعدين أرسلها للأدمن."; textEl.focus(); return; }
-      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured() || !ThanawiDB.createComplaint) {
-        msg.textContent = "إرسال الشكاوى للأدمن يحتاج قاعدة البيانات، وهي مو مربوطة الحين.";
-        return;
-      }
-      adminBtn.disabled = true;
-      msg.textContent = "جارٍ إرسال شكواك للأدمن…";
-      ThanawiDB.createComplaint(text).then(function () {
-        msg.textContent = "وصلت شكواك للأدمن ✅ بيرد عليك هنا في «شكاواي وردود الأدمن» تحت.";
-        textEl.value = "";
-        replyBox.hidden = true;
-      }).catch(function () {
-        msg.textContent = "ما وصلت الشكوى — جرّب مرة ثانية بعد شوي.";
-      }).then(function () { adminBtn.disabled = false; });
-    });
-
-    function renderMine(list) {
-      mineBox.innerHTML = "";
-      if (!list.length) {
-        mineBox.appendChild(el("p", "complaints-empty",
-          "ما عندك شكاوى مرسلة للحين. إذا أرسلت شكوى للأدمن بتطلع هنا مع رده."));
-        return;
-      }
-      list.forEach(function (c) {
-        var card = el("div", "complaint-card");
-        var head = el("div", "complaint-head");
-        head.appendChild(el("span", "complaint-status complaint-status-" + (c.status || "pending"),
-          c.status === "answered" ? "رد الأدمن ✅" : c.status === "closed" ? "مغلقة 🔒" : "بانتظار رد الأدمن ⏳"));
-        var when = fmtTime(c.createdAt);
-        if (when) head.appendChild(el("span", "complaint-when", when));
-        card.appendChild(head);
-        card.appendChild(el("p", "complaint-text", c.message || ""));
-        if (c.adminReply) {
-          var r = el("div", "complaint-admin-reply");
-          r.appendChild(el("b", null, "🙋 رد الأدمن: "));
-          r.appendChild(document.createTextNode(c.adminReply));
-          card.appendChild(r);
-        }
-        mineBox.appendChild(card);
-      });
-    }
-
-    if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured() && ThanawiDB.subscribeMyComplaints) {
-      ThanawiDB.subscribeMyComplaints(renderMine, function () {
-        mineBox.innerHTML = "";
-        mineBox.appendChild(el("p", "complaints-empty", "ما قدرنا نجلب شكاواك الحين — حدّث الصفحة بعد شوي."));
-      });
-    }
   });
   if (typeof module !== "undefined" && module.exports) module.exports = { autoReply: autoReply, norm: norm };
 })();
