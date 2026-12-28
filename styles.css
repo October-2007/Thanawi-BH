@@ -912,21 +912,24 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 @media (max-width:640px){.ad-next-row:nth-child(n+3){border-top:1px dashed var(--border)}.ad-next-row:nth-child(2){border-top:0}}
 
 /* قائمة البثوث: منتهية اليوم رمادية، والجارية/القادمة مبرزة أكثر */
-.golden-card.past{opacity:.55;background:#f0f0f0;box-shadow:none}
-.golden-card.upcoming{border:2px solid var(--gold);background:#fffdf4;box-shadow:0 3px 12px rgba(240,160,48,.28)}
-.golden-card.live{border:2.5px solid #b00020;background:#fff5f5;box-shadow:0 0 0 3px rgba(176,0,32,.18),0 4px 16px rgba(176,0,32,.3)}
-
-/* مربعات البثوث بيضاء، وبثوث اليوم صفراء، والجاري مميز أكثر، ورابط المنتهي شغال للتسجيل */
+.golden-card.past{opacity:.55;background:#fff;box-shadow:none}
+.golden-card.upcoming{background:#fff}
+.golden-card.live{border-color:#b00020}
+.join-btn.join-ended{background:#666!important;color:#fff;cursor:pointer;pointer-events:auto}
+.live-badge{background:#b00020;color:#fff;border-radius:999px;padding:.02rem .55rem;font-weight:800;font-size:.8rem;white-space:nowrap}
+/* المربعات بيضاء دائمًا؛ الأصفر إطار حول مربعات بثوث اليوم بس، مو لونها */
 .golden-card{background:#fff;border:1.5px solid var(--border);box-shadow:none;filter:none;opacity:1}
 .golden-card.upcoming{background:#fff;border:1.5px solid var(--border);box-shadow:none}
 .golden-card.past{background:#fff;filter:none;opacity:.72;box-shadow:none}
-.golden-card.today{background:#fff0a3;border:2px solid #f5c400;box-shadow:0 2px 10px rgba(245,196,0,.35);opacity:1}
-.golden-card.today.past{background:#fff7cf;opacity:.78;box-shadow:none}
-.golden-card.live{background:#ffe14d;border:3px solid #b00020;box-shadow:0 0 0 3px rgba(176,0,32,.2),0 4px 18px rgba(245,196,0,.65);opacity:1}
-.join-btn.join-recording{background:#444!important;color:#fff;cursor:pointer;pointer-events:auto}
+.golden-card.today{background:#fff;border:2.5px solid #f5c400;box-shadow:0 0 0 2px rgba(245,196,0,.25);opacity:1}
+.golden-card.today.past{background:#fff;border-color:#e3c766;opacity:.78;box-shadow:none}
+/* البث اللي بدا مميز عن اللي للحين ما بدا: إطار أحمر وحلقة صفراء نابضة وشارة «بدأ» */
+.golden-card.live{background:#fff;border:3px solid #b00020;box-shadow:0 0 0 3px rgba(245,196,0,.55),0 4px 18px rgba(176,0,32,.35);opacity:1;animation:live-pulse 1.6s ease-in-out infinite}
+@keyframes live-pulse{0%,100%{box-shadow:0 0 0 3px rgba(245,196,0,.55),0 4px 18px rgba(176,0,32,.35)}50%{box-shadow:0 0 0 6px rgba(245,196,0,.35),0 4px 22px rgba(176,0,32,.5)}}
+@media (prefers-reduced-motion:reduce){.golden-card.live,.ad-next-row.is-live{animation:none}}
 .ad-next{background:#fff}
-.ad-next-row{border-radius:10px;padding:.3rem .5rem;margin:.12rem 0}
-.ad-next-row.is-today{background:#fff0a3}
-.ad-next-row.is-ended{filter:none;opacity:.78}
+.ad-next-row{background:#fff;border:1.5px solid transparent;border-radius:10px;padding:.3rem .5rem;margin:.12rem 0}
+.ad-next-row.is-today{background:#fff;border-color:#f5c400;box-shadow:0 0 0 2px rgba(245,196,0,.25)}
+.ad-next-row.is-ended{background:#fff;filter:none;opacity:.78}
 .ad-next-row.is-ended .ad-next-code{color:inherit!important}
-.ad-next-row.is-live{background:#ffe14d;outline:2.5px solid #b00020;box-shadow:0 0 12px rgba(245,196,0,.7);opacity:1}
+.ad-next-row.is-live{background:#fff;border:2.5px solid #b00020;box-shadow:0 0 0 3px rgba(245,196,0,.55),0 0 12px rgba(176,0,32,.35);opacity:1;animation:live-pulse 1.6s ease-in-out infinite}

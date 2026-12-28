@@ -587,10 +587,10 @@
   function joinBtnHTML(g, lv, style) {
     if (!g.url) return "";
     var t = goldenTimes(g);
-    // البث المنتهي يبقى رابطه شغالًا عشان الطلاب يوصلون للتسجيل
+    // البث المنتهي يبقى رابطه شغالًا وزرّه «انضم» مثل الباقي عشان الطلاب يوصلون له
     if (t && countdownState(t.start, t.end) === "ended")
-      return '<a class="join-btn join-recording level-' + lv + '" href="' + escAttr(g.url) +
-        '" target="_blank" rel="noopener" title="انتهى البث — اضغط للتسجيل">' + EL("recordingBroadcast", "🎬 التسجيل") + "</a>";
+      return '<a class="join-btn join-ended level-' + lv + '" href="' + escAttr(g.url) +
+        '" target="_blank" rel="noopener" title="انتهى البث">' + EL("joinBroadcast", "انضم للقاء") + "</a>";
     return '<a class="join-btn level-' + lv + '"' + (style || "") + ' href="' + escAttr(g.url) +
       '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>";
   }
@@ -609,7 +609,7 @@
       if (hideAfter && Date.now() >= hideAfter) rerender = true;
       node.setAttribute("data-state", st);
     });
-    // عند عبور البداية/النهاية: إعادة رسم عشان حالة البث وزر التسجيل يتحدثان فورًا
+    // عند عبور البداية/النهاية: إعادة رسم عشان حالة البث وزر الانضمام يتحدثان فورًا
     if (rerender && !document.body.classList.contains("admin-editing")) { renderExams(); renderGolden(); tickCountdowns(); }
   }
   function startCountdowns() {
@@ -690,6 +690,7 @@
       return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + '"' + (past ? "" : cardStyle) + '>' +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
+        (isLive ? ' <span class="live-badge">🔴 بدأ</span>' : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
         '<div class="golden-row"><span class="golden-code level-' + lv + '"' + codeStyle + gf("code") + ">" + codeHTML(esc(g.code)) + "</span>" +
         joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
