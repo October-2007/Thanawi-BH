@@ -642,17 +642,21 @@
     var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
-      // بثوث اليوم كلها تبين (لو بثين اليوم يبين الاثنان)، وإذا ما فيه بث
-      // اليوم يبين أقرب بثين قادمين، مرتبين بالوقت ولكل واحد زر انضم.
-      var todayList = active.filter(function (g) { return g.date === today; });
+      // بثوث اليوم كلها تبين حتى المنتهية منها (رمادية ومكتوب انتهى)،
+      // وإذا ما فيه بث اليوم يبين أقرب بثين قادمين، مرتبين بالوقت.
+      var todayList = all.filter(function (g) { return g.date === today; });
       var shown = todayList.length ? todayList
         : active.slice(0, 2);
       if (shown.length) {
-        nextBox.innerHTML = shown.map(function (nxt) {
+        nextBox.innerHTML =
+          '<span class="ad-next-label">' + (todayList.length ? "📺 بثوث اليوم" : "📺 أقرب بثوث") + "</span>" +
+          shown.map(function (nxt) {
             var nlv = primaryLevel(nxt.code);
-            return '<span class="ad-next-row">' +
+            var nxtEnded = isEnded(nxt);
+            return '<span class="ad-next-row' + (nxtEnded ? " is-ended" : "") + '">' +
               '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
               '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
+              (nxtEnded ? '<span class="past-badge">انتهى</span>' : "") +
               goldenCountdownHTML(nxt, "ad-countdown") + joinBtnHTML(nxt, nlv) +
               "</span>";
           }).join("");

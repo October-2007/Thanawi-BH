@@ -905,3 +905,8 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
   .ad-countdown{font-size:.7rem;padding:.06rem .45rem}
   .ad-next .join-btn{padding:.2rem .6rem;font-size:.78rem}
 }
+/* بثوث اليوم: عنوان واضح والمنتهي رمادي */
+.ad-next-label{grid-column:1/-1;font-weight:900;color:var(--ink);font-size:.92rem;padding:.1rem 0 .25rem}
+.ad-next-row.is-ended{filter:grayscale(1);opacity:.62}
+.ad-next-row.is-ended .ad-next-code{color:#777!important}
+@media (max-width:640px){.ad-next-row:nth-child(n+3){border-top:1px dashed var(--border)}.ad-next-row:nth-child(2){border-top:0}}
