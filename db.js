@@ -330,6 +330,63 @@
     });
   }
 
+
+  // ---------- شكاوى الطلاب (خاصة: صاحبها والأدمن فقط) ----------
+  function createComplaint(message) {
+    return ensureUser().then(function (user) {
+      return db.collection("complaints").add({
+        uid: user.uid,
+        message: String(message || "").trim().slice(0, 2000),
+        status: "pending",
+        adminReply: "",
+        createdAt: serverTime(),
+        updatedAt: serverTime()
+      }).then(function (ref) { return ref.id; });
+    });
+  }
+
+  function subscribeMyComplaints(onData, onError) {
+    var unsub = null, cancelled = false;
+    ensureUser().then(function (user) {
+      if (cancelled) return;
+      unsub = db.collection("complaints").where("uid", "==", user.uid)
+        .onSnapshot(function (snap) {
+          var list = [];
+          snap.forEach(function (doc) { var x = doc.data(); x.id = doc.id; list.push(x); });
+          list.sort(function (a, b) {
+            var ta = a.createdAt && a.createdAt.toMillis ? a.createdAt.toMillis() : 0;
+            var tb = b.createdAt && b.createdAt.toMillis ? b.createdAt.toMillis() : 0;
+            return tb - ta;
+          });
+          onData(list);
+        }, function (err) { if (onError) onError(err); });
+    }).catch(function (err) { if (onError) onError(err); });
+    return function () { cancelled = true; if (unsub) unsub(); };
+  }
+
+  function listComplaints() {
+    return init().then(function () {
+      return db.collection("complaints").orderBy("createdAt", "desc").limit(100).get()
+        .then(function (snap) {
+          var list = [];
+          snap.forEach(function (doc) { var d = doc.data(); d.id = doc.id; list.push(d); });
+          return list;
+        });
+    });
+  }
+
+  function replyComplaint(id, reply, status) {
+    return init().then(function () {
+      if (!isAdminUser(auth.currentUser)) throw new Error("الرد على الشكاوى للأدمن بحساب Google فقط");
+      return db.collection("complaints").doc(id).update({
+        adminReply: String(reply || "").trim().slice(0, 2000),
+        status: status || "answered",
+        repliedBy: auth.currentUser.uid,
+        updatedAt: serverTime()
+      });
+    });
+  }
+
   // ---------- تعديلات المشرف (قراءة عامة، كتابة للمشرف فقط) ----------
   function loadContent() {
     return init().then(function () {
@@ -403,6 +460,10 @@
     createSubmission: createSubmission,
     listSubmissions: listSubmissions,
     updateSubmission: updateSubmission,
+    createComplaint: createComplaint,
+    subscribeMyComplaints: subscribeMyComplaints,
+    listComplaints: listComplaints,
+    replyComplaint: replyComplaint,
     loadContent: loadContent,
     saveContent: saveContent,
     adminSignIn: adminSignIn,

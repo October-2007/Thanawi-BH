@@ -182,6 +182,8 @@ service cloud.firestore {
       return d.uid == request.auth.uid
         && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
         && d.subjectCode is string && d.subjectCode.size() <= 20
+        && d.kind is string && d.kind in ['', 'summary', 'exam']
+        && (d.kind == '' || (d.subjectCode.size() >= 1 && d.url != ''))
         && d.level is int && d.level >= 0 && d.level <= 3
         && d.url is string && d.url.size() <= 2000
         && (d.url == '' || d.url.matches('^https://.+'))
@@ -194,7 +196,7 @@ service cloud.firestore {
         && d.note is string && d.note.size() <= 1000
         && d.status == 'pending'
         && d.createdAt == request.time
-        && d.keys().hasOnly(['title', 'subjectCode', 'level', 'url', 'fileName', 'fileSize',
+        && d.keys().hasOnly(['title', 'subjectCode', 'kind', 'level', 'url', 'fileName', 'fileSize',
                              'fileDataUrl', 'senderName', 'note', 'status', 'uid', 'createdAt']);
     }
 
@@ -286,6 +288,32 @@ service cloud.firestore {
         && visitorAfter().visits == (visitorBeforeExists()
              ? get(/databases/$(database)/documents/visitors/$(request.auth.uid)).data.visits + 1 : 1);
       allow delete: if false;
+    }
+
+
+    // شكاوى الطلاب: خاصة، ينشئها الطالب بهوية جهازه المجهولة ويقرأ شكواه
+    // وردها فقط، والأدمن يقرأ الكل ويرد ويغلق. ما تظهر للطلاب بعضهم.
+    function validComplaint(d) {
+      return d.uid == request.auth.uid
+        && d.message is string && d.message.size() >= 1 && d.message.size() <= 2000
+        && d.status == 'pending'
+        && d.adminReply == ''
+        && d.createdAt == request.time
+        && d.updatedAt == request.time
+        && d.keys().hasOnly(['uid', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt']);
+    }
+    match /complaints/{complaintId} {
+      allow create: if signedIn() && validComplaint(request.resource.data);
+      allow get, list: if isAdmin() || isOwner(resource.data.uid);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'adminReply', 'repliedBy', 'updatedAt'])
+        && request.resource.data.status in ['pending', 'answered', 'closed']
+        && request.resource.data.adminReply is string
+        && request.resource.data.adminReply.size() <= 2000
+        && request.resource.data.repliedBy == request.auth.uid
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isAdmin();
     }
 
     // أي مجموعة أخرى مغلقة تمامًا.

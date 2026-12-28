@@ -667,6 +667,71 @@
     refreshDbStatus();
     panel.appendChild(dbBox);
 
+
+    // ---------- شكاوى الطلاب: يقرأها الأدمن ويرد عليها ----------
+    var complaintsBox = el("details", "admin-group");
+    complaintsBox.open = true;
+    complaintsBox.appendChild(el("summary", null, "🛎️ شكاوى الطلاب"));
+    var complaintsBtn = el("button", "admin-btn admin-btn-ghost", "تحديث الشكاوى");
+    complaintsBtn.type = "button";
+    var complaintsActions = el("div", "admin-actions");
+    complaintsActions.appendChild(complaintsBtn);
+    complaintsBox.appendChild(complaintsActions);
+    var complaintsInbox = el("div", "admin-db-inbox");
+    complaintsBox.appendChild(complaintsInbox);
+
+    function renderComplaints(list) {
+      complaintsInbox.innerHTML = "";
+      if (!list.length) {
+        complaintsInbox.appendChild(el("p", "admin-note", "لا شكاوى من الطلاب بعد."));
+        return;
+      }
+      list.forEach(function (c) {
+        var row = el("div", "admin-complaint-row");
+        row.appendChild(el("p", "admin-note",
+          (c.status === "answered" ? "تم الرد ✅" : c.status === "closed" ? "مغلقة 🔒" : "بانتظار ردك ⏳") +
+          " · " + (c.message || "")));
+        var replyInput = el("textarea", "admin-complaint-reply");
+        replyInput.rows = 2;
+        replyInput.maxLength = 2000;
+        replyInput.placeholder = "اكتب ردك للطالب هنا";
+        replyInput.value = c.adminReply || "";
+        row.appendChild(replyInput);
+        var btns = el("div", "admin-actions");
+        [["أرسل الرد", "answered"], ["أغلق الشكوى", "closed"]].forEach(function (pair) {
+          var b = el("button", "admin-btn admin-btn-ghost admin-btn-mini", pair[0]);
+          b.type = "button";
+          b.addEventListener("click", function () {
+            ThanawiDB.replyComplaint(c.id, replyInput.value, pair[1]).then(function () {
+              toast(pair[1] === "closed" ? "أُغلقت الشكوى 🔒" : "وصل ردك للطالب ✅");
+              loadComplaints();
+            }).catch(function () { toast("ما تم — تأكد من دخول المشرف بحساب Google"); });
+          });
+          btns.appendChild(b);
+        });
+        row.appendChild(btns);
+        complaintsInbox.appendChild(row);
+      });
+    }
+    function loadComplaints() {
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured() || !ThanawiDB.listComplaints) return;
+      if (!ThanawiDB.isAdminUser(ThanawiDB.currentUser())) {
+        complaintsInbox.innerHTML = "";
+        complaintsInbox.appendChild(el("p", "admin-note", "شكاوى الطلاب تظهر هنا بعد دخول المشرف بحساب Google."));
+        return;
+      }
+      ThanawiDB.listComplaints().then(renderComplaints).catch(function () {
+        complaintsInbox.innerHTML = "";
+        complaintsInbox.appendChild(el("p", "admin-note", "ما قدرنا نجلب الشكاوى — تأكد من قواعد Firestore."));
+      });
+    }
+    complaintsBtn.addEventListener("click", loadComplaints);
+    if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      ThanawiDB.init().then(loadComplaints).catch(function () {});
+      ThanawiDB.onAuth(loadComplaints);
+    }
+    panel.appendChild(complaintsBox);
+
     // ---------- عبارات تقييم الامتحان ----------
     var voteBox = el("details", "admin-group");
     voteBox.open = true;
