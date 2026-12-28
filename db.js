@@ -298,6 +298,7 @@
         fileSize: sub.fileSize || 0,
         fileDataUrl: sub.fileDataUrl || "",
         senderName: (sub.senderName || "").slice(0, 100),
+        teacherName: (sub.teacherName || "").slice(0, 100),
         note: (sub.note || "").slice(0, 1000),
         status: "pending",
         uid: user.uid,
@@ -330,6 +331,77 @@
     });
   }
 
+
+  // ---------- ملفات مرفوعة من الطلاب (أجزاء في Firestore، حد 5MB) ----------
+  // الملف معلّق (pending) ولا يقرأ أجزاءه إلا الأدمن أو صاحبه، وبعد اعتماد
+  // الأدمن تصير الأجزاء عامة فينزّله الكل من بطاقة المادة.
+  var UPLOAD_CHUNK = 600000;
+  function createUploadedFile(meta, base64) {
+    return ensureUser().then(function (user) {
+      var chunks = [];
+      for (var i = 0; i < base64.length; i += UPLOAD_CHUNK) chunks.push(base64.slice(i, i + UPLOAD_CHUNK));
+      var data = {
+        title: String(meta.title || "").slice(0, 200),
+        subjectCode: meta.subjectCode || "",
+        kind: (meta.kind === "summary" || meta.kind === "exam") ? meta.kind : "summary",
+        teacherName: String(meta.teacherName || "").slice(0, 100),
+        fileName: String(meta.fileName || "").slice(0, 200),
+        fileType: meta.fileType || "application/octet-stream",
+        fileSize: meta.fileSize || 0,
+        chunks: chunks.length,
+        status: "pending",
+        uid: user.uid,
+        createdAt: serverTime()
+      };
+      return db.collection("uploadedFiles").add(data).then(function (ref) {
+        var batch = db.batch();
+        chunks.forEach(function (part, idx) {
+          batch.set(ref.collection("chunks").doc(String(idx)), { uid: user.uid, idx: idx, data: part });
+        });
+        return batch.commit().then(function () { return ref.id; });
+      });
+    });
+  }
+
+  function listUploadedFiles() {
+    return init().then(function () {
+      return db.collection("uploadedFiles").orderBy("createdAt", "desc").limit(100).get()
+        .then(function (snap) {
+          var list = [];
+          snap.forEach(function (doc) { var d = doc.data(); d.id = doc.id; list.push(d); });
+          return list;
+        });
+    });
+  }
+
+  function updateUploadedFile(id, status) {
+    return init().then(function () {
+      return db.collection("uploadedFiles").doc(id).update({
+        status: status,
+        reviewedAt: serverTime(),
+        reviewedBy: auth.currentUser ? auth.currentUser.uid : ""
+      });
+    });
+  }
+
+  function downloadUploadedFile(id) {
+    return init().then(function () {
+      var ref = db.collection("uploadedFiles").doc(id);
+      return ref.get().then(function (snap) {
+        if (!snap.exists) throw new Error("الملف غير موجود");
+        var meta = snap.data();
+        return ref.collection("chunks").orderBy("idx").get().then(function (qs) {
+          var b64 = "";
+          qs.forEach(function (doc) { b64 += doc.data().data || ""; });
+          var bin = atob(b64);
+          var bytes = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          return { blob: new Blob([bytes], { type: meta.fileType || "application/octet-stream" }),
+                   fileName: meta.fileName || meta.title || "file", title: meta.title || "" };
+        });
+      });
+    });
+  }
 
   // ---------- شكاوى الطلاب (خاصة: صاحبها والأدمن فقط) ----------
   function createComplaint(message) {
@@ -460,6 +532,10 @@
     createSubmission: createSubmission,
     listSubmissions: listSubmissions,
     updateSubmission: updateSubmission,
+    createUploadedFile: createUploadedFile,
+    listUploadedFiles: listUploadedFiles,
+    updateUploadedFile: updateUploadedFile,
+    downloadUploadedFile: downloadUploadedFile,
     createComplaint: createComplaint,
     subscribeMyComplaints: subscribeMyComplaints,
     listComplaints: listComplaints,

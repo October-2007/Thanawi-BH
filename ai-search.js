@@ -193,7 +193,8 @@
       codes().forEach(function (c) {
         ["summary", "exam"].forEach(function (kind) {
           SiteAdmin.subjectFilesExtra(c, kind).forEach(function (f) {
-            out.push({ code: c, title: f.title, url: f.url, group: "", kind: kind });
+            out.push({ code: c, title: f.title + (f.teacherName ? " · المعلم " + f.teacherName : ""),
+                       url: f.url || ("?subject=" + encodeURIComponent(c) + "#subjects"), group: "", kind: kind });
           });
         });
       });

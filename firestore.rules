@@ -193,11 +193,12 @@ service cloud.firestore {
         && (d.fileDataUrl == '' || d.fileDataUrl.matches('^data:(application/pdf|image/png|image/jpeg|image/webp|text/plain);base64,.+'))
         && (d.url != '' || d.fileDataUrl != '')
         && d.senderName is string && d.senderName.size() <= 100
+        && d.teacherName is string && d.teacherName.size() <= 100
         && d.note is string && d.note.size() <= 1000
         && d.status == 'pending'
         && d.createdAt == request.time
         && d.keys().hasOnly(['title', 'subjectCode', 'kind', 'level', 'url', 'fileName', 'fileSize',
-                             'fileDataUrl', 'senderName', 'note', 'status', 'uid', 'createdAt']);
+                             'fileDataUrl', 'senderName', 'teacherName', 'note', 'status', 'uid', 'createdAt']);
     }
 
     // تسليمات الزوار: إنشاء فقط للزائر، والقراءة والمراجعة للمشرف فقط.
@@ -211,6 +212,63 @@ service cloud.firestore {
         && request.resource.data.reviewedAt == request.time
         && request.resource.data.reviewedBy == request.auth.uid;
       allow delete: if isAdmin();
+    }
+
+    // ملفات مرفوعة من الطلاب: معلّقة حتى اعتماد الأدمن، أجزاؤها لا يقرأها
+    // إلا الأدمن أو صاحبها قبل الاعتماد، وبعده تصير عامة للتنزيل من المادة.
+    // حد الحجم 5MB حتى لا تنكسر حدود الخطة المجانية.
+    function validUploadedFile(d) {
+      return d.uid == request.auth.uid
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
+        && d.subjectCode is string && d.subjectCode.size() >= 1 && d.subjectCode.size() <= 20
+        && d.kind in ['summary', 'exam']
+        && d.teacherName is string && d.teacherName.size() <= 100
+        && d.fileName is string && d.fileName.size() >= 1 && d.fileName.size() <= 200
+        && d.fileType in ['application/pdf', 'image/png', 'image/jpeg', 'image/webp',
+             'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+             'application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+             'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+             'text/plain']
+        && d.fileSize is int && d.fileSize >= 1 && d.fileSize <= 5242880
+        && d.chunks is int && d.chunks >= 1 && d.chunks <= 12
+        && d.status == 'pending'
+        && d.createdAt == request.time
+        && d.keys().hasOnly(['title', 'subjectCode', 'kind', 'teacherName', 'fileName',
+                             'fileType', 'fileSize', 'chunks', 'status', 'uid', 'createdAt']);
+    }
+
+    match /uploadedFiles/{fileId} {
+      allow get: if isAdmin() || resource.data.status == 'approved' || isOwner(resource.data.uid);
+      allow list: if isAdmin();
+      allow create: if signedIn() && validUploadedFile(request.resource.data);
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected']
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if isAdmin();
+
+      match /chunks/{chunkId} {
+        function parentFile() {
+          return get(/databases/$(database)/documents/uploadedFiles/$(fileId)).data;
+        }
+        allow get, list: if isAdmin() || parentFile().status == 'approved'
+          || (signedIn() && parentFile().uid == request.auth.uid);
+        allow create: if signedIn()
+          && parentFile().uid == request.auth.uid
+          && parentFile().status == 'pending'
+          && request.resource.data.uid == request.auth.uid
+          && request.resource.data.idx is int
+          && request.resource.data.idx >= 0 && request.resource.data.idx <= 11
+          && chunkId == string(request.resource.data.idx)
+          && request.resource.data.data is string
+          && request.resource.data.data.size() >= 1
+          && request.resource.data.data.size() <= 650000
+          && request.resource.data.keys().hasOnly(['uid', 'idx', 'data']);
+        allow update: if false;
+        allow delete: if isAdmin();
+      }
     }
 
     // تعديلات المشرف على نصوص الموقع: قراءة عامة، وكتابة للمشرف فقط.

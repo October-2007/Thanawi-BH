@@ -279,9 +279,9 @@
     // ملفات أضافها المشرف من بطاقة المادة (تننشر للكل عبر Firestore)
     if(typeof SiteAdmin!=="undefined"&&SiteAdmin.subjectFilesExtra){
       summaries=summaries.concat(SiteAdmin.subjectFilesExtra(code,"summary")
-        .map(function(g){return {title:g.title,url:g.url,tag:"",adminId:g.id};}));
+        .map(function(g){return {title:g.title,url:g.url,tag:"",adminId:g.id,teacher:g.teacherName||"",fileId:g.fileId||""};}));
       pastExams=pastExams.concat(SiteAdmin.subjectFilesExtra(code,"exam")
-        .map(function(g){return {title:g.title,url:g.url,tag:L("subjectAdminFileTag","أضافه المشرف"),adminId:g.id};}));
+        .map(function(g){return {title:g.title,url:g.url,tag:L("subjectAdminFileTag","أضافه المشرف"),adminId:g.id,teacher:g.teacherName||"",fileId:g.fileId||""};}));
     }
     summaries.sort(function(a,b){return a.title.localeCompare(b.title,"ar");});
     recordings=dedupeByTitle(recordings);
@@ -289,10 +289,14 @@
       if(!items.length)return '<p class="subject-files-empty">'+L(emptyKey,emptyText)+"</p>";
       return '<div class="subject-files-scroll"><div class="subject-files-list">'+items.map(function(f){
         var inner='<span class="subject-file-title">'+esc(f.title)+'</span>'+
+          (f.teacher?'<span class="subject-file-tag">'+esc(L("subjectTeacherTag","المعلم"))+": "+esc(f.teacher)+"</span>":"")+
           (showTag&&f.tag?'<span class="subject-file-tag">'+esc(f.tag)+"</span>":"");
         if(f.adminId){
-          return '<div class="subject-file subject-file-admin" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+
-            '<a class="subject-file-link" href="'+escAttr(f.url)+'" target="_blank" rel="noopener">'+inner+"</a>"+
+          var link=f.fileId
+            ? '<button type="button" class="subject-file-link subject-file-download" data-download-uploaded="'+escAttr(f.fileId)+'" data-title="'+escAttr(f.title)+'">'+inner+"</button>"
+            : '<a class="subject-file-link" href="'+escAttr(f.url)+'" target="_blank" rel="noopener">'+inner+"</a>";
+          return '<div class="subject-file subject-file-admin" data-search="'+escAttr(normalize(f.title+" "+f.tag+" "+(f.teacher||"")))+'">'+
+            link+
             '<button type="button" class="file-admin-delete" data-delete-file="'+escAttr(f.adminId)+
             '" data-title="'+escAttr(f.title)+'" title="حذف الملف">🗑️</button></div>';
         }
@@ -339,10 +343,13 @@
     }
     h+='<p class="subject-files-empty" id="subject-files-none" hidden>'+L("subjectFilesNone","لا توجد ملفات مطابقة لبحثك في هذه المادة.")+"</p>";
     h+='<section class="subject-files-section subject-submit"><h3>'+EL("subjectSubmitTitle","➕ إضافة ملف للمادة")+"</h3>"+
-      '<p class="subject-files-empty">'+L("subjectSubmitHint","عندك ملخص أو امتحان سابق لهذه المادة؟ سلّمه هنا، ويظهر للكل بعد موافقة الأدمن.")+"</p>"+
+      '<p class="subject-files-empty">'+L("subjectSubmitHint","عندك ملخص أو امتحان سابق لهذه المادة؟ ارفع الملف من جهازك أو حط رابطه، ويظهر للكل بعد موافقة الأدمن.")+"</p>"+
       '<form id="subject-submit-form" data-code="'+escAttr(code)+'">'+
       '<input type="text" id="subject-submit-title" maxlength="200" placeholder="'+escAttr(L("subjectSubmitName","اسم الملف"))+'" aria-label="'+escAttr(L("subjectSubmitName","اسم الملف"))+'">'+
-      '<input type="url" id="subject-submit-url" dir="ltr" placeholder="https://…" aria-label="'+escAttr(L("subjectSubmitUrl","رابط الملف"))+'">'+
+      '<input type="text" id="subject-submit-teacher" maxlength="100" placeholder="'+escAttr(L("subjectSubmitTeacher","اسم المعلم"))+'" aria-label="'+escAttr(L("subjectSubmitTeacher","اسم المعلم"))+'">'+
+      '<label class="subject-submit-file">'+L("subjectSubmitFile","ارفع ملف من جهازك (PDF أو صورة أو مستند، حتى 5MB)")+
+      '<input type="file" id="subject-submit-file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt"></label>'+
+      '<input type="url" id="subject-submit-url" dir="ltr" placeholder="'+escAttr(L("subjectSubmitUrlOr","أو رابط الملف https://…"))+'" aria-label="'+escAttr(L("subjectSubmitUrl","رابط الملف"))+'">'+
       '<select id="subject-submit-kind" aria-label="'+escAttr(L("subjectSubmitKind","نوع الملف"))+'">'+
       '<option value="summary">'+L("subjectSubmitSummary","ملخص")+'</option>'+
       '<option value="exam">'+L("subjectSubmitExam","امتحان سابق")+'</option></select>'+
@@ -413,21 +420,53 @@
       var text=code+" — "+L("lessonsTitle","الدروس المطلوبة")+"\n"+plan.lessons.map(function(r){return "- "+r.title+(r.pages?" (ص "+r.pages+")":"")+(r.week?" — أسبوع "+r.week:"");}).join("\n");
       if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){copyBtn.textContent=L("lessonsCopied","تم النسخ ✅");});
     });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-download-uploaded]"),function(btn){
+      btn.addEventListener("click",function(){
+        if(typeof ThanawiDB==="undefined"||!ThanawiDB.downloadUploadedFile)return;
+        btn.disabled=true;
+        ThanawiDB.downloadUploadedFile(btn.getAttribute("data-download-uploaded")).then(function(r){
+          var a=document.createElement("a");
+          a.href=URL.createObjectURL(r.blob);a.download=r.fileName;
+          document.body.appendChild(a);a.click();a.remove();btn.disabled=false;
+        }).catch(function(){btn.disabled=false;});
+      });
+    });
     var subForm=document.getElementById("subject-submit-form");
     if(subForm)subForm.addEventListener("submit",function(ev){
       ev.preventDefault();
       var msg=document.getElementById("subject-submit-msg");
       var title=document.getElementById("subject-submit-title").value.trim();
+      var teacher=document.getElementById("subject-submit-teacher").value.trim();
       var url=document.getElementById("subject-submit-url").value.trim();
       var kind=document.getElementById("subject-submit-kind").value;
+      var fileInput=document.getElementById("subject-submit-file");
+      var file=fileInput&&fileInput.files&&fileInput.files[0];
+      if(!title&&file)title=file.name.replace(/\.[^.]+$/,"");
       if(!title){msg.textContent=L("submitNoTitle","اكتب اسم الملف أولًا");return;}
-      if(url.indexOf("https://")!==0){msg.textContent=L("submitBadUrl","رابط الملف لازم يبدأ بـ https://");return;}
+      if(!file&&url.indexOf("https://")!==0){msg.textContent=L("subjectSubmitNoFile","ارفع ملف من جهازك أو حط رابطه اللي يبدأ بـ https://");return;}
+      var TYPES={pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp",
+        doc:"application/msword",docx:"application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        ppt:"application/vnd.ms-powerpoint",pptx:"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+        xls:"application/vnd.ms-excel",xlsx:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",txt:"text/plain"};
+      var ext=file?String(file.name.split(".").pop()||"").toLowerCase():"";
+      if(file&&!TYPES[ext]){msg.textContent=L("subjectSubmitBadType","نوع الملف غير مدعوم — ارفع PDF أو صورة أو مستند");return;}
+      if(file&&file.size>5242880){msg.textContent=L("subjectSubmitTooBig","الملف أكبر من 5MB — ارفعه على Drive وحط رابطه هنا");return;}
       if(typeof ThanawiDB==="undefined"||!ThanawiDB.isConfigured()){msg.textContent=L("subjectSubmitOffline","التسليم غير متاح الحين — جرّب مرة ثانية بعد شوي");return;}
       var btn=subForm.querySelector("button[type=submit]");btn.disabled=true;
-      ThanawiDB.createSubmission({title:title,subjectCode:code,kind:kind,level:primaryLevel(code),url:url}).then(function(){
-        msg.textContent=L("subjectSubmitDone","وصل ملفك ✅ بيظهر في المادة بعد موافقة الأدمن.");
-        subForm.reset();btn.disabled=false;
-      }).catch(function(){btn.disabled=false;msg.textContent=L("subjectSubmitOffline","ما وصل التسليم الحين — جرّب مرة ثانية بعد شوي");});
+      function done(){msg.textContent=L("subjectSubmitDone","وصل ملفك ✅ بيظهر في المادة بعد موافقة الأدمن.");subForm.reset();btn.disabled=false;}
+      function fail(){btn.disabled=false;msg.textContent=L("subjectSubmitOffline","ما وصل التسليم الحين — جرّب مرة ثانية بعد شوي");}
+      if(file){
+        var reader=new FileReader();
+        reader.onload=function(){
+          var b64=String(reader.result||"").split(",")[1]||"";
+          ThanawiDB.createUploadedFile({title:title,subjectCode:code,kind:kind,teacherName:teacher,
+            fileName:file.name,fileType:TYPES[ext],fileSize:file.size},b64).then(done).catch(fail);
+        };
+        reader.onerror=fail;
+        reader.readAsDataURL(file);
+      }else{
+        ThanawiDB.createSubmission({title:title,subjectCode:code,kind:kind,level:primaryLevel(code),url:url,teacherName:teacher}).then(done).catch(fail);
+      }
     });
   }
 

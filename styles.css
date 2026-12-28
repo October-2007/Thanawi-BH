@@ -844,3 +844,5 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
   body.home .ai-search-sub{display:none}
   body.home .ai-search-head{margin-bottom:.35rem}
 }
+
+.subject-submit-file{display:grid;gap:.35rem;font-weight:700}.subject-submit-file input{font-weight:400}.subject-file-download{background:none;border:0;font:inherit;color:inherit;text-align:right;cursor:pointer;padding:0;display:flex;align-items:center;justify-content:space-between;gap:.6rem;flex:1}

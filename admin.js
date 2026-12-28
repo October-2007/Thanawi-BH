@@ -219,13 +219,14 @@
       obj.subjectFilesExtra.forEach(function (g) {
         if (!g || typeof g !== "object") return;
         var item = {};
-        ["id", "code", "kind", "title", "url"].forEach(function (k) {
+        ["id", "code", "kind", "title", "url", "teacherName", "fileId"].forEach(function (k) {
           item[k] = typeof g[k] === "string" ? g[k].trim() : "";
         });
         item.title = item.title.slice(0, 200); item.url = item.url.slice(0, 1000);
+        item.teacherName = item.teacherName.slice(0, 100); item.fileId = item.fileId.slice(0, 60);
         if (!item.id || !item.code || !item.title) return;
         if (item.kind !== "summary" && item.kind !== "exam") return;
-        if (item.url.indexOf("https://") !== 0) return;
+        if (item.url.indexOf("https://") !== 0 && !item.fileId) return;
         out.subjectFilesExtra.push(item);
       });
     }
@@ -637,11 +638,24 @@
         var info = el("span", "admin-golden-info",
           sub.title + (sub.subjectCode ? " (" + sub.subjectCode + (sub.kind === "exam" ? " · امتحان سابق" : sub.kind === "summary" ? " · ملخص" : "") + ")" : "") +
           " · " + (sub.status === "approved" ? "معتمد ✅" : sub.status === "rejected" ? "مرفوض ❌" : "بانتظار المراجعة ⏳") +
+          (sub.teacherName ? " · المعلم: " + sub.teacherName : "") +
+          (sub.uploaded ? " · ملف مرفوع" + (sub.fileName ? " (" + sub.fileName + ")" : "") : "") +
           (sub.senderName ? " · من: " + sub.senderName : "") +
           (sub.note ? " · " + sub.note : ""));
         row.appendChild(info);
         var openUrl = sub.url || sub.fileDataUrl || "";
-        if (openUrl) {
+        if (sub.uploaded) {
+          var dl = el("button", "admin-btn admin-btn-ghost admin-btn-mini", "تنزيل الملف");
+          dl.type = "button";
+          dl.addEventListener("click", function () {
+            ThanawiDB.downloadUploadedFile(sub.id).then(function (r) {
+              var a = document.createElement("a");
+              a.href = URL.createObjectURL(r.blob); a.download = r.fileName;
+              document.body.appendChild(a); a.click(); a.remove();
+            }).catch(function () { toast("ما قدرنا ننزّل الملف"); });
+          });
+          row.appendChild(dl);
+        } else if (openUrl) {
           var open = el("a", "admin-btn admin-btn-ghost admin-btn-mini", sub.url ? "فتح الرابط" : "تنزيل الملف");
           open.href = openUrl;
           if (sub.url) { open.target = "_blank"; open.rel = "noopener"; }
@@ -652,17 +666,21 @@
           var b = el("button", "admin-btn admin-btn-ghost admin-btn-mini", pair[0]);
           b.type = "button";
           b.addEventListener("click", function () {
-            ThanawiDB.updateSubmission(sub.id, pair[1]).then(function () {
-              if (pair[1] === "approved" && sub.subjectCode && (sub.kind === "summary" || sub.kind === "exam") && sub.url) {
-                var fid = "sub-" + sub.id;
+            (sub.uploaded ? ThanawiDB.updateUploadedFile(sub.id, pair[1])
+                          : ThanawiDB.updateSubmission(sub.id, pair[1])).then(function () {
+              var fid = (sub.uploaded ? "up-" : "sub-") + sub.id;
+              if (pair[1] === "approved" && sub.subjectCode && (sub.kind === "summary" || sub.kind === "exam") && (sub.url || sub.uploaded)) {
                 if (!content.subjectFilesExtra.some(function (g) { return g.id === fid; })) {
                   content.subjectFilesExtra.push({ id: fid, code: sub.subjectCode, kind: sub.kind,
-                    title: String(sub.title || "").slice(0, 200), url: String(sub.url).slice(0, 1000) });
+                    title: String(sub.title || "").slice(0, 200),
+                    url: sub.uploaded ? "" : String(sub.url).slice(0, 1000),
+                    teacherName: String(sub.teacherName || "").slice(0, 100),
+                    fileId: sub.uploaded ? sub.id : "" });
                   save(); scheduleRerender();
                 }
                 toast("اعتُمد التسليم ونُشر في المادة ✓");
-              } else if (pair[1] === "rejected" && content.subjectFilesExtra.some(function (g) { return g.id === "sub-" + sub.id; })) {
-                content.subjectFilesExtra = content.subjectFilesExtra.filter(function (g) { return g.id !== "sub-" + sub.id; });
+              } else if (pair[1] === "rejected" && content.subjectFilesExtra.some(function (g) { return g.id === fid; })) {
+                content.subjectFilesExtra = content.subjectFilesExtra.filter(function (g) { return g.id !== fid; });
                 save(); scheduleRerender();
                 toast("رُفض التسليم وانشال من المادة");
               } else {
@@ -683,7 +701,12 @@
         dbInbox.appendChild(el("p", "admin-note", "تسليمات الزوار تظهر هنا بعد دخول المشرف بحساب Google."));
         return;
       }
-      ThanawiDB.listSubmissions().then(renderInbox).catch(function () {
+      Promise.all([ThanawiDB.listSubmissions(),
+                   ThanawiDB.listUploadedFiles ? ThanawiDB.listUploadedFiles() : Promise.resolve([])])
+        .then(function (lists) {
+          var uploads = lists[1].map(function (u) { u.uploaded = true; return u; });
+          renderInbox(uploads.concat(lists[0]));
+        }).catch(function () {
         dbInbox.innerHTML = "";
         dbInbox.appendChild(el("p", "admin-note", "ما قدرنا نجلب التسليمات — تأكد من قواعد Firestore."));
       });
