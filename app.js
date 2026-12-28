@@ -635,14 +635,16 @@
       if (x.date !== y.date) return x.date < y.date ? -1 : 1;
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
-    var upcoming = all.filter(function (g) { var t = goldenTimes(g); return !t || countdownState(t.start, t.end) !== "ended"; }).length;
+    // البث المنتهي يختفي نهائيًا: القادم والجاري بس يبينان
+    var active = all.filter(function (g) { var t = goldenTimes(g); return t ? countdownState(t.start, t.end) !== "ended" : g.date >= today; });
+    var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
       // بثوث اليوم كلها تبين (لو بثين اليوم يبين الاثنان)، وإذا ما فيه بث
       // اليوم يبين أقرب بثين قادمين، مرتبين بالوقت ولكل واحد زر انضم.
-      var todayList = all.filter(function (g) { return g.date === today; });
+      var todayList = active.filter(function (g) { return g.date === today; });
       var shown = todayList.length ? todayList
-        : all.filter(function (g) { return g.date > today; }).slice(0, 2);
+        : active.slice(0, 2);
       if (shown.length) {
         nextBox.innerHTML = shown.map(function (nxt) {
             var nlv = primaryLevel(nxt.code);
@@ -654,9 +656,8 @@
           }).join("");
       } else { nextBox.innerHTML = ""; }
     }
-    document.getElementById("golden-count").innerHTML =
-      "(" + all.length + " · " + EL("goldenUpcoming", "القادم منها") + " " + upcoming + ")";
-    box.innerHTML = all.map(function (g) {
+    document.getElementById("golden-count").innerHTML = "(" + upcoming + ")";
+    box.innerHTML = active.length ? active.map(function (g) {
       var lv = primaryLevel(g.code);
       var gt = goldenTimes(g), gState = gt ? countdownState(gt.start, gt.end) : (g.date < today ? "ended" : "before");
       var past = gState === "ended", isToday = g.date === today && !past, isLive = gState === "live";
@@ -675,7 +676,7 @@
         joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
         '<p class="golden-countdown">' + goldenCountdownHTML(g) + "</p>" +
         (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
-    }).join("");
+    }).join("") : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>';
   }
 
   // ---------- إحصائيات محلية للمشرف ----------
