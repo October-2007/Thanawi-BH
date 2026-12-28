@@ -84,7 +84,7 @@
   var L = {
     subjects: { href: "index.html#subjects", label: "📚 قسم المواد" },
     exams: { href: "index.html#exams", label: "📝 الامتحانات القادمة" },
-    lessons: { href: "index.html#lessons", label: "📖 الدروس المطلوبة" },
+    lessons: { href: "index.html#subjects", label: "📖 الدروس المطلوبة" },
     golden: { href: "index.html#golden", label: "⭐ بثوث الساعة الذهبية" },
     buses: { href: "index.html#buses", label: "🚌 أقرب امتحان والحافلات" },
     gpa: { href: "gpa.html", label: "🧮 حاسبة المعدل" },
