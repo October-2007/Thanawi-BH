@@ -4,16 +4,17 @@
 (function () {
   "use strict";
 
-  // كلمات مفتاحية لكل سؤال شائع (بنفس ترتيب الأسئلة في الصفحة)
+  // كلمات مفتاحية قوية لكل سؤال شائع (بنفس ترتيب الأسئلة في الصفحة).
+  // تجنّبنا الكلمات العامة مثل «مادة/ملف/وقت» حتى لا يجاوب الرد غلط.
   var FAQ_KEYS = [
-    ["ملخص", "ملخصات", "مادة", "مواد", "ملف", "ملفات", "كتاب", "دروس مطلوبة", "وين القى", "وين ألقى"],
-    ["امتحان", "امتحاني", "حافلة", "حافلات", "باص", "جدول", "وقت", "متى"],
-    ["تقييم", "نجوم", "تصويت", "قيّم", "قيم"],
-    ["اضيف", "أضيف", "اضافة ملف", "إضافة ملف", "ارفع", "أرفع", "تسليم", "موافقة"],
-    ["معدل", "حاسبة", "تراكمي", "فصلي", "درجاتي", "ساعات"],
-    ["قروب", "قروبات", "واتساب", "قناة", "انضم"],
-    ["رابط", "ما يشتغل", "ما يفتح", "خربان", "ناقص", "ناقصة", "خطأ", "غلط"],
-    ["خصوصية", "تطلع", "يشوف", "خاصة", "سرية"]
+    ["وين القى ملخص", "وين ألقى ملخص", "ملخصات مادتي", "ملخصات المادة", "وين الملخصات"],
+    ["امتحاني متى", "وقت امتحاني", "أوقات الحافلات", "اوقات الحافلات", "عودة الحافلات", "جدول الامتحانات", "متى الامتحان"],
+    ["تقييم الامتحان", "ما يطلع التقييم", "النجوم", "التصويت"],
+    ["اضيف ملف", "أضيف ملف", "إضافة ملف", "اضافة ملف", "ارفع ملف", "أرفع ملف", "موافقة الأدمن على الملف"],
+    ["حاسبة المعدل", "معدلي الفصلي", "المعدل التراكمي", "احسب معدلي", "أحسب معدلي"],
+    ["قروبات الواتساب", "قروب الواتساب", "قناة الواتساب", "قناة ملخصات", "رابط القروب", "رابط القناة"],
+    ["رابط ما يشتغل", "رابط ما يفتح", "الرابط خربان", "ملف ما يفتح", "رابط الملف ما"],
+    ["شكواي تطلع", "يشوفون شكواي", "خصوصية الشكوى", "شكواي خاصة"]
   ];
 
   function norm(s) {
@@ -25,6 +26,7 @@
 
   function faqItems() {
     var items = [];
+    if (typeof document === "undefined") return items;
     document.querySelectorAll("#faq-list .faq-item").forEach(function (d) {
       var q = d.querySelector("summary"), a = d.querySelector("p");
       if (q && a) items.push({ q: q.textContent.trim(), a: a.textContent.trim() });
@@ -32,16 +34,36 @@
     return items;
   }
 
+  // نوايا محددة تُجاب بجوابها الخاص قبل مطابقة الأسئلة الشائعة
+  var INTENTS = [
+    {
+      // مادة بلا ملخص متاح (شكوى Sayed المصوّرة)
+      test: /(ما فيها|مافيها|ما فيه|مافيه|لا يوجد|مو موجود|مش موجود|غير متاح|ناقص|ناقصه).{0,30}(ملخص|ملخصات)|(ملخص|ملخصات).{0,30}(ناقص|ناقصه|غير متاح|مو موجود|مش موجود|ما فيه|مافيه)/,
+      answer: "إذا مادتك ما فيها ملخص متاح للحين، فالملخص مو موجود عندنا بعد لهذه المادة. تقدر تضيف ملف من بطاقة المادة بزر «إضافة ملف» وبيظهر بعد موافقة الأدمن، أو اختر «أبي أدمن يرد عليّ» واذكر اسم المادة عشان الأدمن يدور لك ملخصها أو يضيفه."
+    },
+    {
+      test: /(رابط|ملف).{0,25}(ما يشتغل|ما يفتح|خربان|معطل|لا يعمل)/,
+      answer: "إذا رابط ملف ما يشتغل، اذكر اسم المادة واسم الملف بالضبط. جرّب تحديث الصفحة أولًا، وإذا بقى خربان اختر «أبي أدمن يرد عليّ» عشان الأدمن يصلح الرابط."
+    }
+  ];
+
   function autoReply(text) {
-    var t = norm(text), best = -1, bestScore = 0;
-    FAQ_KEYS.forEach(function (keys, i) {
+    var t = norm(text);
+    for (var j = 0; j < INTENTS.length; j++) {
+      if (INTENTS[j].test.test(t)) return { a: INTENTS[j].answer, intent: true };
+    }
+    var scores = FAQ_KEYS.map(function (keys) {
       var score = 0;
-      keys.forEach(function (k) { if (t.indexOf(norm(k)) !== -1) score += k.length; });
-      if (score > bestScore) { bestScore = score; best = i; }
+      keys.forEach(function (k) { if (t.indexOf(norm(k)) !== -1) score += norm(k).length; });
+      return score;
     });
+    var ranked = scores.map(function (score, i) { return { score: score, i: i }; })
+      .sort(function (a, b) { return b.score - a.score; });
     var items = faqItems();
-    if (best >= 0 && items[best]) return items[best];
-    return null;
+    // ثقة ضعيفة أو تعادل قريب: لا جواب غلط، نعرض الأدمن بدلًا منه
+    if (!ranked[0] || ranked[0].score < 8) return null;
+    if (ranked[1] && ranked[1].score > 0 && ranked[0].score - ranked[1].score < 4) return null;
+    return items[ranked[0].i] || null;
   }
 
   function el(tag, cls, text) {
@@ -59,14 +81,57 @@
     } catch (e) { return ""; }
   }
 
-  document.addEventListener("DOMContentLoaded", function () {
+  if (typeof document !== "undefined") document.addEventListener("DOMContentLoaded", function () {
     var textEl = document.getElementById("complaint-text");
     var autoBtn = document.getElementById("complaint-auto");
     var adminBtn = document.getElementById("complaint-admin");
     var replyBox = document.getElementById("complaint-auto-reply");
     var msg = document.getElementById("complaint-msg");
     var mineBox = document.getElementById("complaints-mine");
+    var choiceAuto = document.getElementById("complaint-choice-auto");
+    var choiceAdmin = document.getElementById("complaint-choice-admin");
+    var autoPanel = document.getElementById("complaint-auto-panel");
+    var adminPanel = document.getElementById("complaint-admin-panel");
     if (!textEl || !autoBtn || !adminBtn) return;
+
+    // فصل واضح من البداية: الرد التلقائي لا يظهر إلا إذا اختاره الطالب،
+    // وطلب الأدمن يرسل مباشرة دون أي رد آلي قبله.
+    var mode = "";
+    function setMode(next) {
+      mode = next;
+      if (choiceAuto) choiceAuto.setAttribute("aria-pressed", mode === "auto" ? "true" : "false");
+      if (choiceAdmin) choiceAdmin.setAttribute("aria-pressed", mode === "admin" ? "true" : "false");
+      if (autoPanel) autoPanel.hidden = mode !== "auto";
+      if (adminPanel) adminPanel.hidden = mode !== "admin";
+      if (mode !== "auto") replyBox.hidden = true;
+      msg.textContent = "";
+    }
+    if (choiceAuto) choiceAuto.addEventListener("click", function () { setMode("auto"); });
+    if (choiceAdmin) choiceAdmin.addEventListener("click", function () { setMode("admin"); });
+
+    // أرقام الأدمنز على واتساب: الاسم يُعدّل مباشرة من الشاشة، والرقم/الرابط
+    // من لوحة المشرف (روابط adminWhats1..3). بلا أرقام تبقى عبارة «بيضيفها الأدمن».
+    function whatsappHref(raw) {
+      var v = String(raw || "").trim();
+      if (!v) return "";
+      if (/^https:\/\/(wa\.me|api\.whatsapp\.com)\//.test(v)) return v;
+      var digits = v.replace(/[^0-9]/g, "");
+      if (digits.length >= 8 && digits.length <= 15) return "https://wa.me/" + digits;
+      return "";
+    }
+    (function renderAdminWhatsApp() {
+      var any = false;
+      document.querySelectorAll("[data-admin-whatsapp]").forEach(function (a) {
+        var raw = (typeof SiteAdmin !== "undefined" && SiteAdmin.link)
+          ? SiteAdmin.link(a.getAttribute("data-admin-whatsapp")) : "";
+        var href = whatsappHref(raw);
+        if (href) { a.setAttribute("href", href); a.hidden = false; any = true; }
+        else { a.hidden = true; }
+      });
+      var empty = document.getElementById("admin-whatsapp-empty");
+      if (empty) empty.hidden = any;
+      if (typeof module !== "undefined" && module.exports) module.exports = { autoReply: autoReply, norm: norm };
+})();
 
     function showAuto(htmlText, isAnswer) {
       replyBox.hidden = false;
@@ -81,9 +146,9 @@
       if (!text) { msg.textContent = "اكتب شكواك أو سؤالك أول، بعدين اضغط الرد التلقائي."; textEl.focus(); return; }
       var hit = autoReply(text);
       if (hit) {
-        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، اضغط «أبي أدمن يرد عليّ مو AI» وبيرد عليك الأدمن بنفسه.", true);
+        showAuto(hit.a + " — وإذا ما حلّت مشكلتك، اختر «أبي أدمن يرد عليّ» من فوق وبيرد عليك الأدمن بنفسه.", true);
       } else {
-        showAuto("ما لقيت جواب جاهز لسؤالك في الأسئلة الشائعة. اضغط «أبي أدمن يرد عليّ مو AI» وبيشوف شكواك الأدمن ويرد عليك هنا.", false);
+        showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. اختر «أبي أدمن يرد عليّ» من فوق وبيشوف شكواك الأدمن ويرد عليك هنا بنفسه.", false);
       }
     });
 
@@ -138,4 +203,5 @@
       });
     }
   });
+  if (typeof module !== "undefined" && module.exports) module.exports = { autoReply: autoReply, norm: norm };
 })();

@@ -17,7 +17,7 @@
 <meta name="theme-color" content="#c4c4c4">
 <link rel="icon" href="favicon.svg?v=logo-full-3" type="image/svg+xml">
 <link rel="manifest" href="site.webmanifest?v=logo-full-3">
-<link rel="stylesheet" href="styles.css?v=1798437000">
+<link rel="stylesheet" href="styles.css?v=1798442000">
 </head>
 <body>
 <header class="site-header">
@@ -38,7 +38,7 @@
   <section class="section complaints-page" id="complaints" aria-label="الشكاوى والمساعدة">
     <a class="gpa-back" href="index.html" data-edit="complaints-back">→ رجوع للرئيسية</a>
     <h2 data-edit="complaints-title">🛎️ الشكاوى والمساعدة</h2>
-    <p class="section-sub" data-edit="complaints-sub">عندك مشكلة أو سؤال؟ شوف الأسئلة الشائعة، أو اكتب شكواك ويجيك رد تلقائي فوري. وإذا ما انحلت، اطلب أدمن يرد عليك بنفسه مو رد آلي 😄</p>
+    <p class="section-sub" data-edit="complaints-sub">عندك مشكلة أو سؤال؟ اختر من البداية: رد تلقائي فوري، أو أدمن يرد عليك بنفسه. الخياران منفصلان، وطلب الأدمن يروح له مباشرة دون رد آلي قبله 😄</p>
 
     <h3 class="complaints-step" data-edit="faq-title">❓ الأسئلة الشائعة</h3>
     <div id="faq-list">
@@ -61,18 +61,44 @@
     </div>
 
     <h3 class="complaints-step" data-edit="complaints-write-title">✍️ اكتب شكواك أو سؤالك</h3>
-    <label class="complaints-label" for="complaint-text" data-edit="complaints-label">شنو المشكلة؟ اكتبها باختصار واذكر المادة إن وجدت</label>
-    <textarea id="complaint-text" rows="4" maxlength="2000" data-edit-placeholder="complaints-placeholder" placeholder="مثال: رابط ملخص ريض364 ما يفتح عندي"></textarea>
-    <div class="complaints-actions">
-      <button type="button" id="complaint-auto" class="btn btn-blue" data-edit="complaints-auto-btn">🤖 رد تلقائي فوري</button>
-      <button type="button" id="complaint-admin" class="btn btn-outline" data-edit="complaints-admin-btn">🙋 أبي أدمن يرد عليّ مو AI</button>
+    <p class="complaints-label" data-edit="complaints-choice-label">أول شي اختر منو يرد عليك:</p>
+    <div class="complaints-choices" role="group" aria-label="اختيار طريقة الرد">
+      <button type="button" id="complaint-choice-auto" class="complaint-choice" aria-pressed="false">
+        <span data-edit="complaints-choice-auto">🤖 رد تلقائي</span>
+        <small data-edit="complaints-choice-auto-sub">جواب فوري من الأسئلة الشائعة</small>
+      </button>
+      <button type="button" id="complaint-choice-admin" class="complaint-choice" aria-pressed="false">
+        <span data-edit="complaints-choice-admin">🙋 أبي أدمن يرد عليّ</span>
+        <small data-edit="complaints-choice-admin-sub">شكواك تروح للأدمن مباشرة، دون رد آلي</small>
+      </button>
     </div>
-    <p class="complaints-note" data-edit="complaints-note">الرد التلقائي يبحث في الأسئلة الشائعة ويجاوبك فورًا. وإذا ما حلّ مشكلتك، زر الأدمن يرسل شكواك للأدمن نفسه ويرد عليك هنا.</p>
-    <div id="complaint-auto-reply" class="complaint-reply" aria-live="polite" hidden></div>
+    <label class="complaints-label" for="complaint-text" data-edit="complaints-label">شنو المشكلة؟ اكتبها باختصار واذكر المادة إن وجدت</label>
+    <textarea id="complaint-text" rows="4" maxlength="2000" data-edit-placeholder="complaints-placeholder" placeholder="مثال: مادتي ما فيها ملخص متاح في الموقع"></textarea>
+    <div id="complaint-auto-panel" hidden>
+      <div class="complaints-actions">
+        <button type="button" id="complaint-auto" class="btn btn-blue" data-edit="complaints-auto-btn">🤖 رد تلقائي فوري</button>
+      </div>
+      <p class="complaints-note" data-edit="complaints-auto-note">الرد التلقائي يبحث في الأسئلة الشائعة. إذا ما لقى جوابًا أكيدًا بيقول لك بدل ما يجاوب غلط.</p>
+      <div id="complaint-auto-reply" class="complaint-reply" aria-live="polite" hidden></div>
+    </div>
+    <div id="complaint-admin-panel" hidden>
+      <div class="complaints-actions">
+        <button type="button" id="complaint-admin" class="btn btn-outline" data-edit="complaints-admin-btn">🙋 أرسل للأدمن مباشرة</button>
+      </div>
+      <p class="complaints-note" data-edit="complaints-admin-note">طلبك يروح للأدمن نفسه مباشرة، وما بيطلع لك أي رد تلقائي قبله. رد الأدمن يوصلك هنا في «شكاواي وردود الأدمن».</p>
+    </div>
     <p id="complaint-msg" class="complaints-msg" aria-live="polite"></p>
 
     <h3 class="complaints-step" data-edit="complaints-mine-title">📬 شكاواي وردود الأدمن</h3>
     <div id="complaints-mine"><p class="complaints-empty" data-edit="complaints-empty">ما عندك شكاوى مرسلة للحين. إذا أرسلت شكوى للأدمن بتطلع هنا مع رده.</p></div>
+
+    <h3 class="complaints-step" data-edit="admin-whatsapp-title">📱 أرقام الأدمنز على واتساب</h3>
+    <p class="complaints-empty" id="admin-whatsapp-empty" data-edit="admin-whatsapp-empty">الأدمن بيضيف أرقام الواتساب هنا قريبًا. للحين تقدر تطلب أدمن من فوق ويرد عليك هنا.</p>
+    <div class="admin-whatsapp-list" id="admin-whatsapp-list">
+      <a class="btn admin-whatsapp-btn" data-admin-whatsapp="adminWhats1" data-link="adminWhats1" href="#" target="_blank" rel="noopener" hidden>💬 <span data-edit="admin-whatsapp-name1">أدمن ١</span></a>
+      <a class="btn admin-whatsapp-btn" data-admin-whatsapp="adminWhats2" data-link="adminWhats2" href="#" target="_blank" rel="noopener" hidden>💬 <span data-edit="admin-whatsapp-name2">أدمن ٢</span></a>
+      <a class="btn admin-whatsapp-btn" data-admin-whatsapp="adminWhats3" data-link="adminWhats3" href="#" target="_blank" rel="noopener" hidden>💬 <span data-edit="admin-whatsapp-name3">أدمن ٣</span></a>
+    </div>
   </section>
 </main>
 
@@ -80,10 +106,10 @@
   <p><span dir="ltr">Thanawi BH</span> — <a href="index.html" data-edit="complaints-footer-home">رجوع للرئيسية</a></p>
 </footer>
 
-<script src="data.js?v=1798437000"></script>
-<script src="firebase-config.js?v=1798437000"></script>
-<script src="db.js?v=1798437000"></script>
-<script src="admin.js?v=1798437000"></script>
-<script src="complaints.js?v=1798437000"></script>
+<script src="data.js?v=1798442000"></script>
+<script src="firebase-config.js?v=1798442000"></script>
+<script src="db.js?v=1798442000"></script>
+<script src="admin.js?v=1798442000"></script>
+<script src="complaints.js?v=1798442000"></script>
 </body>
 </html>

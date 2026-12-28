@@ -109,7 +109,10 @@
     ["group2", "رابط قروب ثاني ثانوي"],
     ["group3", "رابط قروب ثالث ثانوي"],
     ["lessonPlans", "رابط خطط دروس المقررات"],
-    ["almanahjPlans", "رابط الخطط الدراسية في المناهج"]
+    ["almanahjPlans", "رابط الخطط الدراسية في المناهج"],
+    ["adminWhats1", "واتساب الأدمن ١ (الرقم بمفتاح الدولة أو رابط wa.me)"],
+    ["adminWhats2", "واتساب الأدمن ٢ (الرقم بمفتاح الدولة أو رابط wa.me)"],
+    ["adminWhats3", "واتساب الأدمن ٣ (الرقم بمفتاح الدولة أو رابط wa.me)"]
   ];
 
   // عبارات تقييم الامتحان: خمس فقط، من الأفضل إلى الأسوأ، اختيار واحد
@@ -886,7 +889,7 @@
     linksBox.appendChild(el("summary", null, "🔗 روابط الأزرار والبطاقات"));
     LINK_DEFS.forEach(function (def) {
       var input = document.createElement("input");
-      input.type = "url"; input.dir = "ltr"; input.className = "admin-input";
+      input.type = def[0].indexOf("adminWhats") === 0 ? "tel" : "url"; input.dir = "ltr"; input.className = "admin-input";
       input.value = link(def[0]);
       input.addEventListener("input", function () {
         content.links[def[0]] = input.value.trim();

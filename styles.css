@@ -760,3 +760,12 @@ body.admin-editing .file-admin-delete{display:inline-block;background:none;borde
 .complaint-admin-reply{background:#eef3ff;border:1px solid #c3d4f5;border-radius:12px;padding:.6rem .8rem;margin-top:.55rem;line-height:1.9;white-space:pre-wrap;word-break:break-word}
 .admin-complaint-row{border:1px solid var(--border,#e5e0d5);border-radius:12px;padding:.6rem .8rem;margin:.5rem 0}
 .admin-complaint-reply{width:100%;box-sizing:border-box;padding:.55rem .8rem;border:1px solid var(--border,#ddd);border-radius:12px;font:inherit;background:#fff;resize:vertical}
+
+.complaints-choices{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;margin:.4rem 0 .9rem}
+.complaint-choice{display:flex;flex-direction:column;gap:.2rem;align-items:flex-start;text-align:right;padding:.8rem 1rem;border:2px solid var(--border,#ddd);border-radius:16px;background:var(--card,#fff);font:inherit;font-weight:800;cursor:pointer;color:inherit}
+.complaint-choice small{font-weight:500;color:var(--muted,#666);line-height:1.6}
+.complaint-choice[aria-pressed="true"]{border-color:var(--blue,#0047ab);background:#eef3ff;box-shadow:0 0 0 2px rgba(0,71,171,.15)}
+#complaint-choice-admin[aria-pressed="true"]{border-color:var(--green,#00a651);background:#eef7ee;box-shadow:0 0 0 2px rgba(0,166,81,.15)}
+.admin-whatsapp-list{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem}
+.admin-whatsapp-btn{background:#25d366;color:#063b1e!important;border-color:#25d366;text-decoration:none;font-weight:800}
+@media (max-width:640px){.complaints-choices{grid-template-columns:1fr}}
