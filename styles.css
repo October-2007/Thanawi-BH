@@ -45,7 +45,7 @@ main{max-width:1024px;margin:0 auto;padding:.4rem 1rem 1rem}
 .bus-card .times{font-size:1.35rem;font-weight:800;color:var(--blue);direction:ltr;margin:.25rem 0 0}
 .bus-card p{margin:.2rem 0;color:var(--muted)}
 .intro-line{text-align:center;color:var(--muted);max-width:640px;margin:.85rem auto .7rem}
-.quick-actions{display:grid;grid-template-columns:repeat(4,1fr);gap:.6rem;margin-top:.9rem}
+.quick-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:.6rem;margin-top:.9rem}
 .quick-actions .btn{text-align:center;padding:.85rem .5rem;white-space:nowrap;border-radius:18px;
   background:linear-gradient(150deg,#232323,#101010);color:#fff;font-weight:800;
   border-bottom:5px solid var(--gold);box-shadow:0 6px 16px rgba(17,17,17,.22);
@@ -203,8 +203,19 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
   border:1.5px solid var(--border);box-shadow:0 2px 10px rgba(17,17,17,.07);border-radius:20px;padding:.8rem 1rem;text-align:start;margin-top:.4rem}
 .ad-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
 .ad-title{margin:0;font-size:clamp(1.25rem,4.5vw,1.6rem);color:var(--ink)}
-.ad-channel{background:var(--green);color:#fff;font-weight:800;text-decoration:none;
-  border-radius:999px;padding:.45rem 1rem;white-space:nowrap;box-shadow:0 3px 8px rgba(0,166,81,.3)}
+.ad-channel{display:flex;align-items:center;gap:.75rem;flex:0 1 360px;min-width:min(320px,100%);
+  background:linear-gradient(135deg,#25d366,#128c7e);color:#fff;text-decoration:none;
+  border:1px solid rgba(255,255,255,.45);border-radius:18px;padding:.65rem .85rem;
+  box-shadow:0 8px 20px rgba(18,140,126,.32),inset 0 1px 0 rgba(255,255,255,.4);
+  transition:transform .16s ease,box-shadow .16s ease}
+.ad-channel:hover,.ad-channel:focus-visible{transform:translateY(-2px);box-shadow:0 12px 26px rgba(18,140,126,.4),inset 0 1px 0 rgba(255,255,255,.45)}
+.ad-channel:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.ad-channel-icon{flex:0 0 auto;width:46px;height:46px;border-radius:50%;background:#fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.ad-channel-icon svg{width:28px;height:28px;fill:#128c4b;display:block}
+.ad-channel-text{display:flex;flex-direction:column;min-width:0;line-height:1.35;text-align:start}
+.ad-channel-title{font-weight:900;font-size:1.08rem;white-space:nowrap}
+.ad-channel-sub{font-size:.86rem;font-weight:600;opacity:.95}
+.ad-channel-arrow{margin-inline-start:auto;font-weight:900;font-size:1.05rem;opacity:.9}
 .ad-next{margin-top:.6rem;background:rgba(255,255,255,.75);border:1.5px solid var(--border);
   border-radius:14px;padding:.55rem .8rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .ad-next:empty{display:none}
@@ -336,7 +347,11 @@ body.admin-editing .level-card .editable:focus{color:var(--ink)}
   /* اللافتة الإعلانية والبثوث: أدمج وأقصر */
   .ad-banner{padding:.7rem .75rem;border-radius:16px}
   .ad-title{font-size:1.25rem}
-  .ad-channel{padding:.4rem .8rem;font-size:.92rem}
+  .ad-channel{flex:1 1 100%;min-width:0;padding:.6rem .75rem;border-radius:16px}
+  .ad-channel-icon{width:42px;height:42px}
+  .ad-channel-icon svg{width:25px;height:25px}
+  .ad-channel-title{font-size:1.02rem}
+  .ad-channel-sub{font-size:.82rem}
   .ad-next{padding:.5rem .65rem;gap:.45rem}
   .ad-next-meta{font-size:.88rem}
   .golden-fold{padding:.55rem .65rem;margin-top:.7rem}
@@ -376,6 +391,7 @@ body.admin-editing .level-card .editable:focus{color:var(--ink)}
   .bus-card .times{font-size:1.2rem}
   .bus-card p{font-size:.92rem}
   .quick-actions{grid-template-columns:repeat(2,1fr);gap:.55rem;margin-top:.8rem}
+  .quick-actions .btn:last-child{grid-column:span 2}
   .quick-actions .btn{padding:.8rem .3rem;font-size:.95rem;border-radius:16px}
   .stats{gap:.35rem}
   .stat{flex:1 1 30%;text-align:center;padding:.2rem .3rem}
