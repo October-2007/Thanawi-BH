@@ -108,8 +108,7 @@
       replyBox.appendChild(document.createTextNode(htmlText));
     }
 
-    // الرد يطلع فورًا أثناء الكتابة بعد توقف قصير، دون خيارات ودون ضغط زر.
-    var autoTimer = null;
+    // الرد يطلع بعد ما يكتب الطالب شكواه ويضغط زر «اسأل»، مو أثناء الكتابة.
     function liveAutoReply() {
       var text = textEl.value.trim();
       if (text.length < 4) { replyBox.hidden = true; return; }
@@ -120,10 +119,8 @@
         showAuto("ما لقيت جوابًا أكيدًا لسؤالك، وما أبي أجاوبك غلط. تواصل مع الأدمنز على واتساب تحت واذكر مشكلتك.", false);
       }
     }
-    textEl.addEventListener("input", function () {
-      clearTimeout(autoTimer);
-      autoTimer = setTimeout(liveAutoReply, 500);
-    });
+    var askBtn = document.getElementById("complaint-ask");
+    if (askBtn) askBtn.addEventListener("click", liveAutoReply);
 
   });
   if (typeof module !== "undefined" && module.exports) module.exports = { autoReply: autoReply, norm: norm };
