@@ -939,3 +939,22 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 .ad-next-row.is-today.is-ended{background:#fff;border-color:#c9c9c9;box-shadow:none;opacity:.85}
 .join-btn.join-ended{background:#e3e3e3!important;color:#555!important;box-shadow:none;cursor:pointer;pointer-events:auto}
 .join-btn.join-ended:hover{background:#d6d6d6!important}
+
+/* إصلاح تنسيق الجوال: لوقو كامل، تبويب كامل، صفوف بثوث بلا قص */
+@media (max-width:640px){
+  .logo{display:block;text-align:center}
+  .logo-img{width:min(330px,86vw);margin:0 auto}
+  .logo-name{display:inline-block}
+  .main-nav{display:grid;grid-template-columns:1fr 1fr;gap:.35rem;overflow:visible;justify-content:center}
+  .main-nav a{white-space:nowrap;text-align:center;padding:.28rem .3rem;font-size:.86rem}
+  .main-nav a[hidden]{display:none}
+  .ad-next{padding:.45rem .5rem}
+  .ad-next-row{display:grid;grid-template-columns:auto 1fr auto;align-items:center;column-gap:.4rem;row-gap:.15rem;padding:.35rem .45rem}
+  .ad-next-code{font-size:.95rem}
+  .ad-next-meta{font-size:.78rem;white-space:nowrap;overflow:visible;text-overflow:clip;justify-self:start}
+  .ad-next-row .past-badge{grid-column:2;justify-self:start;font-size:.7rem}
+  .ad-next-row .countdown{grid-column:2;justify-self:start;font-size:.62rem;padding:.03rem .35rem}
+  .ad-next-row .join-btn{grid-column:3;grid-row:1/span 2;margin-inline-start:0;padding:.3rem .65rem;font-size:.78rem;white-space:nowrap}
+  .countdown{font-size:.66rem}
+  .exam-countdown{font-size:.7rem}
+}
