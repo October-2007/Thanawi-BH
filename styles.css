@@ -933,3 +933,9 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 .ad-next-row.is-ended{background:#fff;filter:none;opacity:.78}
 .ad-next-row.is-ended .ad-next-code{color:inherit!important}
 .ad-next-row.is-live{background:#fff;border:2.5px solid #b00020;box-shadow:0 0 0 3px rgba(245,196,0,.55),0 0 12px rgba(176,0,32,.35);opacity:1;animation:live-pulse 1.6s ease-in-out infinite}
+
+/* بثوث اليوم المنتهية: إطار رمادي وزر فاتح، والرابط باقٍ؛ القادمة اليوم إطارها أصفر والجارية مميزة */
+.golden-card.today.past,.golden-card.past{background:#fff;border:2px solid #c9c9c9;box-shadow:none;opacity:.85}
+.ad-next-row.is-today.is-ended{background:#fff;border-color:#c9c9c9;box-shadow:none;opacity:.85}
+.join-btn.join-ended{background:#e3e3e3!important;color:#555!important;box-shadow:none;cursor:pointer;pointer-events:auto}
+.join-btn.join-ended:hover{background:#d6d6d6!important}
