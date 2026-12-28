@@ -765,6 +765,13 @@ const SUBJECT_FILES = [
   ["كيم211", "مذكرة كيم 211.pdf", "https://drive.google.com/file/d/10ke5D-d5MIHt6VyQ-IwyoX4WK5eJgKeH/view?usp=drive_web", "ملخصات"],
   ["كيم211", "نظرية الكم والذرة.pdf", "https://drive.google.com/file/d/1NHtz6TB1ogaubwHcbU60E7hnmXEiYjT1/view?usp=drive_web", "ملخصات"],
   ["كيم211", "مذكرة كيم 211 رميساء الحو.pdf", "https://drive.google.com/file/d/19gp7bOcrOz9ETo--EvVe2ausJ4spkbz8/view?usp=drive_web", "ملخصات"],
+  ["انج217", "Eng.217.pdf", "https://thanawi-bh.web.app/group-files/eng217-booklet.pdf", "ملخصات"],
+  ["ادر111", "أدر111 - مذكرة النهائي - المقهوي.pdf", "https://thanawi-bh.web.app/group-files/adr111-maqhawi.pdf", "ملخصات"],
+  ["ادر111", "Chapter 1 summary.pdf", "https://thanawi-bh.web.app/group-files/adr111-chapter1-summary.pdf", "ملخصات"],
+  ["ادر111", "Chapter 2 summary.pdf", "https://thanawi-bh.web.app/group-files/adr111-chapter2-summary.pdf", "ملخصات"],
+  ["انج101", "english 101 final.pdf", "https://thanawi-bh.web.app/group-files/eng101-final-revision.pdf", "ملخصات"],
+  ["انج101", "Eng-101-Final-Exam.zip", "https://thanawi-bh.web.app/group-files/eng101-final-exam.zip", "امتحانات سابقة"],
+  ["ريض365", "Math-365-Al-Ta3awon-School.pdf", "https://thanawi-bh.web.app/group-files/math365-taawon.pdf", "ملخصات"],
 ];
 
 // ALMANAHJ_FILES: ملفات المناهج الأساسية حسب رمز المادة ونوعها
