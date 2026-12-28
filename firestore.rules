@@ -42,11 +42,21 @@ service cloud.firestore {
         && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'stars', 'mood', 'createdAt', 'updatedAt']);
     }
 
+    function commentsClosed() {
+      return exists(/databases/$(database)/documents/siteSettings/comments)
+        && get(/databases/$(database)/documents/siteSettings/comments).data.closed == true;
+    }
+    function votesClosed() {
+      return exists(/databases/$(database)/documents/siteSettings/votes)
+        && get(/databases/$(database)/documents/siteSettings/votes).data.closed == true;
+    }
+
     // أصوات التقييم: النتائج عامة للكل، وصوت واحد لكل شخص/جهاز لكل امتحان
     // بمستند ثابت <examDate>_<examCode>__<uid>. لا تعديل، والحذف للمشرف فقط.
     match /votes/{voteId} {
       allow get, list: if true;
       allow create: if signedIn()
+        && !votesClosed()
         && validVote(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasAll(['examKey', 'examCode', 'examDate', 'uid', 'stars', 'mood', 'createdAt', 'updatedAt'])
@@ -65,17 +75,12 @@ service cloud.firestore {
         && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'stars', 'mood', 'createdAt', 'updatedAt']);
     }
 
-    function commentsClosed() {
-      return exists(/databases/$(database)/documents/siteSettings/comments)
-        && get(/databases/$(database)/documents/siteSettings/comments).data.closed == true;
-    }
-
-    // إعداد إغلاق التعليقات على الموقع كله: قراءة عامة، وكتابة للأدمن فقط.
+    // إعداد إغلاق التعليقات/التقييمات على الموقع كله: قراءة عامة، وكتابة للأدمن فقط.
     match /siteSettings/{docId} {
       allow get: if true;
       allow list: if false;
       allow create, update: if isAdmin()
-        && docId == 'comments'
+        && docId in ['comments', 'votes']
         && request.resource.data.closed is bool
         && request.resource.data.updatedAt == request.time
         && request.resource.data.updatedBy == request.auth.uid
@@ -115,6 +120,7 @@ service cloud.firestore {
     match /commentReactions/{reactionId} {
       allow get, list: if true;
       allow create: if signedIn()
+        && !commentsClosed()
         && validReaction(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'reaction', 'createdAt', 'updatedAt'])
@@ -122,6 +128,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/voteComments/$(request.resource.data.commentId))
         && reactionComment(request.resource.data).examKey == request.resource.data.examKey;
       allow update: if isOwner(resource.data.uid)
+        && !commentsClosed()
         && validReaction(request.resource.data)
         && request.resource.data.commentId == resource.data.commentId
         && request.resource.data.examKey == resource.data.examKey
@@ -162,6 +169,7 @@ service cloud.firestore {
       // <commentId>__<uid>، والتبديل تعديل على نفس المستند. المستندات
       // القديمة المتعددة لا تُنشأ ولا تُعدّل بعد، بس صاحبها يقدر يمحيها.
       allow create: if signedIn()
+        && !commentsClosed()
         && validEmojiReaction(request.resource.data)
         && request.resource.data.createdAt == request.time
         && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'emoji', 'createdAt', 'updatedAt'])
@@ -169,6 +177,7 @@ service cloud.firestore {
         && exists(/databases/$(database)/documents/voteComments/$(request.resource.data.commentId))
         && reactionComment(request.resource.data).examKey == request.resource.data.examKey;
       allow update: if isOwner(resource.data.uid)
+        && !commentsClosed()
         && validEmojiReaction(request.resource.data)
         && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'emoji', 'createdAt', 'updatedAt'])
         && request.resource.data.commentId == resource.data.commentId

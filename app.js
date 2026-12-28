@@ -488,6 +488,8 @@
         ThanawiDB.createSubmission({title:title,subjectCode:code,kind:kind,level:primaryLevel(code),url:url,teacherName:teacher}).then(done).catch(fail);
       }
     });
+    // تنبيه التقييم مرة وحدة إذا المادة امتحانها اليوم وتقييمها فتح
+    maybePromptVoteForSubject(code);
   }
 
   function groupByDay(exams) {
@@ -782,15 +784,253 @@
     catch (e) { return fallback; }
   }
   function voteKey(e) { return e[0] + "|" + e[2]; }
+  // ---------- تنبيه التقييم عند اختيار المادة + اختصار التبويب ----------
+  // الطلب يظهر مرة وحدة بس لكل امتحان: أول ما يختار الطالب مادة امتحانها
+  // اليوم وتقييمها فتح (من منتصف الوقت) وما قيّمها بعد. «يقيّم» يودّيه
+  // لمكان التقييم، و«بعدين» يكمّل تصفح المادة، ويقدر يرجع يدويًا من
+  // اختصار «تقييم الامتحان» المميّز في التبويبات.
+  function myVotes() {
+    // المعاينة تحفظ على الجهاز بمفتاح منفصل عشان ما تلوّث صوت الامتحان الحقيقي
+    return loadJSON(votePreviewMode ? "thanawi-vote-preview-votes" : "thanawi-votes", {});
+  }
+  function hasVotedExam(key) {
+    return !!(myVotes()[key] ||
+      (typeof votedRemote !== "undefined" && votedRemote && votedRemote[key]));
+  }
+  // المعاينة لها مفتاح «شاف الطلب» منفصل، عشان «بعدين»/التقييم فيها ما
+  // يمنع إعلان الامتحان الحقيقي باجر على نفس الجهاز
+  function votePromptSeenKey() {
+    return votePreviewMode ? "thanawi-vote-preview-prompt-seen" : "thanawi-vote-prompt-seen";
+  }
+  function votePromptSeen() { return loadJSON(votePromptSeenKey(), {}); }
+  function markVotePromptSeen(keys) {
+    var seen = votePromptSeen();
+    (Array.isArray(keys) ? keys : [keys]).forEach(function (key) { if (key) seen[key] = 1; });
+    try { localStorage.setItem(votePromptSeenKey(), JSON.stringify(seen)); } catch (e) {}
+  }
+  // «بعدين»: ما تطلع النافذة مرة ثانية أبدًا لامتحانات اليوم، والطالب يروح
+  // بنفسه لمكان التقييم من اختصار التبويب متى ما بغى
+  function dismissVotePromptLater() {
+    var box = document.getElementById("vote-prompt");
+    markVotePromptSeen(openVoteExams().map(voteKey).concat(votePromptKey));
+    if (box) box.hidden = true; // يكمّل تصفح محتوى المادة اللي فتحها
+  }
+  // امتحان المادة المفتوح تقييمه اليوم إن وجد
+  function openVoteExamForSubject(code, now) {
+    var list = voteExamsForDay(bahrainTodayISO(now), now);
+    for (var i = 0; i < list.length; i++) if (list[i][2] === code) return list[i];
+    return null;
+  }
+  // هل نطلب التقييم من الطالب الحين لهذه المادة؟
+  // قيّم أي امتحان اليوم وخلّص: النافذة ما ترجع له مرة ثانية أبدًا ذاك
+  // اليوم، ويروح بنفسه من اختصار التبويب لباقي المواد
+  function votedAnyOpenExam() {
+    return openVoteExams().some(function (e) { return hasVotedExam(voteKey(e)); });
+  }
+  function shouldPromptVote(code, now) {
+    if (votesClosed || votedAnyOpenExam()) return null;
+    var exam = openVoteExamForSubject(code, now);
+    if (!exam) return null;
+    var key = voteKey(exam);
+    if (hasVotedExam(key) || votePromptSeen()[key]) return null;
+    return exam;
+  }
+  function goToVote(key) {
+    var prompt = document.getElementById("vote-prompt");
+    if (prompt) prompt.hidden = true;
+    var dialog = document.getElementById("subject-dialog");
+    if (dialog) dialog.hidden = true;
+    initVote();
+    var sel = document.getElementById("vote-exam");
+    if (sel && key && Array.prototype.some.call(sel.options, function (o) { return o.value === key; })) {
+      sel.value = key;
+      fillVoteForm();
+    }
+    var section = document.getElementById("vote");
+    if (section && !section.hidden) {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+      var firstStar = document.getElementById("star-5");
+      if (firstStar) setTimeout(function () { firstStar.focus({ preventScroll: true }); }, 450);
+    }
+  }
+  // معاينة شكل التنبيه والاختصار قبل ما يفتح أي تقييم: ?vote-preview
+  // نفس سلوك الحقيقي: إذا قيّم أو ضغط «بعدين» ما يطلع الإعلان مرة ثانية،
+  // بس الحفظ محلي بمفاتيح منفصلة ما تلوّث صوت الامتحان الحقيقي
+  var votePreviewMode = typeof location !== "undefined" && /[?&]vote-preview\b/.test(location.search || "");
+  var votesClosed = false, voteTodayCount = 0;
+  function nextUpcomingExam() {
+    var today = bahrainTodayISO();
+    var list = examsData().filter(function (e) {
+      return e[0] >= today && e[2] && !/^\d+:\d+$/.test(e[2]);
+    }).sort(function (a, b) { return examStartsAt(a) - examStartsAt(b); });
+    return list[0] || null;
+  }
+  // معاينة الشكل: 3 مواد من أقرب يوم امتحانات عشان يبين إن التقييم مو محصور بمادة وحدة
+  function previewVoteExams() {
+    var today = bahrainTodayISO();
+    var list = examsData().filter(function (e) {
+      return e[0] >= today && e[2] && !/^\d+:\d+$/.test(e[2]);
+    }).sort(function (a, b) { return examStartsAt(a) - examStartsAt(b); });
+    if (!list.length) return [];
+    var day = list[0][0], seen = {}, out = [];
+    list.forEach(function (e) {
+      if (e[0] === day && !seen[e[2]] && out.length < 3) { seen[e[2]] = 1; out.push(e); }
+    });
+    return out;
+  }
+  // كل امتحانات اليوم المفتوح تقييمها (أو مواد المعاينة)
+  function openVoteExams() {
+    return votePreviewMode ? previewVoteExams() : voteExamsForDay(bahrainTodayISO());
+  }
+  var votePromptKey = "", votePreviewShown = false;
+  function maybePromptVoteForSubject(code) {
+    var exam = shouldPromptVote(code);
+    if (!exam) return;
+    showVotePrompt(exam, true);
+  }
+  function showVotePrompt(exam, markSeen) {
+    var box = document.getElementById("vote-prompt");
+    if (!box) return;
+    // ما تظهر النافذة إذا قيّم أي امتحان اليوم وخلّص، أو ضغط «بعدين»
+    // قبل (كل امتحانات اليوم محفوظة «شافها») — في المعاينة مثل الحقيقي
+    var pending = openVoteExams().filter(function (e) { return !hasVotedExam(voteKey(e)); });
+    if (votesClosed || !pending.length || votedAnyOpenExam()) { box.hidden = true; return; }
+    var seen = votePromptSeen();
+    if (!exam || hasVotedExam(voteKey(exam)) || seen[voteKey(exam)]) {
+      exam = pending.filter(function (e) { return !seen[voteKey(e)]; })[0];
+    }
+    if (!exam) { box.hidden = true; return; }
+    votePromptKey = voteKey(exam);
+    // ينحفظ إنه شاف الطلب من لحظة ظهوره، فما يتكرر أبدًا لهذا الامتحان
+    if (markSeen) markVotePromptSeen(votePromptKey);
+    updateVotePromptTitle(exam);
+    var rateLabel = L("votePromptRate", "بقيّم");
+    if (rateLabel === "يقيّم الحين" || rateLabel === "يقيم الحين") rateLabel = "بقيّم";
+    document.getElementById("vote-prompt-rate").textContent = rateLabel;
+    var laterLabel = L("votePromptLater", "بعدين");
+    if (laterLabel === "لاحقًا" || laterLabel === "لاحقا") laterLabel = "بعدين";
+    document.getElementById("vote-prompt-later").textContent = laterLabel;
+    // شرائح كل امتحانات اليوم المفتوحة: الطالب يقدر يقيّم كل وحدة على حدة،
+    // وكل شريحة توري متوسط نجوم مادتها من 5 نفس الفنادق
+    subscribeVoteAverages(openVoteExams());
+    renderVotePromptChips();
+    if (!box.dataset.bound) {
+      box.dataset.bound = "1";
+      // الانتقال لمكان التقييم فقط عند ضغط «بقيّم»، مو عند اختيار المادة
+      document.getElementById("vote-prompt-rate").addEventListener("click", function () {
+        markVotePromptSeen(votePromptKey);
+        goToVote(votePromptKey);
+      });
+      document.getElementById("vote-prompt-later").addEventListener("click", dismissVotePromptLater);
+      box.addEventListener("click", function (ev) { if (ev.target === box) dismissVotePromptLater(); });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && !box.hidden) { ev.stopPropagation(); dismissVotePromptLater(); }
+      }, true);
+    }
+    box.hidden = false;
+    document.getElementById("vote-prompt-rate").focus();
+  }
+  // شارة الاختصار: عدد امتحانات اليوم المفتوحة اللي ما قيّمها الطالب بعد
+  function updateVoteShortcut() {
+    var badge = document.getElementById("nav-vote-badge");
+    if (!badge) return;
+    var pending = votesClosed ? 0 : openVoteExams()
+      .filter(function (e) { return !hasVotedExam(voteKey(e)); }).length;
+    badge.hidden = !pending;
+    badge.textContent = pending;
+  }
+  function bindVoteShortcut() {
+    var link = document.getElementById("nav-vote-shortcut");
+    if (!link || link.dataset.bound) return;
+    link.dataset.bound = "1";
+    link.addEventListener("click", function (ev) {
+      ev.preventDefault();
+      var open = openVoteExams();
+      var firstPending = open.filter(function (e) { return !hasVotedExam(voteKey(e)); })[0];
+      goToVote(voteKey(firstPending || open[0] || { 0: "", 2: "" }));
+    });
+  }
   function starsText(n) {
     n = Math.max(0, Math.min(5, Number(n) || 0));
     return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
+  }
+  // متوسط التقييم كنجوم من 5 نفس الفنادق: نجوم ذهبية ممتلئة بنسبة المتوسط
+  // (ممتلئة/نصف/فارغة) مع الرقم وعدد المقيّمين، من أصوات Firestore الحقيقية
+  function hotelStarsHTML(avg, count, small) {
+    avg = Math.max(0, Math.min(5, Number(avg) || 0));
+    count = Number(count) || 0;
+    var pct = (avg / 5 * 100).toFixed(1);
+    var stars = '<span class="hotel-stars' + (small ? " small" : "") + '" dir="ltr" role="img" aria-label="' +
+      (count ? avg.toFixed(1) + " من 5" : "بدون تقييم") + '">' +
+      '<span class="hotel-stars-empty" aria-hidden="true">★★★★★</span>' +
+      '<span class="hotel-stars-fill" aria-hidden="true" style="width:' + pct + '%">★★★★★</span></span>';
+    // شرائح النافذة (small): بس النجوم، بلا «من 5 (مقيّم)»
+    if (!count || small) return stars;
+    return stars + ' <b class="hotel-stars-num" dir="ltr">' + avg.toFixed(1) + '</b> من 5' +
+      ' <span class="hotel-stars-count">(' + count + (count === 1 ? " مقيّم" : " مقيّمين") + ")</span>";
+  }
+  // متوسط نجوم كل امتحان مفتوح اليوم (لشرائح النافذة ومكان التقييم)
+  var voteAvgCache = {}, voteAvgUnsubs = {};
+  function subscribeVoteAverages(exams) {
+    if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+    var wanted = {};
+    (exams || []).forEach(function (e) { wanted[voteKey(e)] = 1; });
+    Object.keys(voteAvgUnsubs).forEach(function (key) {
+      if (!wanted[key]) { voteAvgUnsubs[key](); delete voteAvgUnsubs[key]; }
+    });
+    Object.keys(wanted).forEach(function (key) {
+      if (voteAvgUnsubs[key]) return;
+      voteAvgUnsubs[key] = ThanawiDB.subscribeVotes(key, function (list) {
+        var st = voteStats(list, []);
+        voteAvgCache[key] = { avg: st.avgStars, count: st.starsCount };
+        var prompt = document.getElementById("vote-prompt");
+        if (prompt && !prompt.hidden) renderVotePromptChips();
+        var sel = document.getElementById("vote-exam");
+        if (sel && sel.value === key) renderVoteStats();
+      }, function () {});
+    });
+  }
+  function updateVotePromptTitle(exam) {
+    var title = document.getElementById("vote-prompt-title");
+    if (title && exam) title.textContent =
+      L("votePromptTitle", "خبرنا شصار وياك");
+  }
+  // اختيار المادة داخل النافذة يبدّل المادة المختارة بس، دون أي انتقال
+  function selectVotePromptExam(key) {
+    var exam = openVoteExams().filter(function (e) { return voteKey(e) === key; })[0];
+    if (!exam) return;
+    votePromptKey = key;
+    updateVotePromptTitle(exam);
+    renderVotePromptChips();
+  }
+  function renderVotePromptChips() {
+    var chipsBox = document.getElementById("vote-prompt-exams");
+    if (!chipsBox) return;
+    chipsBox.innerHTML = openVoteExams().map(function (e) {
+      var k = voteKey(e), done = hasVotedExam(k);
+      var cached = voteAvgCache[k];
+      if (votePreviewMode && myVotes()[k]) {
+        var pst = voteStats([myVotes()[k]], []);
+        cached = { avg: pst.avgStars, count: pst.starsCount };
+      }
+      var avgLine = cached
+        ? hotelStarsHTML(cached.avg, cached.count, true)
+        : hotelStarsHTML(0, 0, true);
+      return '<button type="button" class="vote-prompt-chip level-' + primaryLevel(e[2]) +
+        (k === votePromptKey ? " current" : "") + (done ? " done" : "") +
+        '" aria-pressed="' + (k === votePromptKey) + '" data-vote-key="' + k + '">' +
+        '<span class="vote-prompt-chip-code">' + (done ? "✓ " : "") + codeText(e[2]) + "</span>" +
+        '<span class="vote-prompt-chip-avg">' + avgLine + "</span></button>";
+    }).join("");
+    Array.prototype.forEach.call(chipsBox.querySelectorAll("[data-vote-key]"), function (chip) {
+      chip.addEventListener("click", function () { selectVotePromptExam(chip.getAttribute("data-vote-key")); });
+    });
   }
   function renderVoteResult() {
     var sel = document.getElementById("vote-exam");
     var box = document.getElementById("vote-result");
     if (!sel || !box) return;
-    var votes = loadJSON("thanawi-votes", {});
+    var votes = myVotes();
     var mine = votes[sel.value];
     if (!mine) { box.innerHTML = ""; return; }
     var parts = [];
@@ -827,7 +1067,8 @@
         .slice(0, rest).forEach(function (pair) { pcts[pair[1]]++; });
     }
     return { counts: counts, pcts: pcts, moodTotal: moodTotal,
-      total: list.length, avgStars: starsCount ? starsSum / starsCount : 0 };
+      total: list.length, starsCount: starsCount,
+      avgStars: starsCount ? starsSum / starsCount : 0 };
   }
   var remoteVotes = null, remoteVotesKey = "", unsubRemoteVotes = null;
   var remoteComments = null, remoteReactions = null, remoteEmojiReactions = null;
@@ -837,22 +1078,35 @@
   function adminModeOn() {
     try { return sessionStorage.getItem("mlakhasat-admin-session") === "1"; } catch (e) { return false; }
   }
-  function canModerateComments() { return adminModeOn() && googleAdmin; }
-  // شريط الأدمن: تسكير/فتح التعليقات (يظهر في وضع المشرف، ويشتغل بعد دخول Google)
+  function canModerateComments() { return adminModeOn() && (googleAdmin || votePreviewMode); }
+  // المعاينة: إيقاف التعليقات/التقييمات محلي على الجهاز بس، عشان التجربة
+  // ما توقف شي على الطلاب الحقيقيين
+  function previewVoteSettings() { return loadJSON("thanawi-vote-preview-settings", {}); }
+  function savePreviewVoteSettings(patch) {
+    var next = Object.assign({}, previewVoteSettings(), patch);
+    try { localStorage.setItem("thanawi-vote-preview-settings", JSON.stringify(next)); } catch (e) {}
+    return next;
+  }
+  // شريط الأدمن: إيقاف/فتح التعليقات والتقييمات في أي وقت، وحذف أي
+  // تعليق أو تقييم. يظهر في وضع المشرف، ويشتغل بعد دخول Google، وينعكس
+  // على كل الطلاب عبر Firestore. في المعاينة يشتغل محليًا على الجهاز بس.
   function updateCommentsAdminBar() {
     var bar = document.getElementById("vote-comments-admin");
     var btn = document.getElementById("vote-comments-close-btn");
+    var votesBtn = document.getElementById("vote-ratings-close-btn");
     var note = document.getElementById("vote-comments-admin-note");
     var closedNote = document.getElementById("vote-comments-closed-note");
+    var votesClosedNote = document.getElementById("vote-closed-note");
     var ta = document.getElementById("vote-comment");
     if (closedNote) {
       closedNote.hidden = !commentsClosed;
       closedNote.textContent = L("voteCommentsClosed", "🔒 التعليقات مسكّرة الحين من الأدمن");
     }
+    if (votesClosedNote) votesClosedNote.hidden = !votesClosed || !voteTodayCount;
     var emojiBtn = document.getElementById("emoji-btn");
     if (emojiBtn) {
-      emojiBtn.disabled = commentsClosed;
-      if (commentsClosed) {
+      emojiBtn.disabled = commentsClosed || votesClosed;
+      if (commentsClosed || votesClosed) {
         var emojiPanel = document.getElementById("emoji-panel");
         if (emojiPanel) emojiPanel.hidden = true;
         emojiBtn.classList.remove("open");
@@ -860,38 +1114,98 @@
       }
     }
     if (ta) {
-      ta.disabled = commentsClosed;
-      ta.placeholder = commentsClosed ? L("voteCommentsClosed", "🔒 التعليقات مسكّرة الحين من الأدمن") : "قول اللي في خاطرك…";
+      ta.disabled = commentsClosed || votesClosed;
+      ta.placeholder = commentsClosed
+        ? L("voteCommentsClosed", "🔒 التعليقات مسكّرة الحين من الأدمن")
+        : "قول اللي في خاطرك…";
     }
-    if (!bar || !btn) return;
+    // إيقاف التقييمات يجمّد الإرسال بس؛ النتائج والتعليقات تبقى ظاهرة
+    // لنهاية يوم الامتحان بتوقيت البحرين، وبعدها يختفي القسم من العرض
+    // دون حذف فعلي من قاعدة البيانات.
+    var form = document.getElementById("vote-form");
+    if (form) {
+      form.querySelectorAll('input[name="stars"], input[name="mood"]').forEach(function (input) {
+        input.disabled = votesClosed;
+      });
+    }
+    var submitBtn = document.getElementById("vote-submit-btn");
+    if (submitBtn && votesClosed) submitBtn.disabled = true;
+    else if (submitBtn && !submitBtn.dataset.sending) submitBtn.disabled = false;
+    if (votesClosed) {
+      var prompt = document.getElementById("vote-prompt");
+      if (prompt) prompt.hidden = true;
+    }
+    updateVoteShortcut();
+    // الأدمن يقدر يوصل لأدوات الإيقاف في أي وقت حتى لو ما فيه امتحان اليوم
+    var voteSection = document.getElementById("vote");
+    if (voteSection) voteSection.hidden = !(voteTodayCount || adminModeOn());
+    var voteNav = document.querySelector('.main-nav a[href="#vote"]');
+    if (voteNav) voteNav.hidden = !(voteTodayCount || adminModeOn());
+    if (!bar || !btn || !votesBtn) return;
     bar.hidden = !adminModeOn();
     btn.textContent = commentsClosed
       ? L("voteCommentsOpenBtn", "🔓 افتح التعليقات")
       : L("voteCommentsCloseBtn", "🔒 سكّر التعليقات");
-    btn.disabled = !googleAdmin;
-    if (note) note.textContent = googleAdmin
-      ? (commentsClosed ? "التعليقات مسكّرة على الموقع كله" : "التعليقات مفتوحة")
-      : "سجّل دخولك بحساب Google من لوحة المشرف عشان تمحي التعليقات وتسكّرها";
+    votesBtn.textContent = votesClosed
+      ? L("voteRatingsOpenBtn", "🔓 افتح التقييمات")
+      : L("voteRatingsCloseBtn", "🔒 وقّف التقييمات");
+    btn.disabled = !canModerateComments();
+    votesBtn.disabled = !canModerateComments();
+    if (note) note.textContent = canModerateComments()
+      ? "التعليقات " + (commentsClosed ? "مسكّرة" : "مفتوحة") +
+        " · التقييمات " + (votesClosed ? "موقوفة" : "مفتوحة") +
+        (votePreviewMode ? " (معاينة محلية)" : " على الموقع كله")
+      : "سجّل دخولك بحساب Google من لوحة المشرف عشان توقف التعليقات/التقييمات وتمحيها";
     if (!btn.dataset.bound) {
       btn.dataset.bound = "1";
       btn.addEventListener("click", function () {
+        if (votePreviewMode) {
+          commentsClosed = savePreviewVoteSettings({ commentsClosed: !commentsClosed }).commentsClosed;
+          updateCommentsAdminBar(); renderComments(); return;
+        }
         if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
         btn.disabled = true;
         ThanawiDB.setCommentsClosed(!commentsClosed)
           .catch(function () { updateCommentsAdminBar(); });
       });
     }
-    var state = (adminModeOn() ? "1" : "0") + (googleAdmin ? "1" : "0") + (commentsClosed ? "1" : "0");
-    if (state !== adminUiState) { adminUiState = state; renderComments(); }
+    if (!votesBtn.dataset.bound) {
+      votesBtn.dataset.bound = "1";
+      votesBtn.addEventListener("click", function () {
+        if (votePreviewMode) {
+          votesClosed = savePreviewVoteSettings({ votesClosed: !votesClosed }).votesClosed;
+          updateCommentsAdminBar(); return;
+        }
+        if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+        votesBtn.disabled = true;
+        ThanawiDB.setVotesClosed(!votesClosed)
+          .catch(function () { updateCommentsAdminBar(); });
+      });
+    }
+    var state = (adminModeOn() ? "1" : "0") + (googleAdmin ? "1" : "0") +
+      (commentsClosed ? "1" : "0") + (votesClosed ? "1" : "0") + voteTodayCount;
+    if (state !== adminUiState) {
+      adminUiState = state; renderComments(); renderAdminRatings();
+    }
   }
   var commentSettingsBound = false;
   function bindCommentSettings() {
     if (commentSettingsBound) { updateCommentsAdminBar(); return; }
     commentSettingsBound = true;
+    if (votePreviewMode) {
+      var previewSettings = previewVoteSettings();
+      commentsClosed = !!previewSettings.commentsClosed;
+      votesClosed = !!previewSettings.votesClosed;
+    }
     if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
-      ThanawiDB.subscribeCommentSettings(function (closed) {
-        commentsClosed = !!closed; updateCommentsAdminBar();
-      }, function () {});
+      if (!votePreviewMode) {
+        ThanawiDB.subscribeCommentSettings(function (closed) {
+          commentsClosed = !!closed; updateCommentsAdminBar(); renderComments();
+        }, function () {});
+        ThanawiDB.subscribeVoteSettings(function (closed) {
+          votesClosed = !!closed; updateCommentsAdminBar();
+        }, function () {});
+      }
       ThanawiDB.onAuth(function (user) {
         googleAdmin = ThanawiDB.isAdminUser(user); updateCommentsAdminBar();
       });
@@ -955,14 +1269,133 @@
     var sel = document.getElementById("vote-exam");
     var btn = document.getElementById("vote-submit-btn");
     if (!sel || !btn) return;
-    var mine = loadJSON("thanawi-votes", {})[sel.value];
+    var mine = myVotes()[sel.value];
     btn.style.display = (mine || votedRemote[sel.value]) ? "none" : "";
+  }
+  // المعاينة: تعليقك وتفاعلاتك تنحفظ على الجهاز بس، عشان تقدر تقرأ
+  // التعليق وتحط إيموجي وتختبر الحفظ دون ما تتلوث بيانات الامتحان الحقيقي
+  function previewReactions() { return loadJSON("thanawi-vote-preview-reactions", {}); }
+  function savePreviewReaction(commentId, patch) {
+    var all = previewReactions();
+    all[commentId] = Object.assign({}, all[commentId] || {}, patch);
+    try { localStorage.setItem("thanawi-vote-preview-reactions", JSON.stringify(all)); } catch (e) {}
+  }
+  function loadPreviewComments() {
+    var sel = document.getElementById("vote-exam");
+    var mine = sel ? myVotes()[sel.value] : null;
+    myUidCache = "preview-me";
+    remoteComments = []; remoteReactions = []; remoteEmojiReactions = [];
+    if (mine && mine.comment) {
+      var cid = "preview__" + sel.value;
+      var at = mine.at ? Math.floor(Date.parse(mine.at) / 1000) : Math.floor(Date.now() / 1000);
+      remoteComments = [{ id: cid, uid: "preview-me", comment: mine.comment,
+        stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
+        createdAt: { seconds: at } }];
+      var r = previewReactions()[cid] || {};
+      if (r.reaction) remoteReactions = [{ commentId: cid, uid: "preview-me", reaction: r.reaction }];
+      if (r.emoji) remoteEmojiReactions = [{ commentId: cid, uid: "preview-me", emoji: r.emoji,
+        updatedAt: { seconds: r.emojiAt || at } }];
+    }
+    renderComments();
+  }
+  function clearMyLocalVote(key) {
+    var votes = myVotes();
+    if (votes[key]) {
+      delete votes[key];
+      try {
+        localStorage.setItem(votePreviewMode ? "thanawi-vote-preview-votes" : "thanawi-votes",
+          JSON.stringify(votes));
+      } catch (e) {}
+    }
+    delete votedRemote[key];
+    if (voteFormFilledKey === key) voteFormFilledKey = null;
+  }
+  // إذا محى الأدمن تقييمي، ينشال من جهازي بعد عشان ما يبقى وهميًا
+  function syncMyVoteWithRemote(key, list) {
+    if (votePreviewMode || !myUidCache || !Array.isArray(list)) return;
+    if (list.some(function (v) { return v && v.uid === myUidCache; })) {
+      votedRemote[key] = true; return;
+    }
+    var mine = myVotes()[key];
+    if (!mine) { delete votedRemote[key]; return; }
+    var at = mine.at ? Date.parse(mine.at) : 0;
+    if (at && Date.now() - at < 10000) return; // مهلة وصول الصوت الجديد للخادم
+    clearMyLocalVote(key);
+    var sel = document.getElementById("vote-exam");
+    if (sel && sel.value === key) fillVoteForm();
+    updateVoteButton(); updateVoteShortcut();
+  }
+  // قائمة تقييمات الامتحان المختار للأدمن: يقدر يمحي أي تقييم في أي وقت،
+  // حتى اللي بلا تعليق، وينعكس الحذف على كل الطلاب عبر Firestore.
+  function renderAdminRatings() {
+    var box = document.getElementById("vote-admin-ratings");
+    var sel = document.getElementById("vote-exam");
+    if (!box || !sel) return;
+    box.hidden = !adminModeOn() || !sel.value;
+    if (box.hidden) { box.innerHTML = ""; return; }
+    var commentsById = {};
+    (remoteComments || []).forEach(function (c) { if (c && c.id) commentsById[c.id] = c; });
+    var list;
+    if (votePreviewMode) {
+      var mine = myVotes()[sel.value];
+      list = mine ? [{ id: "preview__" + sel.value, uid: "preview-me",
+        stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
+        comment: mine.comment || "" }] : [];
+    } else {
+      list = (remoteVotes || []).map(function (v) {
+        var c = commentsById[v.id] || {};
+        return Object.assign({}, v, { comment: c.comment || "" });
+      });
+    }
+    if (!list.length) {
+      box.innerHTML = '<p class="vote-comments-none">ما فيه تقييمات على ذا الامتحان للحين</p>';
+      return;
+    }
+    box.innerHTML = list.map(function (v) {
+      var mood = moodLabel(v.mood);
+      return '<div class="vote-admin-rating"><span class="vote-admin-rating-text">' +
+        '<span class="vote-stars-shown" dir="ltr">' + starsText(v.stars) + "</span>" +
+        (mood ? " · " + esc(mood) : "") +
+        (v.comment ? " · 💬 " + esc(v.comment) : "") +
+        '</span><button type="button" class="rating-delete-btn" data-delete-rating="' +
+        esc(v.id || "") + '"' + (canModerateComments() ? "" : " disabled") +
+        '>🗑️ امحِ التقييم</button></div>';
+    }).join("");
+    box.querySelectorAll("[data-delete-rating]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var voteId = btn.getAttribute("data-delete-rating");
+        if (!voteId || !window.confirm("تمحي ذا التقييم وتعليقه نهائيًا من عند الكل؟")) return;
+        btn.disabled = true;
+        if (votePreviewMode) {
+          clearMyLocalVote(sel.value);
+          var reactions = previewReactions();
+          delete reactions[voteId];
+          try { localStorage.setItem("thanawi-vote-preview-reactions", JSON.stringify(reactions)); } catch (e) {}
+          fillVoteForm(); updateVoteShortcut(); renderAdminRatings();
+          return;
+        }
+        var target = (remoteVotes || []).filter(function (v) { return v.id === voteId; })[0];
+        ThanawiDB.deleteVote(voteId).then(function () {
+          remoteVotes = (remoteVotes || []).filter(function (v) { return v.id !== voteId; });
+          remoteComments = (remoteComments || []).filter(function (c) { return c.id !== voteId; });
+          remoteReactions = (remoteReactions || []).filter(function (r) { return r.commentId !== voteId; });
+          remoteEmojiReactions = (remoteEmojiReactions || []).filter(function (r) { return r.commentId !== voteId; });
+          if (target && myUidCache && target.uid === myUidCache) clearMyLocalVote(sel.value);
+          fillVoteForm(); renderVoteStats(); renderComments(); renderAdminRatings();
+          updateVoteButton(); updateVoteShortcut();
+        }).catch(function () {
+          btn.disabled = false;
+          window.alert("ما انمحى التقييم — تأكد أنك داخل بحساب Google حق الأدمن");
+        });
+      });
+    });
   }
   function renderComments() {
     var sel = document.getElementById("vote-exam");
     var box = document.getElementById("vote-comments");
     if (!sel || !box) return;
     updateCommentsToggle();
+    renderAdminRatings();
     var list = remoteComments || [];
     if (!list.length) {
       box.innerHTML = '<p class="vote-comments-none">' +
@@ -1019,7 +1452,7 @@
       var chips = Object.keys(emMap).sort(function (a, b) { return emMap[b] - emMap[a]; })
         .map(function (e) {
           return '<button type="button" class="emoji-chip' + (myEm[e] ? " emoji-chip-on" : "") +
-            '" data-emoji-chip="' + esc(e) + '" data-comment="' + esc(c.id) + '"' +
+            '" data-emoji-chip="' + esc(e) + '" data-comment="' + esc(c.id) + '"' + (commentsClosed ? " disabled" : "") +
             ' aria-label="' + esc(L("voteEmojiReact", "تفاعل بإيموجي")) + " " + esc(e) + '">' +
             esc(e) + " <b>" + emMap[e] + "</b></button>";
         }).join("");
@@ -1044,11 +1477,11 @@
         '<span class="vote-comment-time">' + esc(commentTime(c.createdAt)) + "</span></div>" +
         '<p class="vote-comment-text">' + esc(c.comment) + "</p>" +
         '<div class="vote-comment-actions">' +
-        '<button type="button" class="react-btn' + (my === "like" ? " react-on" : "") + '" data-react="like" data-comment="' + esc(c.id) + '"' + ' aria-label="' + esc(L("voteLike", "لايك")) + '">👍 <b>' + cnt.like + "</b></button>" +
-        '<button type="button" class="react-btn' + (my === "dislike" ? " react-on react-on-down" : "") + '" data-react="dislike" data-comment="' + esc(c.id) + '"' + ' aria-label="' + esc(L("voteDislike", "دس لايك")) + '">👎 <b>' + cnt.dislike + "</b></button>" +
+        '<button type="button" class="react-btn' + (my === "like" ? " react-on" : "") + '" data-react="like" data-comment="' + esc(c.id) + '"' + (commentsClosed ? " disabled" : "") + ' aria-label="' + esc(L("voteLike", "لايك")) + '">👍 <b>' + cnt.like + "</b></button>" +
+        '<button type="button" class="react-btn' + (my === "dislike" ? " react-on react-on-down" : "") + '" data-react="dislike" data-comment="' + esc(c.id) + '"' + (commentsClosed ? " disabled" : "") + ' aria-label="' + esc(L("voteDislike", "دس لايك")) + '">👎 <b>' + cnt.dislike + "</b></button>" +
         chips +
         '<button type="button" class="emoji-add-btn' + (openEmojiFor === c.id ? " open" : "") +
-        '" data-emoji-add="' + esc(c.id) + '"' +
+        '" data-emoji-add="' + esc(c.id) + '"' + (commentsClosed ? " disabled" : "") +
         ' aria-expanded="' + (openEmojiFor === c.id ? "true" : "false") +
         '" aria-label="' + esc(L("voteEmojiReact", "تفاعل بإيموجي")) + '" title="' +
         esc(L("voteEmojiReact", "تفاعل بإيموجي")) + '">😊<span aria-hidden="true">+</span></button>' +
@@ -1062,8 +1495,22 @@
         var commentId = btn.getAttribute("data-delete-comment");
         if (!window.confirm("تمحي ذا التعليق نهائيًا من عند الكل؟")) return;
         btn.disabled = true;
+        if (votePreviewMode) {
+          var votes = myVotes();
+          if (votes[sel.value]) {
+            votes[sel.value].comment = "";
+            try { localStorage.setItem("thanawi-vote-preview-votes", JSON.stringify(votes)); } catch (e) {}
+          }
+          var reactions = previewReactions();
+          delete reactions[commentId];
+          try { localStorage.setItem("thanawi-vote-preview-reactions", JSON.stringify(reactions)); } catch (e) {}
+          renderVoteResult(); loadPreviewComments();
+          return;
+        }
         ThanawiDB.deleteComment(commentId).then(function () {
           remoteComments = (remoteComments || []).filter(function (c) { return c.id !== commentId; });
+          remoteReactions = (remoteReactions || []).filter(function (r) { return r.commentId !== commentId; });
+          remoteEmojiReactions = (remoteEmojiReactions || []).filter(function (r) { return r.commentId !== commentId; });
           renderComments();
         }).catch(function () {
           btn.disabled = false;
@@ -1073,10 +1520,15 @@
     });
     box.querySelectorAll(".react-btn").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+        if (commentsClosed) return;
         var commentId = btn.getAttribute("data-comment");
         var want = btn.getAttribute("data-react");
         var current = mine[commentId] || "";
+        if (votePreviewMode) {
+          savePreviewReaction(commentId, { reaction: current === want ? "" : want });
+          loadPreviewComments(); return;
+        }
+        if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
         btn.disabled = true;
         ThanawiDB.setReaction(commentId, sel.value, current === want ? null : want)
           .catch(function () { btn.disabled = false; });
@@ -1094,8 +1546,15 @@
     // الضغط على شريحة إيموجي أو من اللوحة: إيموجي واحد بس لي على التعليق،
     // اختيار ثانٍ يبدّل الأول، ونفسه مرة ثانية يلغيه
     function pickEmoji(commentId, emoji, btn) {
-      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+      if (commentsClosed) return;
       var on = !(myEmoji[commentId] && myEmoji[commentId][emoji]);
+      if (votePreviewMode) {
+        // إيموجي واحد بس: ثانٍ يبدّل الأول، ونفسه يلغيه، وينحفظ على الجهاز
+        savePreviewReaction(commentId, { emoji: on ? emoji : "", emojiAt: Math.floor(Date.now() / 1000) });
+        openEmojiFor = "";
+        loadPreviewComments(); return;
+      }
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
       btn.disabled = true;
       ThanawiDB.setEmojiReaction(commentId, sel.value, emoji, on)
         .catch(function () { btn.disabled = false; });
@@ -1124,6 +1583,7 @@
     }
   }
   function subscribeRemoteComments() {
+    if (votePreviewMode) { loadPreviewComments(); return; }
     var sel = document.getElementById("vote-exam");
     if (!sel || !sel.value || typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
       remoteComments = []; remoteReactions = []; remoteEmojiReactions = []; renderComments(); return;
@@ -1134,7 +1594,11 @@
     commentsOpen = false;
     openEmojiFor = "";
     remoteComments = null; remoteReactions = null; remoteEmojiReactions = null;
-    ThanawiDB.myUid().then(function (uid) { myUidCache = uid; renderComments(); updateVoteButton(); }).catch(function () {});
+    ThanawiDB.myUid().then(function (uid) {
+      myUidCache = uid;
+      if (remoteVotes && remoteVotesKey === sel.value) syncMyVoteWithRemote(sel.value, remoteVotes);
+      renderComments(); updateVoteButton(); updateVoteShortcut();
+    }).catch(function () {});
     unsubComments = ThanawiDB.subscribeComments(sel.value, function (list) {
       remoteComments = list; renderComments();
     }, function () { remoteComments = []; renderComments(); });
@@ -1155,10 +1619,8 @@
     remoteVotes = null; remoteVotesKey = sel.value;
     unsubRemoteVotes = ThanawiDB.subscribeVotes(sel.value, function (list) {
       remoteVotes = list; remoteVotesKey = sel.value;
-      if (myUidCache && list.some(function (v) { return v && v.uid === myUidCache; })) {
-        votedRemote[sel.value] = true;
-      }
-      renderVoteStats(); updateVoteButton(); renderComments();
+      syncMyVoteWithRemote(sel.value, list);
+      renderVoteStats(); updateVoteButton(); renderComments(); renderAdminRatings();
     }, function () { remoteVotes = null; renderVoteStats(); });
   }
   function renderVoteStats() {
@@ -1168,10 +1630,10 @@
     if (!sel || !body || !form) return;
     var inputs = Array.prototype.slice.call(form.querySelectorAll('input[name="mood"]'));
     var values = inputs.map(function (i) { return i.value; });
-    var raw = loadJSON("thanawi-votes", {})[sel.value];
+    var raw = myVotes()[sel.value];
     var localList = Array.isArray(raw) ? raw : (raw ? [raw] : []);
     // النسب من كل الطلاب إذا وصلت أصوات Firestore، وإلا من هذا الجهاز
-    var list = (remoteVotes && remoteVotesKey === sel.value) ? remoteVotes : localList;
+    var list = (!votePreviewMode && remoteVotes && remoteVotesKey === sel.value) ? remoteVotes : localList;
     var st = voteStats(list, values);
     // استطلاع واتساب: النسبة صوب كل خيار وشريط تحتها، في نفس قائمة الاختيار
     inputs.forEach(function (input, i) {
@@ -1184,16 +1646,30 @@
       row.classList.toggle("poll-has-votes", st.counts[i] > 0);
     });
     body.innerHTML = st.total
-      ? EL("voteStatsVotes", "عدد الأصوات") + ": <b>" + st.total + "</b> · " +
-        EL("voteStatsAvg", "متوسط النجوم") + ": <b>" + (st.avgStars ? st.avgStars.toFixed(1) : "—") + "</b> ⭐" +
+      ? EL("voteStatsVotes", "عدد الأصوات") + ": <b>" + st.total + "</b>" +
         (st.moodTotal ? " · " + EL("voteStatsTotal", "المجموع") + ": <b dir=\"ltr\">100%</b>" : "")
       : EL("voteStatsNone", "ما فيه تقييمات للحين، كن أول واحد يقيّم 😄");
+    // متوسط النجوم من 5 نفس الفنادق فوق مكان التقييم
+    var avgBox = document.getElementById("vote-avg-stars");
+    if (avgBox) {
+      var cached = votePreviewMode ? null : voteAvgCache[sel.value];
+      var avg = cached ? cached.avg : st.avgStars;
+      var count = cached ? cached.count : st.starsCount;
+      avgBox.innerHTML = '<span class="vote-avg-label">' + EL("voteStatsAvg", "متوسط النجوم") + "</span> " +
+        hotelStarsHTML(avg, count, false);
+    }
   }
+  var voteFormFilledKey = null;
   function fillVoteForm() {
     var sel = document.getElementById("vote-exam");
     var form = document.getElementById("vote-form");
     if (!sel || !form) return;
-    var mine = loadJSON("thanawi-votes", {})[sel.value];
+    var mine = myVotes()[sel.value];
+    if (voteFormFilledKey === sel.value && !mine) {
+      // إعادة تهيئة لنفس الامتحان: لا تمسح اختيار الطالب قبل ما يرسل
+      renderVoteResult(); renderVoteStats(); updateVoteButton(); return;
+    }
+    voteFormFilledKey = sel.value;
     form.querySelectorAll('input[name="stars"]').forEach(function (r) {
       r.checked = !!(mine && Number(mine.stars) === Number(r.value));
     });
@@ -1264,6 +1740,8 @@
     if (voteOpenTimer) clearTimeout(voteOpenTimer);
     var openAt = nextVoteOpenAt(bahrainTodayISO());
     if (openAt) voteOpenTimer = setTimeout(initVote, Math.max(1000, openAt - Date.now() + 500));
+    // التعليقات والتقييمات وتفاعلاتها تبقى ظاهرة لنهاية يوم الامتحان
+    // بتوقيت البحرين، وعند منتصف الليل تختفي من العرض دون حذف من القاعدة
     var shifted = Date.now() + 3 * 3600000;
     var nextMidnightShifted = Math.floor(shifted / 86400000) * 86400000 + 86400000;
     voteDayTimer = setTimeout(initVote, Math.max(1000, nextMidnightShifted - shifted + 1000));
@@ -1273,7 +1751,7 @@
         if (bahrainTodayISO() !== voteDayRendered) { initVote(); return; }
         var sel = document.getElementById("vote-exam");
         var shown = sel ? sel.querySelectorAll("option[value]:not([value=''])").length : 0;
-        if (voteExamsForDay(voteDayRendered).length !== shown) initVote();
+        if (openVoteExams().length !== shown) initVote();
       }, 30000);
     }
   }
@@ -1285,11 +1763,16 @@
     scheduleVoteDayRollover();
     var previous = sel.value;
     var todays = voteExamsForDay(today);
+    // معاينة الشكل: نعرض أقرب امتحان جاي كمثال، والإرسال معطّل
+    if (votePreviewMode) todays = previewVoteExams();
+    voteTodayCount = todays.length;
     // إذا اليوم ما فيه امتحانات: قسم التقييم ما يظهر أصلًا، ويظهر أول ما يبدأ يوم فيه امتحانات
     var voteSection = document.getElementById("vote");
-    if (voteSection) voteSection.hidden = !todays.length;
+    if (voteSection) voteSection.hidden = !(todays.length || adminModeOn());
     var voteNav = document.querySelector('.main-nav a[href="#vote"]');
-    if (voteNav) voteNav.hidden = !todays.length;
+    if (voteNav) voteNav.hidden = !(todays.length || adminModeOn());
+    bindVoteShortcut();
+    updateVoteShortcut();
     sel.innerHTML = todays.length ? todays.map(function (e) {
       return '<option value="' + voteKey(e) + '">' + codeText(e[2]) + " — " + e[1] + " " + fmtDate(e[0]) + "</option>";
     }).join("") : '<option value="">' + L("voteNoExamsToday", "اليوم ما فيه امتحانات") + "</option>";
@@ -1308,11 +1791,22 @@
           : " — " + L("voteNoMoreExams", "ما فيه أيام امتحانات جاية في الجدول."));
       }
     }
-    ["vote-stars-field", "vote-poll-field", "vote-comment-field", "vote-submit-btn", "vote-result", "vote-comments-wrap"]
+    subscribeVoteAverages(todays);
+    ["vote-avg-stars", "vote-stars-field", "vote-poll-field", "vote-comment-field", "vote-submit-btn", "vote-result", "vote-comments-wrap"]
       .forEach(function (id) {
         var el = document.getElementById(id);
         if (el) el.hidden = !todays.length;
       });
+    if (votePreviewMode) {
+      var previewBtn = document.getElementById("vote-submit-btn");
+      if (previewBtn) previewBtn.disabled = false;
+      if (!votePreviewShown && todays.length) {
+        votePreviewShown = true;
+        // المعاينة مثل الحقيقي: إذا قيّم أو ضغط «بعدين» ما يطلع مرة ثانية
+        var firstPending = todays.filter(function (e) { return !hasVotedExam(voteKey(e)); })[0];
+        showVotePrompt(firstPending || todays[0], false);
+      }
+    }
     bindCommentSettings();
     initEmojiPicker();
     var form = document.getElementById("vote-form");
@@ -1322,6 +1816,10 @@
     form.addEventListener("submit", function (ev) {
       ev.preventDefault();
       var err = document.getElementById("vote-error");
+      if (votesClosed) {
+        err.textContent = "🔒 التقييمات موقوفة الحين من الأدمن";
+        return;
+      }
       if (!sel.value) {
         err.textContent = L("voteNoExamsToday", "اليوم ما فيه امتحانات") + " 😄";
         return;
@@ -1341,32 +1839,46 @@
       var mood = { value: moodInput.value, label: moodLabelEl ? moodLabelEl.textContent.trim() : moodInput.value };
       var commentText = commentsClosed ? "" : document.getElementById("vote-comment").value.trim();
       function saveLocal() {
-        var votes = loadJSON("thanawi-votes", {});
+        var votes = myVotes();
         if (votes[sel.value]) return false;
         votes[sel.value] = { stars: Number(star.value), mood: mood, comment: commentText, at: new Date().toISOString() };
-        try { localStorage.setItem("thanawi-votes", JSON.stringify(votes)); } catch (e) {}
-        bumpStat("votes"); renderVoteResult(); renderVoteStats(); updateVoteButton();
+        try { localStorage.setItem(votePreviewMode ? "thanawi-vote-preview-votes" : "thanawi-votes", JSON.stringify(votes)); } catch (e) {}
+        bumpStat("votes"); renderVoteResult(); renderVoteStats(); updateVoteButton(); updateVoteShortcut();
+        // قيّم أي امتحان اليوم: النافذة ما ترجع له مرة ثانية ذاك اليوم
+        var promptBox = document.getElementById("vote-prompt");
+        if (promptBox) promptBox.hidden = true;
+        markVotePromptSeen(openVoteExams().map(voteKey));
         return true;
       }
-      if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      if (!votePreviewMode && typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+        var submitBtn = document.getElementById("vote-submit-btn");
+        if (submitBtn) { submitBtn.disabled = true; submitBtn.dataset.sending = "1"; }
         var parts = sel.value.split("|");
         ThanawiDB.submitVote({
           examKey: sel.value, examDate: parts[0], examCode: parts.slice(1).join("|"),
           stars: Number(star.value), mood: mood.value, comment: commentText
         }).then(function () {
+          if (submitBtn) delete submitBtn.dataset.sending;
           votedRemote[sel.value] = true;
           saveLocal(); updateVoteButton(); subscribeRemoteVotes(); subscribeRemoteComments();
         }).catch(function (e) {
+          if (submitBtn) { delete submitBtn.dataset.sending; submitBtn.disabled = votesClosed; }
           if (e && e.code === "already-voted") {
             votedRemote[sel.value] = true; updateVoteButton();
             err.textContent = L("voteAlready", "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅");
             subscribeRemoteVotes(); subscribeRemoteComments();
+          } else if (e && e.code === "votes-closed") {
+            votesClosed = true; updateCommentsAdminBar();
+            err.textContent = "🔒 التقييمات موقوفة الحين من الأدمن";
           } else {
-            saveLocal();
-            err.textContent = "انحفظ تقييمك على جهازك، بس ما وصل قاعدة البيانات الحين — جرّب مرة ثانية بعد شوي";
+            // لا نحفظ محليًا كأنه انحسب: الصوت ما وصل، واختيارك باقي عشان تعيد الإرسال
+            err.textContent = "ما انحفظ تقييمك — تأكد من النت واضغط «أرسل تقييمي» مرة ثانية";
           }
         });
-      } else if (!saveLocal()) {
+      } else if (saveLocal()) {
+        // المعاينة: تعليقك يظهر على طول في تعليقات الطلاب عشان تقراه وتتفاعل
+        commentsOpen = true; subscribeRemoteComments();
+      } else {
         updateVoteButton();
         err.textContent = L("voteAlready", "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅");
       }
@@ -1534,6 +2046,6 @@
 
   if (typeof document !== "undefined" && document.getElementById("subject-grid")) init();
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState };
+    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState, shouldPromptVote: shouldPromptVote, openVoteExamForSubject: openVoteExamForSubject };
   }
 })();

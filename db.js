@@ -70,7 +70,7 @@
       unsub = db.collection("votes").where("examKey", "==", examKey)
         .onSnapshot(function (snap) {
           var list = [];
-          snap.forEach(function (doc) { list.push(doc.data()); });
+          snap.forEach(function (doc) { var x = doc.data(); x.id = doc.id; list.push(x); });
           onData(list);
         }, function (err) { if (onError) onError(err); });
     }).catch(function (err) { if (onError) onError(err); });
@@ -79,10 +79,17 @@
 
   function submitVote(vote) {
     return ensureUser().then(function (user) {
-      return db.collection("siteSettings").doc("comments").get()
-        .then(function (snap) {
-          if (snap.exists && snap.data() && snap.data().closed === true) vote = Object.assign({}, vote, { comment: "" });
-        }).catch(function () {}).then(function () { return user; });
+      return Promise.all([
+        db.collection("siteSettings").doc("comments").get(),
+        db.collection("siteSettings").doc("votes").get()
+      ]).then(function (snaps) {
+        if (snaps[1].exists && snaps[1].data() && snaps[1].data().closed === true) {
+          var e = new Error("votes-closed"); e.code = "votes-closed"; throw e;
+        }
+        if (snaps[0].exists && snaps[0].data() && snaps[0].data().closed === true) {
+          vote = Object.assign({}, vote, { comment: "" });
+        }
+      }).then(function () { return user; });
     }).then(function (user) {
       // صوت واحد لكل شخص/جهاز لكل امتحان: مستند ثابت، والإرسال الثاني لا يُحتسب
       var id = vote.examDate + "_" + vote.examCode + "__" + user.uid;
@@ -219,26 +226,58 @@
     });
   }
 
-  // إغلاق/فتح التعليقات على الموقع كله (حالة عامة في Firestore)
-  function subscribeCommentSettings(onData, onError) {
+  // حذف تقييم كامل (للأدمن بحساب Google فقط) مع تعليقه وتفاعلاته؛
+  // ينعكس الحذف على كل الطلاب من اشتراكات Firestore مباشرة.
+  function deleteVote(voteId) {
+    return init().then(function () {
+      if (!isAdminUser(auth.currentUser)) throw new Error("حذف التقييمات للأدمن بحساب Google فقط");
+      return Promise.all([
+        db.collection("commentReactions").where("commentId", "==", voteId).get(),
+        db.collection("commentEmojiReactions").where("commentId", "==", voteId).get()
+      ]).then(function (snaps) {
+        var batch = db.batch();
+        snaps.forEach(function (snap) {
+          snap.forEach(function (doc) { batch.delete(doc.ref); });
+        });
+        batch.delete(db.collection("voteComments").doc(voteId));
+        batch.delete(db.collection("votes").doc(voteId));
+        return batch.commit();
+      });
+    });
+  }
+
+  // إغلاق/فتح التعليقات أو التقييمات على الموقع كله (حالة عامة في Firestore)
+  function subscribeSetting(docId, onData, onError) {
     var unsub = null, cancelled = false;
     init().then(function () {
       if (cancelled) return;
-      unsub = db.collection("siteSettings").doc("comments").onSnapshot(function (snap) {
+      unsub = db.collection("siteSettings").doc(docId).onSnapshot(function (snap) {
         onData(snap.exists && snap.data() && snap.data().closed === true);
       }, function (err) { if (onError) onError(err); });
     }).catch(function (err) { if (onError) onError(err); });
     return function () { cancelled = true; if (unsub) unsub(); };
   }
+  function subscribeCommentSettings(onData, onError) {
+    return subscribeSetting("comments", onData, onError);
+  }
+  function subscribeVoteSettings(onData, onError) {
+    return subscribeSetting("votes", onData, onError);
+  }
 
-  function setCommentsClosed(closed) {
+  function setSettingClosed(docId, closed, label) {
     return init().then(function () {
       var user = auth.currentUser;
-      if (!isAdminUser(user)) throw new Error("تسكير التعليقات للأدمن بحساب Google فقط");
-      return db.collection("siteSettings").doc("comments").set({
+      if (!isAdminUser(user)) throw new Error(label + " للأدمن بحساب Google فقط");
+      return db.collection("siteSettings").doc(docId).set({
         closed: !!closed, updatedAt: serverTime(), updatedBy: user.uid
       });
     });
+  }
+  function setCommentsClosed(closed) {
+    return setSettingClosed("comments", closed, "تسكير التعليقات");
+  }
+  function setVotesClosed(closed) {
+    return setSettingClosed("votes", closed, "إيقاف التقييمات");
   }
 
   function myUid() {
@@ -520,8 +559,11 @@
     submitVote: submitVote,
     subscribeComments: subscribeComments,
     deleteComment: deleteComment,
+    deleteVote: deleteVote,
     subscribeCommentSettings: subscribeCommentSettings,
     setCommentsClosed: setCommentsClosed,
+    subscribeVoteSettings: subscribeVoteSettings,
+    setVotesClosed: setVotesClosed,
     subscribeReactions: subscribeReactions,
     setReaction: setReaction,
     subscribeEmojiReactions: subscribeEmojiReactions,
