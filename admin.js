@@ -375,7 +375,15 @@
   }
   function adminWhatsAppList() {
     var src = Array.isArray(content.adminWhatsApp) ? content.adminWhatsApp : defaultAdminWhatsApp();
-    return src.map(function (g) { return { id: g.id, name: g.name, number: g.number }; });
+    var list = src.map(function (g) { return { id: g.id, name: g.name, number: g.number }; });
+    var i1 = -1, i2 = -1;
+    list.forEach(function (g, i) {
+      var d = String(g.number || "").replace(/\D/g, "");
+      if (d.indexOf("32110068") >= 0) i1 = i;
+      if (d.indexOf("39190923") >= 0) i2 = i;
+    });
+    if (i1 >= 0 && i2 >= 0 && i1 < i2) { var t = list[i1]; list[i1] = list[i2]; list[i2] = t; }
+    return list;
   }
   function ensureAdminWhatsApp() {
     if (!Array.isArray(content.adminWhatsApp)) content.adminWhatsApp = defaultAdminWhatsApp();
