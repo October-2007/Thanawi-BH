@@ -94,7 +94,10 @@
   function filterSubjects(codes, query, level, sem) {
     var q = normalize(query);
     return codes.filter(function (code) {
-      if (level || sem) {
+      if (level && !sem) {
+        // فلتر السنة وحده بنفس عدّ بطاقات المستويات وأقسام المواد: مستوى المادة الأساسي
+        if (primaryLevel(code) !== level) return false;
+      } else if (level || sem) {
         var ok = divisionEntries(code).some(function (e) {
           return (!level || e.level === level) && (!sem || e.sem === sem);
         });
@@ -1439,7 +1442,9 @@
   function initLevels() {
     [1, 2, 3].forEach(function (lv) {
       var el = document.getElementById("count-level-" + lv);
-      if (el) el.innerHTML = filterSubjects(SUBJECT_CODES, "", lv, 0).length +
+      // عدّ موحّد مع أقسام المواد: كل مواد الموقع بمستواها الأساسي من المرجع
+      // (وغير الموجودة في المرجع بمئات رمزها)، فيطابق مجموعها عدد مواد الموقع كاملًا.
+      if (el) el.innerHTML = SUBJECT_CODES.filter(function (c) { return primaryLevel(c) === lv; }).length +
         " " + EL("statSubjects", "مادة");
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-pick-level]"), function (btn) {
