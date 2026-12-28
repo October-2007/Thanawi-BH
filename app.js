@@ -287,10 +287,27 @@
     recordings=dedupeByTitle(recordings);
     function listHTML(items,emptyKey,emptyText,showTag){
       if(!items.length)return '<p class="subject-files-empty">'+L(emptyKey,emptyText)+"</p>";
+      function fileKind(f){
+        var s=((f.title||"")+" "+(f.url||"")).toLowerCase();
+        if(/\.pdf(\?|$|\s)|pdf/.test(s))return ["PDF","📕","pdf"];
+        if(/\.(zip|rar)(\?|$|\s)/.test(s))return ["ZIP","🗜️","zip"];
+        if(/\.(png|jpe?g|webp|gif)(\?|$|\s)/.test(s))return ["صورة","🖼️","img"];
+        if(/\.(mp4|mov|webm)(\?|$|\s)|تسجيل|فيديو/.test(s))return ["فيديو","🎥","vid"];
+        if(/\.(pptx?)(\?|$|\s)|بوربوينت|عرض/.test(s))return ["عرض","📙","ppt"];
+        if(/\.(xlsx?)(\?|$|\s)/.test(s))return ["جدول","📗","xls"];
+        if(/\.(docx?|txt)(\?|$|\s)/.test(s))return ["مستند","📘","doc"];
+        if(f.fileId)return ["ملف","📄","doc"];
+        return ["رابط","🔗","link"];
+      }
       return '<div class="subject-files-scroll"><div class="subject-files-list">'+items.map(function(f){
-        var inner='<span class="subject-file-title">'+esc(f.title)+'</span>'+
+        var kind=fileKind(f);
+        var inner='<span class="subject-file-icon subject-file-icon-'+kind[2]+'" aria-hidden="true">'+kind[1]+'</span>'+
+          '<span class="subject-file-main"><span class="subject-file-title">'+esc(f.title)+'</span>'+
+          '<span class="subject-file-meta"><span class="subject-file-kind">'+kind[0]+'</span>'+
           (f.teacher?'<span class="subject-file-tag">'+esc(L("subjectTeacherTag","المعلم"))+": "+esc(f.teacher)+"</span>":"")+
-          (showTag&&f.tag?'<span class="subject-file-tag">'+esc(f.tag)+"</span>":"");
+          (showTag&&f.tag?'<span class="subject-file-tag">'+esc(f.tag)+"</span>":"")+
+          '</span></span>'+
+          '<span class="subject-file-open">'+(f.fileId?"تنزيل ⬇":"فتح ↗")+'</span>';
         if(f.adminId){
           var link=f.fileId
             ? '<button type="button" class="subject-file-link subject-file-download" data-download-uploaded="'+escAttr(f.fileId)+'" data-title="'+escAttr(f.title)+'">'+inner+"</button>"
