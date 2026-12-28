@@ -635,8 +635,10 @@
       if (x.date !== y.date) return x.date < y.date ? -1 : 1;
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
-    // البث المنتهي يختفي نهائيًا: القادم والجاري بس يبينان
-    var active = all.filter(function (g) { var t = goldenTimes(g); return t ? countdownState(t.start, t.end) !== "ended" : g.date >= today; });
+    // البث المنتهي يبقى موجودًا لكن مسكّر فوق القادمة، ويطلع بضغط زر
+    function isEnded(g) { var t = goldenTimes(g); return t ? countdownState(t.start, t.end) === "ended" : g.date < today; }
+    var active = all.filter(function (g) { return !isEnded(g); });
+    var ended = all.filter(isEnded);
     var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
@@ -657,7 +659,7 @@
       } else { nextBox.innerHTML = ""; }
     }
     document.getElementById("golden-count").innerHTML = "(" + upcoming + ")";
-    box.innerHTML = active.length ? active.map(function (g) {
+    var cardHTML = function (g) {
       var lv = primaryLevel(g.code);
       var gt = goldenTimes(g), gState = gt ? countdownState(gt.start, gt.end) : (g.date < today ? "ended" : "before");
       var past = gState === "ended", isToday = g.date === today && !past, isLive = gState === "live";
@@ -676,7 +678,17 @@
         joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
         '<p class="golden-countdown">' + goldenCountdownHTML(g) + "</p>" +
         (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
-    }).join("") : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>';
+    };
+    var endedFold = box.querySelector(".golden-ended-fold");
+    var endedOpen = !!(endedFold && endedFold.open);
+    box.innerHTML =
+      (ended.length
+        ? '<details class="golden-ended-fold"' + (endedOpen ? " open" : "") + ">" +
+          '<summary class="golden-ended-btn">🗂️ البثوث اللي خلصت (' + ended.length + ") — اضغط عشان تطلع</summary>" +
+          '<div class="golden-ended-list">' + ended.map(cardHTML).join("") + "</div></details>"
+        : "") +
+      (active.length ? active.map(cardHTML).join("")
+        : '<p class="golden-empty">ما فيه بثوث قادمة الحين</p>');
   }
 
   // ---------- إحصائيات محلية للمشرف ----------
