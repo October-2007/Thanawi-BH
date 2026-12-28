@@ -212,6 +212,8 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
 .ad-next-code{font-weight:900;font-size:1.1rem}
 .ad-next-meta{color:var(--muted);font-size:.92rem}
 .ad-next .join-btn{margin-inline-start:auto}
+.ad-next-row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;width:100%}
+.ad-next-row+.ad-next-row{border-top:1px dashed var(--border);padding-top:.45rem}
 .ad-banner .next-strip{margin-top:.85rem}
 .golden-fold{margin-top:.85rem;background:var(--card);border:1.5px solid var(--border);
   border-radius:var(--radius);padding:.65rem .9rem;text-align:start}

@@ -564,16 +564,26 @@
     var upcoming = all.filter(function (g) { return g.date >= today; }).length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
-      var nxt = all.filter(function (g) { return g.date >= today; })[0];
-      if (nxt) {
-        var nlv = primaryLevel(nxt.code);
-        nextBox.innerHTML = '<span class="ad-next-label" data-edit-label="adNextBroadcast">' +
-          L("adNextBroadcast", "⏰ أقرب بث ساعة ذهبية") + '</span>' +
-          '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
-          '<span class="ad-next-meta">' + esc(nxt.day) + " · " + fmtDate(nxt.date) + " · " + esc(nxt.time) +
-          (nxt.teacher ? " · " + esc(nxt.teacher) : "") + '</span>' +
-          (nxt.url ? '<a class="join-btn level-' + nlv + '" href="' + escAttr(nxt.url) +
-            '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>" : "");
+      // بثوث اليوم كلها تبين (لو بثين اليوم يبين الاثنان)، وإذا ما فيه بث
+      // اليوم يبين أقرب بثين قادمين، مرتبين بالوقت ولكل واحد زر انضم.
+      var todayList = all.filter(function (g) { return g.date === today; });
+      var shown = todayList.length ? todayList
+        : all.filter(function (g) { return g.date > today; }).slice(0, 2);
+      if (shown.length) {
+        nextBox.innerHTML = '<span class="ad-next-label" data-edit-label="' +
+          (todayList.length ? "adTodayBroadcasts" : "adNextBroadcast") + '">' +
+          (todayList.length ? L("adTodayBroadcasts", "⏰ بثوث اليوم — الساعة الذهبية")
+                            : L("adNextBroadcast", "⏰ أقرب بث ساعة ذهبية")) + "</span>" +
+          shown.map(function (nxt) {
+            var nlv = primaryLevel(nxt.code);
+            return '<span class="ad-next-row">' +
+              '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
+              '<span class="ad-next-meta">' + esc(nxt.day) + " · " + fmtDate(nxt.date) + " · " + esc(nxt.time) +
+              (nxt.teacher ? " · " + esc(nxt.teacher) : "") + '</span>' +
+              (nxt.url ? '<a class="join-btn level-' + nlv + '" href="' + escAttr(nxt.url) +
+                '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>" : "") +
+              "</span>";
+          }).join("");
       } else { nextBox.innerHTML = ""; }
     }
     document.getElementById("golden-count").innerHTML =
