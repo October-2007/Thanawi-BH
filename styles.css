@@ -821,9 +821,6 @@ body.admin-editing .file-admin-delete{display:inline-block;background:none;borde
 /* ===== أعلى الصفحة كوحدة واحدة متناسقة ===== */
 .site-header{max-width:992px;margin:.7rem auto 0;padding:.65rem 1rem .6rem;background:var(--card);
   border:1.5px solid var(--border);border-radius:20px;box-shadow:0 3px 14px rgba(17,17,17,.06)}
-.logo{display:flex;align-items:center;justify-content:center;gap:.8rem}
-.logo-img{width:min(195px,52vw);margin:0}
-.logo-name{margin:0;font-size:1.08rem;white-space:nowrap}
 .main-nav{gap:.35rem;margin-top:.55rem}
 .main-nav a{padding:.16rem .8rem;font-size:.9rem;background:var(--paper-soft)}
 body.home .site-header{border-bottom:0;border-radius:20px 20px 0 0;box-shadow:none}
@@ -840,9 +837,6 @@ body.home .ai-search-chips button{font-size:.74rem;padding:.12rem .6rem;backgrou
 body.home .ai-search-results{max-width:680px;margin-inline:auto}
 @media (max-width:640px){
   .site-header{margin:.45rem .75rem 0;padding:.5rem .6rem .5rem;border-radius:16px}
-  .logo{gap:.55rem}
-  .logo-img{width:min(155px,50vw)}
-  .logo-name{font-size:.95rem}
   .main-nav{flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;padding-bottom:.15rem;scrollbar-width:none}
   .main-nav::-webkit-scrollbar{display:none}
   .main-nav a{white-space:nowrap;padding:.14rem .65rem;font-size:.85rem}
