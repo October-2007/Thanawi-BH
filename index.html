@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thanawi BH</title>
+<meta name="description" content="Thanawi BH (ملخصات الثانوي): ملخصات وامتحانات سابقة لكل مادة لطلاب المرحلة الثانوية في البحرين (أول وثاني وثالث ثانوي)، مع جدول الامتحانات القادمة وأوقات عودة الحافلات وروابط قروبات وقناة الواتساب.">
+<meta name="keywords" content="ملخصات الثانوي, ملخصات ثانوي, امتحانات ثانوي, جدول امتحانات, أول ثانوي, ثاني ثانوي, ثالث ثانوي, ملخصات البحرين, Thanawi BH">
+<meta name="robots" content="index, follow">
+<link rel="canonical" href="https://october-2007.github.io/thanawi-bh/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ar_BH">
+<meta property="og:site_name" content="Thanawi BH">
+<meta property="og:title" content="Thanawi BH | ملخصات وامتحانات">
+<meta property="og:description" content="ملخصات وامتحانات سابقة لكل مادة، جدول الامتحانات القادمة، أوقات الحافلات، وروابط القروبات والقناة — كلها في مكان واحد.">
+<meta property="og:url" content="https://october-2007.github.io/thanawi-bh/">
+<meta property="og:image" content="https://october-2007.github.io/thanawi-bh/og.svg?v=logo-full-2">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Thanawi BH">
+<meta name="twitter:image" content="https://october-2007.github.io/thanawi-bh/og.svg?v=logo-full-2">
+<meta name="twitter:description" content="ملخصات وامتحانات سابقة وجداول امتحانات لطلاب المرحلة الثانوية في البحرين.">
+<meta name="theme-color" content="#c4c4c4">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="manifest" href="site.webmanifest?v=logo-full-2">
+<link rel="stylesheet" href="styles.css?v=1798412817">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Thanawi BH",
+  "alternateName": "ملخصات الثانوي",
+  "url": "https://october-2007.github.io/thanawi-bh/",
+  "inLanguage": "ar",
+  "description": "ملخصات وامتحانات سابقة وجداول امتحانات وحافلات لطلاب المرحلة الثانوية في البحرين.",
+  "publisher": { "@type": "Organization", "name": "Thanawi BH" }
+}
+</script>
+</head>
+<body>
+<header class="site-header">
+  <a class="logo" href="#top" aria-label="Thanawi BH - الرئيسية">
+    <img class="logo-img" src="logo-transparent.svg?v=logo-full-2" alt="ملخصات الثانوي" width="1151" height="509">
+    <span class="logo-name" dir="ltr" data-edit="site-name">Thanawi BH</span>
+  </a>
+  <nav class="main-nav" aria-label="أقسام الموقع">
+    <a href="#subjects" data-edit="nav-subjects">المواد</a>
+    <a href="#lessons" data-edit="nav-lessons">الدروس المطلوبة</a>
+    <a href="#exams" data-edit="nav-exams">الامتحانات القادمة</a>
+    <a href="#buses" data-edit="nav-buses">الحافلات</a>
+    <a href="#golden" data-edit="nav-golden">البثوث</a>
+    <a href="#vote" data-edit="nav-vote" hidden>تقييم الامتحان</a>
+    <a href="gpa.html" data-edit="nav-gpa">حاسبة المعدل</a>
+    <a href="#links" data-edit="nav-links">المصادر</a>
+  </nav>
+</header>
+
+<main id="top">
+  <section class="ad-banner" data-section="banner" aria-label="اللافتة الإعلانية">
+    <p class="ad-kicker" data-edit="ad-kicker">🎓 ملخصات · امتحانات سابقة · جداول</p>
+    <h1 class="ad-title" data-edit="ad-title">📣 إعلانات وبثوث</h1>
+    <p class="ad-body" data-edit="ad-body">اختر المستوى الدراسي ( 1 - 2 - 3 ) الذي يناسبك وانضم إليه — ملخصات وامتحانات سابقة لكل مادة، وجدول الامتحانات والحافلات أول بأول.</p>
+  </section>
+
+  <section id="buses" class="next-strip" data-section="buses" aria-label="أقرب امتحان">
+      <div id="bus-card" class="bus-card"></div>
+    </section>
+    <details class="golden-fold" id="golden" data-section="golden" open>
+      <summary><span data-edit="golden-title">⏰ مواعيد بثوث الساعة الذهبية</span> <span class="golden-count" id="golden-count"></span></summary>
+      <p class="golden-sub" data-edit="golden-sub">حصص مراجعة أونلاين عبر Microsoft Teams — الفصل الدراسي الأول 2026-2027</p>
+    <div id="golden-list" class="golden-list"></div>
+  </details>
+
+  <section class="section vote-top" id="vote" data-section="vote" aria-label="تقييم الامتحان" hidden>
+    <h2 data-edit="vote-title">⭐ قيّم امتحانك</h2>
+    <p class="section-sub" data-edit="vote-sub">خلّصت امتحانك؟ عطنا نجومك واختر اللي يعبّر عنك، وبس 😄</p>
+    <form id="vote-form" class="vote-form">
+      <label class="form-field"><span data-edit="vote-exam-label">الامتحان اللي خلّصته</span>
+        <select id="vote-exam" aria-label="اختر الامتحان"></select>
+      </label>
+      <p id="vote-day-note" class="vote-day-note" role="status" hidden></p>
+      <fieldset class="vote-q vote-stars-q" id="vote-stars-field">
+        <legend data-edit="vote-stars-label">شنو تقييمك للامتحان؟</legend>
+        <div class="stars" dir="ltr">
+          <input type="radio" name="stars" id="star-5" value="5"><label for="star-5" aria-label="5 نجوم">★</label>
+          <input type="radio" name="stars" id="star-4" value="4"><label for="star-4" aria-label="4 نجوم">★</label>
+          <input type="radio" name="stars" id="star-3" value="3"><label for="star-3" aria-label="3 نجوم">★</label>
+          <input type="radio" name="stars" id="star-2" value="2"><label for="star-2" aria-label="2 نجوم">★</label>
+          <input type="radio" name="stars" id="star-1" value="1"><label for="star-1" aria-label="1 نجوم">★</label>
+        </div>
+      </fieldset>
+      <fieldset class="vote-q vote-poll" id="vote-poll-field">
+        <legend data-edit="vote-mood-label">وش صار معاك؟ اختر وحدة بس</legend>
+        <label class="poll-option"><span class="poll-main"><input type="radio" name="mood" value="easy"><span class="poll-circle" aria-hidden="true"></span><span class="poll-text" data-edit="vote-opt-1">ايزييي 😎</span><span class="poll-pct" dir="ltr">0%</span></span><span class="poll-bar" aria-hidden="true"><span class="poll-fill" style="width:0%"></span></span></label>
+        <label class="poll-option"><span class="poll-main"><input type="radio" name="mood" value="early"><span class="poll-circle" aria-hidden="true"></span><span class="poll-text" data-edit="vote-opt-2">خلّصت قبل الوقت 🔥</span><span class="poll-pct" dir="ltr">0%</span></span><span class="poll-bar" aria-hidden="true"><span class="poll-fill" style="width:0%"></span></span></label>
+        <label class="poll-option"><span class="poll-main"><input type="radio" name="mood" value="hard-ok"><span class="poll-circle" aria-hidden="true"></span><span class="poll-text" data-edit="vote-opt-3">يمشّي الحال 😅</span><span class="poll-pct" dir="ltr">0%</span></span><span class="poll-bar" aria-hidden="true"><span class="poll-fill" style="width:0%"></span></span></label>
+        <label class="poll-option"><span class="poll-main"><input type="radio" name="mood" value="cover"><span class="poll-circle" aria-hidden="true"></span><span class="poll-text" data-edit="vote-opt-4">ابي الستر بس 🙏</span><span class="poll-pct" dir="ltr">0%</span></span><span class="poll-bar" aria-hidden="true"><span class="poll-fill" style="width:0%"></span></span></label>
+        <label class="poll-option"><span class="poll-main"><input type="radio" name="mood" value="retry"><span class="poll-circle" aria-hidden="true"></span><span class="poll-text" data-edit="vote-opt-5">متى الإعادة؟ 😭</span><span class="poll-pct" dir="ltr">0%</span></span><span class="poll-bar" aria-hidden="true"><span class="poll-fill" style="width:0%"></span></span></label>
+        <p id="vote-stats-body" class="vote-poll-summary" aria-live="polite"></p>
+      </fieldset>
+      <div class="form-field" id="vote-comment-field"><span data-edit="vote-comment-label">تبي تقول شي زيادة؟ (اختياري)</span>
+        <div class="emoji-field">
+          <textarea id="vote-comment" rows="2" data-edit-placeholder="vote-comment-placeholder" placeholder="قول اللي في خاطرك…"></textarea>
+          <button type="button" id="emoji-btn" class="emoji-btn" aria-label="اختر إيموجي" aria-expanded="false" aria-controls="emoji-panel" title="إيموجي">😊</button>
+          <div id="emoji-panel" class="emoji-panel" hidden></div>
+        </div>
+      </div>
+      <p id="vote-error" class="form-error" role="alert"></p>
+      <button type="submit" id="vote-submit-btn" class="btn btn-green" data-edit="vote-submit">أرسل تقييمي</button>
+      <div id="vote-result" class="vote-result" aria-live="polite"></div>
+    </form>
+    <div class="vote-comments-wrap" id="vote-comments-wrap">
+      <button type="button" id="vote-comments-toggle" class="vote-comments-toggle" aria-expanded="false" aria-controls="vote-comments">
+        <span id="vote-comments-title-text" data-edit-label="voteCommentsTitle">💬 تعليقات الطلاب</span>
+        <span id="vote-comments-count" class="vote-comments-count" hidden></span>
+        <span class="vote-comments-chevron" aria-hidden="true">▾</span>
+      </button>
+      <p id="vote-comments-closed-note" class="vote-comments-closed-note" data-edit-label="voteCommentsClosed" hidden>🔒 التعليقات مسكّرة الحين من الأدمن</p>
+      <div id="vote-comments-admin" class="vote-comments-admin" hidden>
+        <button type="button" id="vote-comments-close-btn" class="vote-comments-admin-btn">🔒 سكّر التعليقات</button>
+        <span id="vote-comments-admin-note" class="vote-comments-admin-note"></span>
+      </div>
+      <div id="vote-comments" class="vote-comments" aria-live="polite" hidden></div>
+    </div>
+  </section>
+
+  <section class="level-options" data-section="levels" aria-label="اختر مستواك الدراسي">
+    <h2 data-edit="levels-title">اختر مستواك الدراسي</h2>
+    <div class="level-cards">
+      <div class="level-card level-1">
+        <span class="level-num">1</span>
+        <span class="level-name" data-edit-label="level1">أول ثانوي</span>
+        <span class="level-count" id="count-level-1"></span>
+        <a class="level-group" data-link="group1" data-edit="level-group-btn" href="https://chat.whatsapp.com/JxxYO0Kt9muL8Nj1Osd084" target="_blank" rel="noopener">قروب الواتساب</a>
+      </div>
+      <div class="level-card level-2">
+        <span class="level-num">2</span>
+        <span class="level-name" data-edit-label="level2">ثاني ثانوي</span>
+        <span class="level-count" id="count-level-2"></span>
+        <a class="level-group" data-link="group2" data-edit="level-group-btn-2" href="https://chat.whatsapp.com/DXbhOvZb4JR11e6Z6aQO8M?mode=gi_t" target="_blank" rel="noopener">قروب الواتساب</a>
+      </div>
+      <div class="level-card level-3">
+        <span class="level-num">3</span>
+        <span class="level-name" data-edit-label="level3">ثالث ثانوي</span>
+        <span class="level-count" id="count-level-3"></span>
+        <a class="level-group" data-link="group3" data-edit="level-group-btn-3" href="https://chat.whatsapp.com/IRYkr0fuUnO4vuSBB3UsGL?mode=ems_copy_c" target="_blank" rel="noopener">قروب الواتساب</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="next-strip" data-section="quick" aria-label="روابط سريعة">
+    <div class="quick-actions">
+      <a class="btn btn-green" data-link="channel" data-edit="hero-btn-channel" href="https://whatsapp.com/channel/0029VbDcZgk5q08ltaKJAf0Z" target="_blank" rel="noopener">📣 قناة الواتساب</a>
+      <a class="btn btn-blue" data-edit="hero-btn-subjects" href="#subjects">📚 موادك وملخصاتها</a>
+      <a class="btn btn-gold" data-edit="hero-btn-exams" href="#exams">📝 جدول الامتحانات</a>
+      <a class="btn btn-outline" data-edit="hero-btn-gpa" href="gpa.html">🧮 حاسبة المعدل</a>
+    </div>
+    <div class="stats" id="stats" aria-label="إحصائيات الموقع"></div>
+  </section>
+
+  <section id="subjects" class="section" data-section="subjects">
+    <h2 data-edit="subjects-title">المواد</h2>
+    <p class="section-sub" data-edit="subjects-sub">ابحث برقم المادة أو صفِّ حسب السنة والفصل الدراسي. اضغط المادة لعرض موعد امتحانها وروابط الملخصات والامتحانات.</p>
+    <div class="controls">
+      <label class="search-box">
+        <span class="sr-only" data-edit="search-label">بحث عن مادة</span>
+        <input id="search" type="search" inputmode="search" placeholder="ابحث… مثال: ريض364 أو انج" autocomplete="off">
+      </label>
+      <div class="level-filter year-filter" role="group" aria-label="تصفية حسب السنة">
+        <button type="button" data-level="0" class="chip active" data-edit="chip-all">الكل</button>
+        <button type="button" data-level="1" class="chip chip-1" data-edit-label="level1">أول ثانوي</button>
+        <button type="button" data-level="2" class="chip chip-2" data-edit-label="level2">ثاني ثانوي</button>
+        <button type="button" data-level="3" class="chip chip-3" data-edit-label="level3">ثالث ثانوي</button>
+      </div>
+      <div class="level-filter sem-filter" role="group" aria-label="تصفية حسب الفصل الدراسي">
+        <button type="button" data-sem="0" class="chip active" data-edit="chip-sem-all">كل الفصول</button>
+        <button type="button" data-sem="1" class="chip" data-edit="chip-sem-1">الفصل الأول</button>
+        <button type="button" data-sem="2" class="chip" data-edit="chip-sem-2">الفصل الثاني</button>
+      </div>
+      <p id="result-count" class="result-count" aria-live="polite"></p>
+    </div>
+    <div id="subject-grid"></div>
+    <p id="no-results" class="empty" hidden data-edit="no-results">لا توجد مواد مطابقة لبحثك. جرّب رقمًا آخر أو غيّر المستوى.</p>
+    <div class="show-all-row">
+      <button type="button" id="toggle-subjects" class="btn btn-outline">عرض كل المواد</button>
+    </div>
+  </section>
+
+
+  <section id="lessons" class="section" data-section="lessons">
+    <h2 data-edit="lessons-section-title">📖 الدروس المطلوبة</h2>
+    <p class="section-sub" data-edit="lessons-section-sub">اضغط أي مادة في قسم المواد وتظهر لك دروسها المطلوبة من الخطة الدراسية الرسمية: الدرس وصفحاته وأسبوعه.</p>
+    <a class="btn btn-blue" href="#subjects" data-edit="lessons-section-btn">اختر مادتك</a>
+    <a class="btn btn-outline" data-link="lessonPlans" data-edit="lessons-section-plans" href="https://www.edunet.bh/Econtent/LessonsGuide" target="_blank" rel="noopener">خطط دروس المقررات (edunet)</a>
+  </section>
+
+  <details class="fold section" id="exams" data-section="exams" open>
+    <summary data-edit="exams-title">الامتحانات القادمة</summary>
+    <p class="section-sub" data-edit="exams-sub">جدول الامتحانات من اليوم فصاعدًا، مرتبًا بالأيام والفترات.</p>
+    <div id="exam-list"></div>
+    <button type="button" id="toggle-past" class="btn btn-outline" data-edit-label="showPast">عرض الامتحانات السابقة أيضًا</button>
+    <div id="past-exams" hidden></div>
+  </details>
+
+
+
+  <details class="fold section" id="submit-file" data-section="submit">
+    <summary data-edit="submit-title">📤 سلّم ملفًا للمشرف</summary>
+    <p class="section-sub" data-edit="submit-sub">عندك ملخص أو امتحان أو ملف يفيد الطلاب؟ سلّمه هنا — يظهر في الموقع بعد مراجعة المشرف واعتماده.</p>
+    <form id="submit-form" class="vote-form">
+      <label class="form-field"><span data-edit="submit-name-label">عنوان الملف</span>
+        <input id="submit-title-input" type="text" data-edit-placeholder="submit-title-placeholder" placeholder="عنوان الملف: ملخص الفصل الأول دين301">
+      </label>
+      <label class="form-field"><span data-edit="submit-subject-label">المادة</span>
+        <select id="submit-subject" aria-label="اختر المادة"></select>
+      </label>
+      <label class="form-field"><span data-edit="submit-file-label">الملف (PDF أو صورة)</span>
+        <input id="submit-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.txt">
+      </label>
+      <label class="form-field"><span data-edit="submit-url-label">أو رابط الملف</span>
+        <input id="submit-url" type="url" dir="ltr" data-edit-placeholder="submit-url-placeholder" placeholder="https://drive.google.com/…">
+      </label>
+      <label class="form-field"><span data-edit="submit-sender-label">اسمك (اختياري)</span>
+        <input id="submit-sender" type="text">
+      </label>
+      <label class="form-field"><span data-edit="submit-note-label">ملاحظة للمشرف (اختياري)</span>
+        <input id="submit-note" type="text">
+      </label>
+      <p id="submit-error" class="form-error" role="alert"></p>
+      <button type="submit" class="btn btn-green" data-edit="submit-btn">سلّم الملف للمشرف</button>
+      <div id="submit-result" class="vote-result" aria-live="polite"></div>
+    </form>
+  </details>
+
+  <details class="fold section" id="links" data-section="links">
+    <summary data-edit="links-title">المصادر والروابط</summary>
+    <div class="link-grid">
+      <a class="link-card" data-link="channel" href="https://whatsapp.com/channel/0029VbDcZgk5q08ltaKJAf0Z" target="_blank" rel="noopener"><strong data-edit="card-channel-title">📣 قناة Thanawi BH</strong><span data-edit="card-channel-desc">جداول الامتحانات والملخصات أول بأول على واتساب</span></a>
+      <a class="link-card" data-link="group1" href="https://chat.whatsapp.com/JxxYO0Kt9muL8Nj1Osd084" target="_blank" rel="noopener"><strong data-edit="card-group1-title">🟠 قروب أول ثانوي</strong><span data-edit="card-group1-desc">انضم لقروب المستوى الأول</span></a>
+      <a class="link-card" data-link="group2" href="https://chat.whatsapp.com/DXbhOvZb4JR11e6Z6aQO8M?mode=gi_t" target="_blank" rel="noopener"><strong data-edit="card-group2-title">🔵 قروب ثاني ثانوي</strong><span data-edit="card-group2-desc">انضم لقروب المستوى الثاني</span></a>
+      <a class="link-card" data-link="group3" href="https://chat.whatsapp.com/IRYkr0fuUnO4vuSBB3UsGL?mode=ems_copy_c" target="_blank" rel="noopener"><strong data-edit="card-group3-title">🟢 قروب ثالث ثانوي</strong><span data-edit="card-group3-desc">انضم لقروب المستوى الثالث</span></a>
+      <a class="link-card" data-link="lessonPlans" href="https://www.edunet.bh/Econtent/LessonsGuide" target="_blank" rel="noopener"><strong data-edit="card-lessonPlans-title">📖 خطط دروس المقررات</strong><span data-edit="card-lessonPlans-desc">الدروس المطلوبة من بوابة EduNet</span></a>
+      <a class="link-card" data-link="almanahjPlans" href="https://almanahj.com/bh/id=16102" target="_blank" rel="noopener"><strong data-edit="card-almanahj-title">📖 الخطط الدراسية في المناهج</strong><span data-edit="card-almanahj-desc">خطط الدروس على موقع المناهج البحريني</span></a>
+    </div>
+    <div class="rules">
+      <h3 data-edit="rules-title">قوانين القروب</h3>
+      <ol>
+        <li data-edit="rule-1">القروب للدراسة فقط.</li>
+        <li data-edit="rule-2">الاحترام المتبادل.</li>
+        <li data-edit="rule-3">عدم نشر الإشاعات.</li>
+        <li data-edit="rule-4">يُمنع مراسلة الأعضاء على الخاص.</li>
+        <li data-edit="rule-5">عدم التعدي على الملخصات المدفوعة.</li>
+        <li data-edit="rule-6">عدم التسويق للقروبات بغير تصريح.</li>
+      </ol>
+      <p data-edit="rules-note">في حال رصدكم لأحد الحالات تواصلوا مع Admin — مخالفتين = طرد.</p>
+    </div>
+  </details>
+</main>
+
+<footer class="site-footer">
+  <p class="visitor-counter" id="visitor-counter" aria-live="polite"><span data-edit="visitors-label">👥 زوار الموقع</span>: <b id="visitor-unique">—</b> <span data-edit="visitors-unique-label">زائر</span> · <span data-edit="visits-label">الزيارات</span>: <b id="visitor-visits">—</b></p>
+  <p><span class="logo-name" dir="ltr" data-edit="footer-name">Thanawi BH</span> <span data-edit="footer-note">— وفقنا الله وإياكم 🤲</span></p>
+</footer>
+
+<div id="subject-dialog" class="dialog-backdrop" hidden>
+  <div class="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+    <button type="button" id="dialog-close" class="dialog-close" aria-label="إغلاق">✕</button>
+    <h3 id="dialog-title"></h3>
+    <div id="dialog-body"></div>
+  </div>
+</div>
+
+<script src="data.js?v=1798412817"></script>
+<script src="files.js?v=1798412817"></script>
+<script src="plan-images.js?v=1798412817"></script>
+<script src="books.js?v=1798412817"></script>
+<script src="lessons.js?v=1798412817"></script>
+<script src="firebase-config.js?v=1798412817"></script>
+<script src="db.js?v=1798412817"></script>
+<script src="admin.js?v=1798412817"></script>
+<script src="division.js?v=1798412817"></script>
+<script src="app.js?v=1798412817"></script>
+</body>
+</html>

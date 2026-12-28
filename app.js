@@ -1,0 +1,1331 @@
+// منطق موقع Thanawi BH — يعمل بالكامل داخل المتصفح
+(function () {
+  "use strict";
+  var LEVEL_NAMES = { 1: "أول ثانوي", 2: "ثاني ثانوي", 3: "ثالث ثانوي" };
+  // نصوص وروابط قابلة للتعديل من وضع المشرف (admin.js)
+  function L(key, fallback) {
+    return (typeof SiteAdmin !== "undefined") ? SiteAdmin.label(key, fallback) : fallback;
+  }
+  function levelName(lv) { return L("level" + lv, LEVEL_NAMES[lv]); }
+  function linkFor(key, fallback) {
+    return (typeof SiteAdmin !== "undefined") ? SiteAdmin.link(key, fallback) : fallback;
+  }
+  // جدول الامتحانات بعد تعديلات المشرف المباشرة على الشاشة الرئيسية
+  function examsDataRaw() {
+    var edits = (typeof SiteAdmin !== "undefined" && SiteAdmin.examEdits) ? SiteAdmin.examEdits() : {};
+    var deleted = (typeof SiteAdmin !== "undefined" && SiteAdmin.examDeleted) ? SiteAdmin.examDeleted() : [];
+    var extra = (typeof SiteAdmin !== "undefined" && SiteAdmin.examExtra) ? SiteAdmin.examExtra() : [];
+    var base = EXAMS.map(function (e, i) {
+      var c = e.slice();
+      c._idx = i;
+      var ed = edits[i];
+      if (ed) {
+        if (ed.date) c[0] = ed.date;
+        if (ed.day != null) c[1] = ed.day;
+        if (ed.code != null) c[2] = ed.code;
+        if (ed.start != null) c[3] = ed.start;
+        if (ed.end != null) c[4] = ed.end;
+        if (ed.ext != null) c[5] = ed.ext;
+        if (ed.bus != null) c[6] = ed.bus;
+        if (ed.color) c.color = ed.color;
+      }
+      return c;
+    }).filter(function (c) { return deleted.indexOf(c._idx) === -1; });
+    extra.forEach(function (g) {
+      var c = [g.date, g.day, g.code, g.start, g.end, g.ext, g.bus];
+      c._idx = "x:" + g.id;
+      if (g.color) c.color = g.color;
+      base.push(c);
+    });
+    return base.sort(function (x, y) {
+      if (x[0] !== y[0]) return x[0] < y[0] ? -1 : 1;
+      return x[3] < y[3] ? -1 : x[3] > y[3] ? 1 : String(x._idx) < String(y._idx) ? -1 : 1;
+    });
+  }
+  // الحافلات واسم اليوم يخصان اليوم كله: أي تعديل على صف ينطبق على بقية يومه
+  function examsData() {
+    var list = examsDataRaw();
+    var byDate = {};
+    list.forEach(function (e) {
+      var ed = (typeof SiteAdmin !== "undefined" && SiteAdmin.examEdits) ? SiteAdmin.examEdits()[e._idx] : null;
+      if (ed && (ed.bus != null || ed.day != null)) {
+        byDate[e[0]] = byDate[e[0]] || {};
+        if (ed.bus != null) byDate[e[0]].bus = ed.bus;
+        if (ed.day != null) byDate[e[0]].day = ed.day;
+      }
+    });
+    list.forEach(function (e) {
+      var o = byDate[e[0]];
+      if (o) { if (o.bus != null) e[6] = o.bus; if (o.day != null) e[1] = o.day; }
+    });
+    return list;
+  }
+  function subjectDisplay(code) {
+    return (typeof SiteAdmin !== "undefined" && SiteAdmin.subjectName && SiteAdmin.subjectName(code)) || code;
+  }
+  // نص عنوان قابل للتعديل بالضغط عليه في وضع المشرف
+  function EL(key, fallback) {
+    return '<span data-edit-label="' + key + '">' + L(key, fallback) + "</span>";
+  }
+  var state = { query: "", level: 0, sem: 0, expanded: false };
+  var PER_LEVEL = 6; // مواد ظاهرة لكل مستوى في العرض المطوي
+
+  function normalize(s) {
+    return String(s || "")
+      .replace(/[ً-ٰٟ]/g, "")
+      .replace(/[إأآ]/g, "ا")
+      .replace(/ة/g, "ه")
+      .replace(/ى/g, "ي")
+      .replace(/\s+/g, "")
+      .toLowerCase();
+  }
+
+  // دالة بحث/تصفية نقية (قابلة للاختبار)
+  function divisionEntries(code) {
+    return (typeof SubjectDivision !== "undefined") ? SubjectDivision.planEntries(code) : [];
+  }
+  // مستوى المادة من تقسيمة المرجع (لا من أول رقم في الرمز): اجا103 ثالث وادر111 ثاني وبدن201 أول.
+  // مادة غير موجودة في المرجع ترجع لمئات الرمز للعرض فقط، ولا تظهر في فلتر سنة/فصل.
+  function primaryLevel(code) {
+    var entries = divisionEntries(code);
+    if (!entries.length) return levelOf(code);
+    return Math.min.apply(null, entries.map(function (e) { return e.level; }));
+  }
+  function filterSubjects(codes, query, level, sem) {
+    var q = normalize(query);
+    return codes.filter(function (code) {
+      if (level || sem) {
+        var ok = divisionEntries(code).some(function (e) {
+          return (!level || e.level === level) && (!sem || e.sem === sem);
+        });
+        if (!ok) return false;
+      }
+      if (q && normalize(code).indexOf(q) === -1) return false;
+      return true;
+    });
+  }
+
+
+  // رمز المادة بترتيبه الصحيح: الاسم ثم الرقم (انج102) دون انقلاب bidi
+  function codeHTML(code) {
+    var m = String(code).match(/^(\D+?)(\d+)$/);
+    if (!m) return '<span class="code-text">' + code + "</span>";
+    return '<span class="code-text"><span>' + m[1] + '</span><span class="code-num" dir="ltr">' + m[2] + "</span></span>";
+  }
+  function codeText(code) { return "\u2067" + code + "\u2069"; }
+
+  // شارة الدقائق المضافة من بيانات الامتحان (التمديد في العمود السادس)
+  function extensionBadge(e) {
+    var attrs = ' data-exam-field="ext" data-exam-index="' + e._idx + '" title="شارة الدقائق المضافة"';
+    if (e[5]) return '<span class="badge badge-ext"' + attrs + ">+" + esc(e[5]) + "</span>";
+    return '<span class="badge badge-noext"' + attrs + ">" + L("noExtension", "بدون تمديد") + "</span>";
+  }
+
+  // أدوات المشرف على كل امتحان (لون/حذف): مخفية عن الزوار، تظهر في وضع المشرف بس
+  function examColorStyle(e) {
+    return e.color ? ' style="color:' + e.color + ';border-color:' + e.color + '"' : "";
+  }
+  function examAdminTools(e) {
+    var lvColors = { 1: "#e8761a", 2: "#0047ab", 3: "#00a651" };
+    var current = e.color || lvColors[primaryLevel(e[2])] || "#c99700";
+    return '<span class="exam-admin-tools">' +
+      '<label class="exam-color-label" title="لون المادة">🎨<input type="color" class="exam-color-input" data-exam-color="' + e._idx + '" value="' + current + '"></label>' +
+      '<button type="button" class="exam-delete-btn" data-exam-delete="' + e._idx + '" data-code="' + escAttr(e[2]) + '" data-date="' + fmtDate(e[0]) + '" title="حذف الاختبار">🗑️</button></span>';
+  }
+  function examAddBtn(date, day, bus, start) {
+    return '<button type="button" class="exam-admin-add" data-add-exam="1" data-date="' + escAttr(date || "") +
+      '" data-day="' + escAttr(day || "") + '" data-bus="' + escAttr(bus || "") + '" data-start="' + escAttr(start || "") +
+      '">➕ إضافة اختبار</button>';
+  }
+
+  // تقسيم امتحانات اليوم إلى الفترات الثلاث الثابتة
+  var PERIODS = [
+    { start: "7:30", key: "period1", fallback: "الفترة الأولى" },
+    { start: "9:45", key: "period2", fallback: "الفترة الثانية" },
+    { start: "12:00", key: "period3", fallback: "الفترة الثالثة" }
+  ];
+  function periodGroups(items) {
+    var groups = PERIODS.map(function (p) {
+      return { start: p.start, key: p.key, title: L(p.key, p.fallback),
+        items: items.filter(function (e) { return e[3] === p.start; }) };
+    });
+    var known = PERIODS.map(function (p) { return p.start; });
+    items.forEach(function (e) {
+      if (known.indexOf(e[3]) === -1) {
+        var g = groups.filter(function (x) { return x.start === e[3]; })[0];
+        if (!g) { g = { start: e[3], key: "period", title: L("period", "الفترة"), items: [] }; groups.push(g); }
+        g.items.push(e);
+      }
+    });
+    return groups;
+  }
+
+  function examFor(code) {
+    var list = examsData();
+    for (var i = 0; i < list.length; i++) if (list[i][2] === code) return list[i];
+    return null;
+  }
+
+  // تاريخ اليوم بتوقيت البحرين (UTC+3) مهما كانت منطقة جهاز الزائر
+  function bahrainTodayISO(nowMs) {
+    var d = new Date((nowMs == null ? Date.now() : nowMs) + 3 * 3600000);
+    var m = String(d.getUTCMonth() + 1).padStart(2, "0");
+    var day = String(d.getUTCDate()).padStart(2, "0");
+    return d.getUTCFullYear() + "-" + m + "-" + day;
+  }
+  function todayISO() { return bahrainTodayISO(); }
+
+  function fmtDate(iso) {
+    var p = iso.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+
+  function renderStats() {
+    var upcoming = examsData().filter(function (e) { return e[0] >= todayISO(); }).length;
+    document.getElementById("stats").innerHTML =
+      '<div class="stat"><b>' + SUBJECT_CODES.length + '</b>' + EL("statSubjects", "مادة") + "</div>" +
+      '<div class="stat"><b>' + upcoming + '</b>' + EL("statExams", "امتحان قادم") + "</div>" +
+      '<div class="stat"><b>3</b>' + EL("statLevels", "مستويات دراسية") + "</div>";
+  }
+
+  // خطة عرض المواد: مطوية حسب المستوى افتراضيًا، وكاملة عند البحث/الفلتر/التوسيع
+  function planSubjects(codes, query, level, expanded, sem) {
+    var list = filterSubjects(codes, query, level, sem);
+    var partial = !query && !level && !sem && !expanded;
+    var groups = [1, 2, 3].map(function (lv) {
+      var inLevel = list.filter(function (c) {
+        if (level) return lv === level;
+        if (sem) return divisionEntries(c).some(function (e) { return e.level === lv && e.sem === sem; }) &&
+          !divisionEntries(c).some(function (e) { return e.level < lv && e.sem === sem; });
+        return primaryLevel(c) === lv;
+      });
+      return { level: lv, total: inLevel.length, codes: partial ? inLevel.slice(0, PER_LEVEL) : inLevel };
+    }).filter(function (g) { return g.codes.length > 0; });
+    var shown = groups.reduce(function (n, g) { return n + g.codes.length; }, 0);
+    return { groups: groups, shown: shown, total: list.length, partial: partial };
+  }
+
+  function subjectCardHTML(code, groupLevel) {
+    var lv = groupLevel || primaryLevel(code);
+    return '<button type="button" class="subject-card subject-chip level-' + lv + '" data-code="' + code +
+      '" title="' + code + " — " + levelName(lv) + '">' +
+      '<span class="code" data-subject-name="' + code + '" title="اسم المادة">' + codeHTML(subjectDisplay(code)) + '</span>' +
+      '<span class="chip-arrow" aria-hidden="true">‹</span></button>';
+  }
+
+
+  function renderSubjects() {
+    var plan = planSubjects(SUBJECT_CODES, state.query, state.level, state.expanded, state.sem);
+    var grid = document.getElementById("subject-grid");
+    document.getElementById("result-count").textContent =
+      L("resultCount", "عرض {n} من {total} مادة")
+        .replace("{n}", plan.shown).replace("{total}", SUBJECT_CODES.length);
+    document.getElementById("no-results").hidden = plan.total > 0;
+    grid.innerHTML = plan.groups.map(function (g) {
+      return '<h3 class="level-head level-' + g.level + '"><span class="level-badge">' + g.level + '</span>' +
+        '<span class="level-title" data-edit-label="level' + g.level + '">' + levelName(g.level) + '</span>' +
+        ' <span class="count">' + g.total + " " + EL("statSubjects", "مادة") + "</span></h3>" +
+        '<div class="subject-grid">' + g.codes.map(function (c) { return subjectCardHTML(c, g.level); }).join("") + "</div>";
+    }).join("");
+    Array.prototype.forEach.call(grid.querySelectorAll(".subject-card"), function (btn) {
+      btn.addEventListener("click", function () { openSubject(btn.getAttribute("data-code")); });
+    });
+    var toggle = document.getElementById("toggle-subjects");
+    var filtering = !!(state.query || state.level || state.sem);
+    toggle.hidden = filtering || plan.total <= plan.shown && !state.expanded;
+    toggle.textContent = state.expanded
+      ? L("showFewerSubjects", "عرض أقل")
+      : L("showAllSubjects", "عرض كل المواد") + " (" + SUBJECT_CODES.length + ")";
+  }
+
+
+  function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");}
+  function escAttr(s){return esc(s).replace(/"/g,"&quot;");}
+
+  // ملفات المادة نفسها فقط (files.js): ملخصاتها وامتحاناتها السابقة ومجلدها
+  function subjectFilesHTML(code,lessons){
+    var drive=(typeof SUBJECT_FILES!=="undefined")?SUBJECT_FILES.filter(function(f){return f[0]===code;}):[];
+    var folders=(typeof SUBJECT_FOLDERS!=="undefined")?SUBJECT_FOLDERS.filter(function(f){return f[0]===code;}):[];
+    var alm=(typeof ALMANAHJ_FILES!=="undefined")?ALMANAHJ_FILES.filter(function(f){return f.code===code;}):[];
+    // كل ملف في مكانه حسب مجموعته/نوعه في البيانات: امتحانات/اختبارات سابقة
+    // في قسم الامتحانات، تسجيلات الدروس في قسمها، والباقي ملخصات.
+    function isExamGroup(g){return /امتحان|اختبار|final exam/i.test(g||"");}
+    function isRecordingGroup(g){return /^دروس(\s|$)/.test((g||"").trim());}
+    function isExamType(t){return /امتحان|إجابة|محاكاة/.test(t||"");}
+    var recordings=drive.filter(function(f){return isRecordingGroup(f[3]);})
+      .map(function(f){return {title:f[1],url:f[2],tag:f[3]};})
+      .sort(function(a,b){return a.title.localeCompare(b.title,"ar");});
+    var summaries=drive.filter(function(f){return !isExamGroup(f[3])&&!isRecordingGroup(f[3]);})
+      .map(function(f){return {title:f[1],url:f[2],tag:f[3]};})
+      .concat(alm.filter(function(f){return !isExamType(f.type);})
+        .map(function(f){return {title:f.title,url:f.url,tag:f.type+" · "+L("almanahjSource","المناهج")};}));
+    var pastExams=drive.filter(function(f){return isExamGroup(f[3]);})
+      .map(function(f){return {title:f[1],url:f[2],tag:f[3]};})
+      .concat(alm.filter(function(f){return isExamType(f.type);})
+        .map(function(f){return {title:f.title,url:f.url,tag:f.type+" · "+L("almanahjSource","المناهج")};}));
+    // الملخصات قائمة واحدة موحدة: بلا تقسيم بالمجموعات/المسارات/المصدر،
+    // مكررات نفس الملف محذوفة ومرتبة أبجديًا.
+    // نفس الملف مكرر في مجلدات مسارات مختلفة يظهر مرة وحدة في كل قسم
+    function dedupeByTitle(items){
+      var seen={};
+      return items.filter(function(f){
+        var key=normalize(f.title);
+        if(seen[key])return false;
+        seen[key]=true;return true;
+      });
+    }
+    summaries=dedupeByTitle(summaries);
+    pastExams=dedupeByTitle(pastExams);
+    // ملفات أضافها المشرف من بطاقة المادة (تننشر للكل عبر Firestore)
+    if(typeof SiteAdmin!=="undefined"&&SiteAdmin.subjectFilesExtra){
+      summaries=summaries.concat(SiteAdmin.subjectFilesExtra(code,"summary")
+        .map(function(g){return {title:g.title,url:g.url,tag:"",adminId:g.id};}));
+      pastExams=pastExams.concat(SiteAdmin.subjectFilesExtra(code,"exam")
+        .map(function(g){return {title:g.title,url:g.url,tag:L("subjectAdminFileTag","أضافه المشرف"),adminId:g.id};}));
+    }
+    summaries.sort(function(a,b){return a.title.localeCompare(b.title,"ar");});
+    recordings=dedupeByTitle(recordings);
+    function listHTML(items,emptyKey,emptyText,showTag){
+      if(!items.length)return '<p class="subject-files-empty">'+L(emptyKey,emptyText)+"</p>";
+      return '<div class="subject-files-scroll"><div class="subject-files-list">'+items.map(function(f){
+        var inner='<span class="subject-file-title">'+esc(f.title)+'</span>'+
+          (showTag&&f.tag?'<span class="subject-file-tag">'+esc(f.tag)+"</span>":"");
+        if(f.adminId){
+          return '<div class="subject-file subject-file-admin" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+
+            '<a class="subject-file-link" href="'+escAttr(f.url)+'" target="_blank" rel="noopener">'+inner+"</a>"+
+            '<button type="button" class="file-admin-delete" data-delete-file="'+escAttr(f.adminId)+
+            '" data-title="'+escAttr(f.title)+'" title="حذف الملف">🗑️</button></div>';
+        }
+        return '<a class="subject-file" href="'+escAttr(f.url)+'" target="_blank" rel="noopener" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+inner+"</a>";
+      }).join("")+"</div></div>";
+    }
+    pastExams.sort(function(a,b){return a.title.localeCompare(b.title,"ar");});
+    var total=summaries.length+pastExams.length+recordings.length;
+    var h='<div class="subject-files">';
+    var bookTitle=(typeof SUBJECT_BOOKS!=="undefined"&&SUBJECT_BOOKS[code])?SUBJECT_BOOKS[code]:null;
+    var directBook=(typeof SUBJECT_BOOK_LINKS!=="undefined"&&SUBJECT_BOOK_LINKS[code]&&SUBJECT_BOOK_LINKS[code].book)?SUBJECT_BOOK_LINKS[code]:null;
+    var official=[{title:L("subjectBookPortal","📖 كتاب المادة")+(bookTitle?" — "+bookTitle:"")+" ("+code+")",url:(directBook?directBook.book:(typeof EDUNET_PORTAL!=="undefined"?EDUNET_PORTAL:"https://www.edunet.bh/Econtent/Eduecontent_P")),tag:"edunet"}];
+    if(directBook&&directBook.workbook){
+      official.push({title:(directBook.workbookKind==="exercises"?L("subjectBookExercises","✏️ كتاب التمارين"):L("subjectBookActivity","✏️ كتاب النشاط"))+" ("+code+")",url:directBook.workbook,tag:"edunet"});
+    }
+    h+='<section class="subject-files-section"><h3>'+EL("subjectOfficialTitle","🏫 كتاب المادة")+
+      "</h3>"+listHTML(official,"","","")+
+      (directBook?"":'<p class="subject-files-empty">'+L("subjectBookHint","يفتح من بوابة edunet: اختر المرحلة الثانوية وصفك ومادتك")+"</p>")+"</section>";
+    if(lessons)h+=lessons;
+    if(total>8)h+='<input type="search" id="subject-files-search" class="subject-files-search" placeholder="'+escAttr(L("subjectFilesSearch","ابحث في ملفات المادة…"))+'" aria-label="'+escAttr(L("subjectFilesSearch","ابحث في ملفات المادة…"))+'">';
+    function addFileBtn(kind,label){
+      return '<button type="button" class="file-admin-add" data-add-file="1" data-code="'+escAttr(code)+
+        '" data-kind="'+kind+'">➕ '+label+"</button>";
+    }
+    h+='<section class="subject-files-section"><h3>'+EL("subjectSummariesTitle","📚 ملخصات المادة")+
+      ' <span class="count">'+summaries.length+"</span></h3>"+
+      listHTML(summaries,"subjectNoSummaries","لا توجد ملخصات مسجلة لهذه المادة بعد.",false)+
+      addFileBtn("summary",L("subjectAddSummaryFile","إضافة ملف ملخص"))+"</section>";
+    h+='<section class="subject-files-section"><h3>'+EL("subjectPastExamsTitle","📝 امتحاناتها السابقة")+
+      ' <span class="count">'+pastExams.length+"</span></h3>"+
+      listHTML(pastExams,"subjectNoPastExams","لا توجد امتحانات سابقة مسجلة لهذه المادة بعد.",true)+
+      addFileBtn("exam",L("subjectAddExamFile","إضافة ملف امتحان"))+"</section>";
+    if(recordings.length){
+      h+='<section class="subject-files-section"><h3>'+EL("subjectRecordingsTitle","🎥 تسجيلات الدروس")+
+        ' <span class="count">'+recordings.length+"</span></h3>"+
+        listHTML(recordings,"subjectNoRecordings","لا توجد تسجيلات دروس مسجلة لهذه المادة بعد.",false)+"</section>";
+    }
+    if(folders.length){
+      h+='<div class="subject-folders">'+folders.map(function(f){
+        return '<a class="btn btn-outline" href="'+escAttr(f[3])+'" target="_blank" rel="noopener">'+
+          L("subjectFolderBtn","📁 مجلد المادة")+(folders.length>1?" — "+esc(f[2]):"")+
+          ' <span class="count">'+f[4]+"</span></a>";
+      }).join("")+"</div>";
+    }
+    h+='<p class="subject-files-empty" id="subject-files-none" hidden>'+L("subjectFilesNone","لا توجد ملفات مطابقة لبحثك في هذه المادة.")+"</p>";
+    return h+"</div>";
+  }
+  function lessonsHTML(code){
+    var plan=(typeof LESSON_PLANS!=="undefined")?LESSON_PLANS[code]:null;
+    var h='<div class="lessons"><h3>'+EL("lessonsTitle","📖 الدروس المطلوبة")+"</h3>";
+    if(plan&&plan.lessons&&plan.lessons.length){
+      h+='<p class="lessons-meta">'+esc(plan.planLabel)+" · "+L("lessonsUpdated","آخر تحديث")+" "+fmtDate(LESSON_PLAN_SEED_DATE)+"</p>";
+      var slides=(typeof PLAN_IMAGES!=="undefined")?PLAN_IMAGES[code]:null;
+      if(slides&&slides.length){
+        h+='<div class="plan-slides">'+slides.map(function(src,i){
+          return '<a class="plan-slide" href="'+escAttr(src)+'" target="_blank" rel="noopener"><img src="'+escAttr(src)+'" alt="'+escAttr(code)+" — "+L("lessonsTitle","الدروس المطلوبة")+(slides.length>1?" ("+(i+1)+"/"+slides.length+")":"")+'" loading="lazy"></a>';
+        }).join("")+'</div><p class="plan-slide-hint">'+L("lessonsSlideHint","اضغط الشريحة لتكبيرها")+"</p>";
+      }
+      h+='<details class="lessons-fold"><summary>'+L("lessonsTableFold","الجدول النصي للدروس")+'</summary>';
+      h+='<div class="lessons-scroll"><table class="lessons-table"><thead><tr><th>'+L("lessonsLesson","الدرس")+"</th><th>"+L("lessonsPages","الصفحات")+"</th><th>"+L("lessonsWeek","الأسبوع")+"</th></tr></thead><tbody>";
+      var lastUnit=null;
+      plan.lessons.forEach(function(r){
+        if(r.unit&&r.unit!==lastUnit){lastUnit=r.unit;h+='<tr class="lessons-unit"><td colspan="3">'+esc(r.unit)+"</td></tr>";}
+        h+="<tr><td>"+esc(r.title)+'</td><td dir="ltr">'+esc(r.pages)+'</td><td dir="ltr">'+esc(r.week)+"</td></tr>";
+      });
+      h+="</tbody></table></div></details>";
+      h+='<div class="lessons-actions"><button type="button" class="btn btn-outline" id="copy-lessons">'+L("lessonsCopy","نسخ الدروس")+'</button><a class="btn btn-blue" href="'+plan.sourceUrl+'" target="_blank" rel="noopener">'+L("lessonsSource","مصدر الخطة")+"</a></div>";
+    }else{
+      h+="<p>"+L("lessonsNone","الدروس المطلوبة في الخطة الدراسية")+"</p>";
+      h+='<a class="btn btn-blue" href="'+linkFor("lessonPlans",LINKS.lessonPlans)+'" target="_blank" rel="noopener">'+L("lessonsPlansBtn","خطط دروس المقررات (edunet)")+"</a>";
+    }
+    return h+"</div>";
+  }
+
+  var currentSubjectCode = null;
+  function openSubject(code) {
+    currentSubjectCode = code;
+    var lv = primaryLevel(code);
+    var exam = examFor(code);
+    document.getElementById("dialog-title").innerHTML =
+      '<span data-subject-name="' + code + '">' + codeHTML(subjectDisplay(code)) + "</span> — " +
+      '<span data-edit-label="level' + lv + '">' + levelName(lv) + "</span>";
+    var html = "";
+    if (exam) {
+      html += "<p>📝 <strong>" + EL("examDate", "موعد الامتحان") + ':</strong> <span data-exam-field="day" data-exam-index="' + exam._idx + '">' + esc(exam[1]) + '</span> <span data-exam-field="date" data-exam-index="' + exam._idx + '">' + fmtDate(exam[0]) + "</span>" +
+        "<br>" + EL("from", "من") + ' <span data-exam-field="start" data-exam-index="' + exam._idx + '">' + esc(exam[3]) + "</span> " + EL("to", "إلى") + ' <span data-exam-field="end" data-exam-index="' + exam._idx + '">' + esc(exam[4]) + "</span>" +
+        " " + extensionBadge(exam) +
+        "<br>🚌 " + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + exam._idx + '">' + esc(exam[6]) + "</span></p>";
+    } else {
+      html += "<p>" + EL("noExam", "لا يوجد موعد امتحان مسجل لهذه المادة حاليًا.") + "</p>";
+    }
+    html += subjectFilesHTML(code, lessonsHTML(code)) +
+      '<a class="btn btn-gold" href="' + linkFor("group" + lv, LINKS.groups[lv]) + '" target="_blank" rel="noopener">' + EL("groupBtnPrefix", "قروب") + " " + levelName(lv) + "</a>";
+    document.getElementById("dialog-body").innerHTML = html;
+    document.getElementById("subject-dialog").hidden = false;
+    var fileSearch=document.getElementById("subject-files-search");
+    if(fileSearch)fileSearch.addEventListener("input",function(){
+      var q=normalize(fileSearch.value),shown=0;
+      Array.prototype.forEach.call(document.querySelectorAll("#dialog-body .subject-file"),function(row){
+        var match=!q||row.getAttribute("data-search").indexOf(q)!==-1;
+        row.hidden=!match;if(match)shown++;
+      });
+      document.getElementById("subject-files-none").hidden=shown>0;
+    });
+    var copyBtn=document.getElementById("copy-lessons");
+    if(copyBtn)copyBtn.addEventListener("click",function(){
+      var plan=LESSON_PLANS[code];
+      var text=code+" — "+L("lessonsTitle","الدروس المطلوبة")+"\n"+plan.lessons.map(function(r){return "- "+r.title+(r.pages?" (ص "+r.pages+")":"")+(r.week?" — أسبوع "+r.week:"");}).join("\n");
+      if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){copyBtn.textContent=L("lessonsCopied","تم النسخ ✅");});
+    });
+  }
+
+  function groupByDay(exams) {
+    var days = [], map = {};
+    exams.forEach(function (e) {
+      if (!map[e[0]]) { map[e[0]] = { date: e[0], day: e[1], bus: e[6], items: [] }; days.push(map[e[0]]); }
+      map[e[0]].items.push(e);
+    });
+    return days;
+  }
+
+  function examDaysHTML(exams) {
+    if (!exams.length) return '<p class="empty">' + EL("emptyExams", "لا توجد امتحانات في هذه القائمة.") + "</p>";
+    return groupByDay(exams).map(function (d) {
+      var firstIdx = d.items[0]._idx;
+      var rows = periodGroups(d.items).map(function (p) {
+        var items = p.items.length ? p.items.map(function (e) {
+          return '<div class="exam-row"><span class="exam-code level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + ' data-exam-field="code" data-exam-index="' + e._idx + '" title="مادة الفترة">' + codeHTML(e[2]) + "</span>" +
+            '<span class="exam-time">' + EL("from", "من") + ' <span data-exam-field="start" data-exam-index="' + e._idx + '">' + esc(e[3]) + "</span> " + EL("to", "إلى") + ' <span data-exam-field="end" data-exam-index="' + e._idx + '">' + esc(e[4]) + "</span></span>" +
+            extensionBadge(e) + examAdminTools(e) + "</div>";
+        }).join("") : '<p class="period-empty">' + EL("noPeriodExams", "لا يوجد امتحان في هذه الفترة") + "</p>";
+        return '<div class="exam-period"><h4><span data-edit-label="' + p.key + '">' + p.title + '</span> <span class="exam-period-time">' + p.start + "</span></h4>" + items +
+          examAddBtn(d.date, d.day, d.bus, p.start) + "</div>";
+      }).join("");
+      return '<article class="exam-day"><h3><span data-exam-field="day" data-exam-index="' + firstIdx + '">' + esc(d.day) + '</span> <span data-exam-field="date" data-exam-index="' + firstIdx + '">' + fmtDate(d.date) + "</span></h3>" + rows +
+        '<p class="bus-line">🚌 ' + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + firstIdx + '">' + esc(d.bus) + "</span></p></article>";
+    }).join("");
+  }
+
+  function renderExams() {
+    var today = todayISO();
+    var allExams = examsData();
+    var upcoming = allExams.filter(function (e) { return e[0] >= today; });
+    var past = allExams.filter(function (e) { return e[0] < today; });
+    document.getElementById("exam-list").innerHTML = examDaysHTML(upcoming) +
+      '<p class="exam-admin-add-day">' + examAddBtn("", "", "", "") + "</p>";
+    document.getElementById("past-exams").innerHTML = examDaysHTML(past);
+    var next = upcoming[0];
+    if (next) {
+      var dayExams = upcoming.filter(function (e) { return e[0] === next[0]; });
+      var chips = periodGroups(dayExams).map(function (p) {
+        var items = p.items.length ? p.items.map(function (e) {
+          return '<span class="next-chip level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + '><span data-exam-field="code" data-exam-index="' + e._idx + '">' + codeHTML(e[2]) + "</span>" +
+            ' <span class="t"><span data-exam-field="start" data-exam-index="' + e._idx + '">' + esc(e[3]) + '</span>–<span data-exam-field="end" data-exam-index="' + e._idx + '">' + esc(e[4]) + "</span></span> " + extensionBadge(e) + examAdminTools(e) + "</span>";
+        }).join("") : '<span class="period-empty">' + EL("noPeriodExams", "لا يوجد امتحان في هذه الفترة") + "</span>";
+        return '<div class="next-period"><h4><span data-edit-label="' + p.key + '">' + p.title + '</span> <span class="exam-period-time">' + p.start + "</span></h4>" +
+          '<div class="next-exams">' + items + "</div>" + examAddBtn(next[0], next[1], next[6], p.start) + "</div>";
+      }).join("");
+      document.getElementById("bus-card").innerHTML =
+        '<p class="next-head">📝 ' + EL("busNext", "أقرب امتحان") + ': <span data-exam-field="day" data-exam-index="' + next._idx + '">' + esc(next[1]) + '</span> <span data-exam-field="date" data-exam-index="' + next._idx + '">' + fmtDate(next[0]) + "</span></p>" +
+        '<div class="next-periods">' + chips + "</div>" +
+        '<div class="times">🚌 <span data-exam-field="bus" data-exam-index="' + next._idx + '">' + esc(next[6]) + "</span></div>" +
+        "<p>" + EL("busReturn", "عودة الحافلات") + " — " + EL("busNote", "أوقات عودة الحافلات من المدرسة في ذلك اليوم") + "</p>";
+    } else {
+      document.getElementById("bus-card").innerHTML =
+        "<p>" + EL("noUpcoming", "لا توجد أيام امتحانات قادمة مسجلة حاليًا.") + "</p>" + examAddBtn("", "", "", "");
+    }
+  }
+
+
+  // ---------- بثوث الساعة الذهبية ----------
+  var GOLDEN_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  function goldenStartMinutes(timeText) {
+    var m = String(timeText || "").match(/(\d{1,2}):(\d{2})/);
+    if (!m) return 0;
+    var h = Number(m[1]);
+    if (/ظهرًا|عصرًا|مساءً|ليلًا/.test(timeText) && h < 12) h += 12;
+    return h * 60 + Number(m[2]);
+  }
+  function renderGolden() {
+    var box = document.getElementById("golden-list");
+    if (!box || typeof GOLDEN === "undefined") return;
+    var today = todayISO();
+    var goldenEdits = (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenEdits) ? SiteAdmin.goldenEdits() : {};
+    var all = GOLDEN.map(function (g, i) {
+      var item = { date: g[0], day: g[1], code: g[2], teacher: g[3], time: g[4], url: g[5], color: "", _idx: i };
+      var ed = goldenEdits[i];
+      if (ed) ["date", "day", "code", "teacher", "time"].forEach(function (f) {
+        if (ed[f] != null) item[f] = ed[f];
+      });
+      return item;
+    });
+    if (typeof SiteAdmin !== "undefined" && SiteAdmin.goldenExtra) {
+      SiteAdmin.goldenExtra().forEach(function (g) {
+        var p = g.date.split("-").map(Number);
+        all.push({ date: g.date, day: GOLDEN_DAYS[new Date(Date.UTC(p[0], p[1] - 1, p[2])).getUTCDay()],
+          code: g.code, teacher: g.teacher, time: g.time, url: g.url, color: g.color });
+      });
+    }
+    all.sort(function (x, y) {
+      if (x.date !== y.date) return x.date < y.date ? -1 : 1;
+      return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
+    });
+    var upcoming = all.filter(function (g) { return g.date >= today; }).length;
+    document.getElementById("golden-count").innerHTML =
+      "(" + all.length + " · " + EL("goldenUpcoming", "القادم منها") + " " + upcoming + ")";
+    box.innerHTML = all.map(function (g) {
+      var lv = primaryLevel(g.code);
+      var past = g.date < today, isToday = g.date === today;
+      var colored = /^#[0-9a-fA-F]{6}$/.test(g.color || "");
+      var cardStyle = colored ? ' style="border-inline-start:6px solid ' + g.color + '"' : "";
+      var codeStyle = colored ? ' style="color:' + g.color + '"' : "";
+      var btnStyle = colored ? ' style="background:' + g.color + '"' : "";
+      var gf = function (field) {
+        return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
+      };
+      return '<article class="golden-card' + (past ? " past" : "") + '"' + cardStyle + '>' +
+        '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
+        (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
+        (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
+        '<div class="golden-row"><span class="golden-code level-' + lv + '"' + codeStyle + gf("code") + ">" + codeHTML(esc(g.code)) + "</span>" +
+        (g.url ? '<a class="join-btn level-' + lv + '"' + btnStyle + ' href="' + escAttr(g.url) + '" target="_blank" rel="noopener">' +
+          EL("joinBroadcast", "انضم للقاء") + "</a>" : "") + "</div>" +
+        (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
+    }).join("");
+  }
+
+  // ---------- إحصائيات محلية للمشرف ----------
+  function bumpStat(key) {
+    try {
+      var st = JSON.parse(localStorage.getItem("thanawi-stats") || "{}");
+      st[key] = (st[key] || 0) + 1;
+      localStorage.setItem("thanawi-stats", JSON.stringify(st));
+    } catch (e) {}
+  }
+
+  // ---------- تقييم الامتحان بالنجوم وخيارات عفوية (محلي) ----------
+  function examEndsAt(e) {
+    var p = e[0].split("-").map(Number), t = e[4].split(":").map(Number);
+    var ext = Number((e[5].match(/\d+/) || [0])[0]);
+    var hour = t[0] < 7 ? t[0] + 12 : t[0]; // نهاية 1:30 ظهرًا لا فجرًا
+    return Date.UTC(p[0], p[1] - 1, p[2], hour - 3, t[1]) + ext * 60000; // توقيت البحرين UTC+3
+  }
+  function finishedExams() {
+    var now = Date.now();
+    return examsData().filter(function (e) { return examEndsAt(e) <= now; }).slice().reverse();
+  }
+  function examStartsAt(e) {
+    var p = e[0].split("-").map(Number), t = e[3].split(":").map(Number);
+    var hour = t[0] < 7 ? t[0] + 12 : t[0]; // بداية 12:00 ظهرًا كما هي
+    return Date.UTC(p[0], p[1] - 1, p[2], hour - 3, t[1]); // توقيت البحرين UTC+3
+  }
+  // يفتح التقييم في منتصف وقت الامتحان (بين البداية والنهاية مع التمديد) لأن فيه طلاب يخلصون قبل الوقت
+  function examVoteOpensAt(e) { return examStartsAt(e) + (examEndsAt(e) - examStartsAt(e)) / 2; }
+  // مواد التقييم: امتحانات اليوم التي وصلت لمنتصف وقتها
+  function voteExamsForDay(iso, now) {
+    var t = now == null ? Date.now() : now;
+    return examsData().filter(function (e) {
+      return e[0] === iso && e[2] && !/^\d+:\d+$/.test(e[2]) && examVoteOpensAt(e) <= t;
+    });
+  }
+  // أقرب منتصف امتحان اليوم لم يفتح تقييمه بعد (للتحديث التلقائي عنده)
+  function nextVoteOpenAt(iso, now) {
+    var t = now == null ? Date.now() : now;
+    var starts = examsData().filter(function (e) { return e[0] === iso && e[2]; })
+      .map(examVoteOpensAt).filter(function (x) { return x > t; }).sort(function (a, b) { return a - b; });
+    return starts.length ? starts[0] : null;
+  }
+  function nextExamDay(iso) {
+    var days = examsData().filter(function (e) { return e[0] > iso && e[2] && !/^\d+:\d+$/.test(e[2]); })
+      .map(function (e) { return e[0]; }).sort();
+    if (!days.length) return null;
+    var first = examsData().filter(function (e) { return e[0] === days[0]; })[0];
+    return { date: days[0], day: first ? first[1] : "" };
+  }
+  function loadJSON(key, fallback) {
+    try { return JSON.parse(localStorage.getItem(key) || "null") || fallback; }
+    catch (e) { return fallback; }
+  }
+  function voteKey(e) { return e[0] + "|" + e[2]; }
+  function starsText(n) {
+    n = Math.max(0, Math.min(5, Number(n) || 0));
+    return "★★★★★".slice(0, n) + "☆☆☆☆☆".slice(0, 5 - n);
+  }
+  function renderVoteResult() {
+    var sel = document.getElementById("vote-exam");
+    var box = document.getElementById("vote-result");
+    if (!sel || !box) return;
+    var votes = loadJSON("thanawi-votes", {});
+    var mine = votes[sel.value];
+    if (!mine) { box.innerHTML = ""; return; }
+    var parts = [];
+    if (mine.stars) parts.push('<span class="vote-stars-shown" dir="ltr">' + starsText(mine.stars) + "</span>");
+    var savedMood = mine.mood || (mine.moods && mine.moods[0]);
+    if (savedMood) parts.push(String(savedMood.label || savedMood).replace(/</g, "&lt;"));
+    // تقييمات قديمة بالشكل السابق تظهر كما هي
+    [mine.difficultyLabel, mine.timeLabel, mine.lessonsLabel].forEach(function (x) { if (x) parts.push(x); });
+    box.innerHTML = '<p class="ok">' + L("voteDone", "وصل تقييمك ✅ يعطيك العافية") + "</p>" +
+      "<p>" + L("voteMine", "تقييمك") + ": " + parts.join(" · ") +
+      (mine.comment ? "<br>💬 " + String(mine.comment).replace(/</g, "&lt;") : "") + "</p>";
+  }
+  // نتائج التقييم للكل: نسبة كل خيار من مجموع الأصوات (المجموع 100%)
+  // الأصوات الحالية محلية على الجهاز؛ عند ربط قاعدة بيانات تُجمع بنفس الشكل
+  function voteStats(list, optionValues) {
+    var counts = optionValues.map(function () { return 0; });
+    var starsSum = 0, starsCount = 0;
+    list.forEach(function (v) {
+      if (!v) return;
+      var m = v.mood || (v.moods && v.moods[0]);
+      var val = m ? (m.value || m) : "";
+      var i = optionValues.indexOf(val);
+      if (i >= 0) counts[i]++;
+      if (Number(v.stars) > 0) { starsSum += Number(v.stars); starsCount++; }
+    });
+    var moodTotal = counts.reduce(function (s, c) { return s + c; }, 0);
+    var pcts = counts.map(function () { return 0; });
+    if (moodTotal > 0) {
+      var raw = counts.map(function (c) { return c * 100 / moodTotal; });
+      pcts = raw.map(function (r) { return Math.floor(r); });
+      var rest = 100 - pcts.reduce(function (s, x) { return s + x; }, 0);
+      raw.map(function (r, i) { return [r - Math.floor(r), i]; })
+        .sort(function (x, y) { return y[0] - x[0]; })
+        .slice(0, rest).forEach(function (pair) { pcts[pair[1]]++; });
+    }
+    return { counts: counts, pcts: pcts, moodTotal: moodTotal,
+      total: list.length, avgStars: starsCount ? starsSum / starsCount : 0 };
+  }
+  var remoteVotes = null, remoteVotesKey = "", unsubRemoteVotes = null;
+  var remoteComments = null, remoteReactions = null, remoteEmojiReactions = null;
+  var openEmojiFor = ""; // تعليق لوحة إيموجي التفاعل المفتوحة حاليًا
+  var commentsOpen = false;
+  var commentsClosed = false, googleAdmin = false, adminUiState = "";
+  function adminModeOn() {
+    try { return sessionStorage.getItem("mlakhasat-admin-session") === "1"; } catch (e) { return false; }
+  }
+  function canModerateComments() { return adminModeOn() && googleAdmin; }
+  // شريط الأدمن: تسكير/فتح التعليقات (يظهر في وضع المشرف، ويشتغل بعد دخول Google)
+  function updateCommentsAdminBar() {
+    var bar = document.getElementById("vote-comments-admin");
+    var btn = document.getElementById("vote-comments-close-btn");
+    var note = document.getElementById("vote-comments-admin-note");
+    var closedNote = document.getElementById("vote-comments-closed-note");
+    var ta = document.getElementById("vote-comment");
+    if (closedNote) {
+      closedNote.hidden = !commentsClosed;
+      closedNote.textContent = L("voteCommentsClosed", "🔒 التعليقات مسكّرة الحين من الأدمن");
+    }
+    var emojiBtn = document.getElementById("emoji-btn");
+    if (emojiBtn) {
+      emojiBtn.disabled = commentsClosed;
+      if (commentsClosed) {
+        var emojiPanel = document.getElementById("emoji-panel");
+        if (emojiPanel) emojiPanel.hidden = true;
+        emojiBtn.classList.remove("open");
+        emojiBtn.setAttribute("aria-expanded", "false");
+      }
+    }
+    if (ta) {
+      ta.disabled = commentsClosed;
+      ta.placeholder = commentsClosed ? L("voteCommentsClosed", "🔒 التعليقات مسكّرة الحين من الأدمن") : "قول اللي في خاطرك…";
+    }
+    if (!bar || !btn) return;
+    bar.hidden = !adminModeOn();
+    btn.textContent = commentsClosed
+      ? L("voteCommentsOpenBtn", "🔓 افتح التعليقات")
+      : L("voteCommentsCloseBtn", "🔒 سكّر التعليقات");
+    btn.disabled = !googleAdmin;
+    if (note) note.textContent = googleAdmin
+      ? (commentsClosed ? "التعليقات مسكّرة على الموقع كله" : "التعليقات مفتوحة")
+      : "سجّل دخولك بحساب Google من لوحة المشرف عشان تمحي التعليقات وتسكّرها";
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", function () {
+        if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+        btn.disabled = true;
+        ThanawiDB.setCommentsClosed(!commentsClosed)
+          .catch(function () { updateCommentsAdminBar(); });
+      });
+    }
+    var state = (adminModeOn() ? "1" : "0") + (googleAdmin ? "1" : "0") + (commentsClosed ? "1" : "0");
+    if (state !== adminUiState) { adminUiState = state; renderComments(); }
+  }
+  var commentSettingsBound = false;
+  function bindCommentSettings() {
+    if (commentSettingsBound) { updateCommentsAdminBar(); return; }
+    commentSettingsBound = true;
+    if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+      ThanawiDB.subscribeCommentSettings(function (closed) {
+        commentsClosed = !!closed; updateCommentsAdminBar();
+      }, function () {});
+      ThanawiDB.onAuth(function (user) {
+        googleAdmin = ThanawiDB.isAdminUser(user); updateCommentsAdminBar();
+      });
+      ThanawiDB.init().then(function () {
+        googleAdmin = ThanawiDB.isAdminUser(ThanawiDB.currentUser());
+        updateCommentsAdminBar();
+      }).catch(function () {});
+    }
+    // وضع المشرف قد يبدأ بعد تحميل الصفحة دون تحديثها
+    setInterval(updateCommentsAdminBar, 1500);
+    updateCommentsAdminBar();
+  }
+  // التعليقات مخفية افتراضيًا، وزر 💬 يظهرها ويخفيها
+  function updateCommentsToggle() {
+    var btn = document.getElementById("vote-comments-toggle");
+    var box = document.getElementById("vote-comments");
+    var title = document.getElementById("vote-comments-title-text");
+    var count = document.getElementById("vote-comments-count");
+    if (!btn || !box) return;
+    if (title) title.textContent = L("voteCommentsTitle", "💬 تعليقات الطلاب");
+    if (count) {
+      if (remoteComments == null) { count.hidden = true; }
+      else { count.hidden = false; count.textContent = remoteComments.length; }
+    }
+    box.hidden = !commentsOpen;
+    btn.setAttribute("aria-expanded", commentsOpen ? "true" : "false");
+    btn.classList.toggle("open", commentsOpen);
+    if (!btn.dataset.bound) {
+      btn.dataset.bound = "1";
+      btn.addEventListener("click", function () {
+        commentsOpen = !commentsOpen;
+        updateCommentsToggle();
+      });
+    }
+  }
+  var unsubComments = null, unsubReactions = null, unsubEmojiReactions = null;
+  var myUidCache = "", votedRemote = {};
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  }
+  function commentTime(ts) {
+    var d = null;
+    if (ts && typeof ts.toDate === "function") d = ts.toDate();
+    else if (ts && ts.seconds) d = new Date(ts.seconds * 1000);
+    if (!d || isNaN(d)) return "";
+    var mins = Math.floor((Date.now() - d.getTime()) / 60000);
+    if (mins < 1) return "الحين";
+    if (mins < 60) return "قبل " + mins + " دقيقة";
+    var hrs = Math.floor(mins / 60);
+    if (hrs < 24) return "قبل " + hrs + " ساعة";
+    return d.toLocaleDateString("ar-BH", { day: "numeric", month: "numeric", year: "numeric" });
+  }
+  function moodLabel(value) {
+    var input = document.querySelector('#vote-form input[name="mood"][value="' + value + '"]');
+    var el = input && input.closest(".poll-option").querySelector(".poll-text");
+    return el ? el.textContent.trim() : "";
+  }
+  // زر الإرسال يختفي بعد التصويت عشان ما ينضغط مرة ثانية
+  function updateVoteButton() {
+    var sel = document.getElementById("vote-exam");
+    var btn = document.getElementById("vote-submit-btn");
+    if (!sel || !btn) return;
+    var mine = loadJSON("thanawi-votes", {})[sel.value];
+    btn.style.display = (mine || votedRemote[sel.value]) ? "none" : "";
+  }
+  function renderComments() {
+    var sel = document.getElementById("vote-exam");
+    var box = document.getElementById("vote-comments");
+    if (!sel || !box) return;
+    updateCommentsToggle();
+    var list = remoteComments || [];
+    if (!list.length) {
+      box.innerHTML = '<p class="vote-comments-none">' +
+        esc(L("voteCommentsNone", "ما فيه تعليقات للحين، كن أول واحد يعلّق 😄")) + "</p>";
+      return;
+    }
+    var votesByUid = {};
+    (remoteVotes || []).forEach(function (v) { if (v && v.uid) votesByUid[v.uid] = v; });
+    var counts = {}, mine = {};
+    (remoteReactions || []).forEach(function (r) {
+      if (!r || !r.commentId) return;
+      counts[r.commentId] = counts[r.commentId] || { like: 0, dislike: 0 };
+      if (r.reaction === "like") counts[r.commentId].like++;
+      else if (r.reaction === "dislike") counts[r.commentId].dislike++;
+      if (myUidCache && r.uid === myUidCache) mine[r.commentId] = r.reaction;
+    });
+    // تفاعل إيموجي واحد بس لكل شخص على كل تعليق: التفاعلات القديمة
+    // المتعددة لنفس الشخص تُحسب واحدًا (الأحدث)، واختيار ثانٍ يبدّل الأول
+    var emojiCounts = {}, myEmoji = {};
+    var latestEmoji = {};
+    (remoteEmojiReactions || []).forEach(function (r) {
+      if (!r || !r.commentId || !r.emoji || !r.uid) return;
+      var key = r.commentId + "__" + r.uid;
+      var t = (r.updatedAt && r.updatedAt.seconds) || (r.createdAt && r.createdAt.seconds) || 0;
+      if (!latestEmoji[key] || t >= latestEmoji[key].t) latestEmoji[key] = { r: r, t: t };
+    });
+    Object.keys(latestEmoji).forEach(function (key) {
+      var r = latestEmoji[key].r;
+      emojiCounts[r.commentId] = emojiCounts[r.commentId] || {};
+      emojiCounts[r.commentId][r.emoji] = (emojiCounts[r.commentId][r.emoji] || 0) + 1;
+      if (myUidCache && r.uid === myUidCache) {
+        myEmoji[r.commentId] = {};
+        myEmoji[r.commentId][r.emoji] = true;
+      }
+    });
+    var sorted = list.slice().sort(function (x, y) {
+      var cx = counts[x.id] || { like: 0, dislike: 0 };
+      var cy = counts[y.id] || { like: 0, dislike: 0 };
+      var sx = cx.like - cx.dislike, sy = cy.like - cy.dislike;
+      if (sy !== sx) return sy - sx;
+      var tx = x.createdAt && x.createdAt.seconds ? x.createdAt.seconds : 0;
+      var ty = y.createdAt && y.createdAt.seconds ? y.createdAt.seconds : 0;
+      return ty - tx;
+    });
+    box.innerHTML = sorted.map(function (c) {
+      var v = votesByUid[c.uid] || {};
+      var stars = c.stars || v.stars;
+      var mood = moodLabel(c.mood || v.mood);
+      var cnt = counts[c.id] || { like: 0, dislike: 0 };
+      var isMine = myUidCache && c.uid === myUidCache;
+      var my = mine[c.id] || "";
+      var myEm = myEmoji[c.id] || {};
+      var emMap = emojiCounts[c.id] || {};
+      var chips = Object.keys(emMap).sort(function (a, b) { return emMap[b] - emMap[a]; })
+        .map(function (e) {
+          return '<button type="button" class="emoji-chip' + (myEm[e] ? " emoji-chip-on" : "") +
+            '" data-emoji-chip="' + esc(e) + '" data-comment="' + esc(c.id) + '"' +
+            ' aria-label="' + esc(L("voteEmojiReact", "تفاعل بإيموجي")) + " " + esc(e) + '">' +
+            esc(e) + " <b>" + emMap[e] + "</b></button>";
+        }).join("");
+      var panel = "";
+      if (openEmojiFor === c.id) {
+        panel = '<div class="comment-emoji-panel" data-emoji-panel="' + esc(c.id) + '">' +
+          EMOJI_CATS.map(function (cat) {
+            return '<p class="emoji-cat">' + cat[0] + '</p><div class="emoji-grid">' +
+              cat[1].split(" ").map(function (e) {
+                return '<button type="button" class="emoji-item' + (myEm[e] ? " emoji-item-on" : "") +
+                  '" data-emoji-pick="' + esc(e) + '" data-comment="' + esc(c.id) +
+                  '" aria-label="' + esc(e) + '">' + esc(e) + "</button>";
+              }).join("") + "</div>";
+          }).join("") + "</div>";
+      }
+      return '<article class="vote-comment">' +
+        '<div class="vote-comment-head"><span class="vote-comment-avatar" aria-hidden="true">🎓</span>' +
+        '<span class="vote-comment-name">' + esc(L("voteCommentStudent", "طالب")) +
+        (isMine ? ' <span class="vote-comment-mine">' + esc(L("voteCommentMine", "تعليقك")) + "</span>" : "") + "</span>" +
+        (stars ? '<span class="vote-stars-shown" dir="ltr">' + starsText(stars) + "</span>" : "") +
+        (mood ? '<span class="vote-comment-mood">' + esc(mood) + "</span>" : "") +
+        '<span class="vote-comment-time">' + esc(commentTime(c.createdAt)) + "</span></div>" +
+        '<p class="vote-comment-text">' + esc(c.comment) + "</p>" +
+        '<div class="vote-comment-actions">' +
+        '<button type="button" class="react-btn' + (my === "like" ? " react-on" : "") + '" data-react="like" data-comment="' + esc(c.id) + '"' + ' aria-label="' + esc(L("voteLike", "لايك")) + '">👍 <b>' + cnt.like + "</b></button>" +
+        '<button type="button" class="react-btn' + (my === "dislike" ? " react-on react-on-down" : "") + '" data-react="dislike" data-comment="' + esc(c.id) + '"' + ' aria-label="' + esc(L("voteDislike", "دس لايك")) + '">👎 <b>' + cnt.dislike + "</b></button>" +
+        chips +
+        '<button type="button" class="emoji-add-btn' + (openEmojiFor === c.id ? " open" : "") +
+        '" data-emoji-add="' + esc(c.id) + '"' +
+        ' aria-expanded="' + (openEmojiFor === c.id ? "true" : "false") +
+        '" aria-label="' + esc(L("voteEmojiReact", "تفاعل بإيموجي")) + '" title="' +
+        esc(L("voteEmojiReact", "تفاعل بإيموجي")) + '">😊<span aria-hidden="true">+</span></button>' +
+        (canModerateComments()
+          ? '<button type="button" class="comment-delete-btn" data-delete-comment="' + esc(c.id) + '">' + esc(L("voteCommentDelete", "🗑️ امحِ التعليق")) + "</button>"
+          : "") +
+        "</div>" + panel + "</article>";
+    }).join("");
+    box.querySelectorAll(".comment-delete-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var commentId = btn.getAttribute("data-delete-comment");
+        if (!window.confirm("تمحي ذا التعليق نهائيًا من عند الكل؟")) return;
+        btn.disabled = true;
+        ThanawiDB.deleteComment(commentId).then(function () {
+          remoteComments = (remoteComments || []).filter(function (c) { return c.id !== commentId; });
+          renderComments();
+        }).catch(function () {
+          btn.disabled = false;
+          window.alert("ما انمحى التعليق — تأكد أنك داخل بحساب Google حق الأدمن");
+        });
+      });
+    });
+    box.querySelectorAll(".react-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+        var commentId = btn.getAttribute("data-comment");
+        var want = btn.getAttribute("data-react");
+        var current = mine[commentId] || "";
+        btn.disabled = true;
+        ThanawiDB.setReaction(commentId, sel.value, current === want ? null : want)
+          .catch(function () { btn.disabled = false; });
+      });
+    });
+    // زر 😊+ يفتح لوحة إيموجي التفاعل على ذا التعليق ويسكّرها
+    box.querySelectorAll(".emoji-add-btn").forEach(function (btn) {
+      btn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var commentId = btn.getAttribute("data-emoji-add");
+        openEmojiFor = openEmojiFor === commentId ? "" : commentId;
+        renderComments();
+      });
+    });
+    // الضغط على شريحة إيموجي أو من اللوحة: إيموجي واحد بس لي على التعليق،
+    // اختيار ثانٍ يبدّل الأول، ونفسه مرة ثانية يلغيه
+    function pickEmoji(commentId, emoji, btn) {
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+      var on = !(myEmoji[commentId] && myEmoji[commentId][emoji]);
+      btn.disabled = true;
+      ThanawiDB.setEmojiReaction(commentId, sel.value, emoji, on)
+        .catch(function () { btn.disabled = false; });
+    }
+    box.querySelectorAll(".emoji-chip").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        pickEmoji(btn.getAttribute("data-comment"), btn.getAttribute("data-emoji-chip"), btn);
+      });
+    });
+    box.querySelectorAll("[data-emoji-pick]").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        pickEmoji(btn.getAttribute("data-comment"), btn.getAttribute("data-emoji-pick"), btn);
+      });
+    });
+    if (!document.documentElement.dataset.emojiReactBound) {
+      document.documentElement.dataset.emojiReactBound = "1";
+      document.addEventListener("click", function (ev) {
+        if (openEmojiFor && !ev.target.closest(".comment-emoji-panel") &&
+            !ev.target.closest(".emoji-add-btn")) {
+          openEmojiFor = ""; renderComments();
+        }
+      });
+      document.addEventListener("keydown", function (ev) {
+        if (ev.key === "Escape" && openEmojiFor) { openEmojiFor = ""; renderComments(); }
+      });
+    }
+  }
+  function subscribeRemoteComments() {
+    var sel = document.getElementById("vote-exam");
+    if (!sel || !sel.value || typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
+      remoteComments = []; remoteReactions = []; remoteEmojiReactions = []; renderComments(); return;
+    }
+    if (unsubComments) unsubComments();
+    if (unsubReactions) unsubReactions();
+    if (unsubEmojiReactions) unsubEmojiReactions();
+    commentsOpen = false;
+    openEmojiFor = "";
+    remoteComments = null; remoteReactions = null; remoteEmojiReactions = null;
+    ThanawiDB.myUid().then(function (uid) { myUidCache = uid; renderComments(); updateVoteButton(); }).catch(function () {});
+    unsubComments = ThanawiDB.subscribeComments(sel.value, function (list) {
+      remoteComments = list; renderComments();
+    }, function () { remoteComments = []; renderComments(); });
+    unsubReactions = ThanawiDB.subscribeReactions(sel.value, function (list) {
+      remoteReactions = list; renderComments();
+    }, function () { remoteReactions = []; renderComments(); });
+    unsubEmojiReactions = ThanawiDB.subscribeEmojiReactions(sel.value, function (list) {
+      remoteEmojiReactions = list; renderComments();
+    }, function () { remoteEmojiReactions = []; renderComments(); });
+  }
+  function subscribeRemoteVotes() {
+    var sel = document.getElementById("vote-exam");
+    if (!sel || !sel.value || typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
+      if (unsubRemoteVotes) unsubRemoteVotes();
+      remoteVotes = null; remoteVotesKey = ""; return;
+    }
+    if (unsubRemoteVotes) unsubRemoteVotes();
+    remoteVotes = null; remoteVotesKey = sel.value;
+    unsubRemoteVotes = ThanawiDB.subscribeVotes(sel.value, function (list) {
+      remoteVotes = list; remoteVotesKey = sel.value;
+      if (myUidCache && list.some(function (v) { return v && v.uid === myUidCache; })) {
+        votedRemote[sel.value] = true;
+      }
+      renderVoteStats(); updateVoteButton(); renderComments();
+    }, function () { remoteVotes = null; renderVoteStats(); });
+  }
+  function renderVoteStats() {
+    var sel = document.getElementById("vote-exam");
+    var body = document.getElementById("vote-stats-body");
+    var form = document.getElementById("vote-form");
+    if (!sel || !body || !form) return;
+    var inputs = Array.prototype.slice.call(form.querySelectorAll('input[name="mood"]'));
+    var values = inputs.map(function (i) { return i.value; });
+    var raw = loadJSON("thanawi-votes", {})[sel.value];
+    var localList = Array.isArray(raw) ? raw : (raw ? [raw] : []);
+    // النسب من كل الطلاب إذا وصلت أصوات Firestore، وإلا من هذا الجهاز
+    var list = (remoteVotes && remoteVotesKey === sel.value) ? remoteVotes : localList;
+    var st = voteStats(list, values);
+    // استطلاع واتساب: النسبة صوب كل خيار وشريط تحتها، في نفس قائمة الاختيار
+    inputs.forEach(function (input, i) {
+      var row = input.closest(".poll-option");
+      if (!row) return;
+      var pct = row.querySelector(".poll-pct");
+      var fill = row.querySelector(".poll-fill");
+      if (pct) pct.textContent = st.pcts[i] + "%";
+      if (fill) fill.style.width = st.pcts[i] + "%";
+      row.classList.toggle("poll-has-votes", st.counts[i] > 0);
+    });
+    body.innerHTML = st.total
+      ? EL("voteStatsVotes", "عدد الأصوات") + ": <b>" + st.total + "</b> · " +
+        EL("voteStatsAvg", "متوسط النجوم") + ": <b>" + (st.avgStars ? st.avgStars.toFixed(1) : "—") + "</b> ⭐" +
+        (st.moodTotal ? " · " + EL("voteStatsTotal", "المجموع") + ": <b dir=\"ltr\">100%</b>" : "")
+      : EL("voteStatsNone", "ما فيه تقييمات للحين، كن أول واحد يقيّم 😄");
+  }
+  function fillVoteForm() {
+    var sel = document.getElementById("vote-exam");
+    var form = document.getElementById("vote-form");
+    if (!sel || !form) return;
+    var mine = loadJSON("thanawi-votes", {})[sel.value];
+    form.querySelectorAll('input[name="stars"]').forEach(function (r) {
+      r.checked = !!(mine && Number(mine.stars) === Number(r.value));
+    });
+    var savedMood = mine && (mine.mood || (mine.moods && mine.moods[0]));
+    var chosenValue = savedMood ? (savedMood.value || savedMood) : "";
+    form.querySelectorAll('input[name="mood"]').forEach(function (c) { c.checked = c.value === chosenValue; });
+    document.getElementById("vote-comment").value = mine && mine.comment ? mine.comment : "";
+    renderVoteResult();
+    renderVoteStats();
+    updateVoteButton();
+    subscribeRemoteVotes();
+    subscribeRemoteComments();
+  }
+
+  // منتقي إيموجي لخانة التعليق: زر 😊 يفتح لوحة، والضغط يدخل الإيموجي مكان المؤشر
+  var EMOJI_CATS = [
+    ["وجوه ومشاعر", "😀 😁 😂 🤣 😊 😍 🤩 😎 🥳 😴 🤔 😐 😑 🙄 😬 😅 😆 😉 😋 😜 🤪 😏 😌 😔 😢 😭 😤 😡 🤯 😱 🥵 🥶 🤒 🤕 😷 🤠 🥸 🤫 🤭 🫡 🫠 🙃 😇 🥹 😮 😲 🥱 😪 🤤 😵 🥴"],
+    ["تفاعلات", "👍 👎 👏 🙌 🙏 💪 👌 ✌️ 🤞 🫶 ❤️ 🧡 💛 💚 💙 💜 🖤 🤍 💔 💯 🔥 ⭐ 🌟 ✨ 🎉 🎊 🏆 🥇 👑 💎 🚀 ⚡ 💥 👀 💬"],
+    ["دراسة وامتحانات", "📚 📖 📝 ✏️ 🖊️ 📐 📏 🧮 🔬 🧪 🌍 🎓 🏫 ⏰ ⌛ 📅 💡 🧠 🤓 📓 📒 📄 📌 📎 ✂️ 🗂️ 💻 📱 🎧 ☕ 🍵"],
+    ["أكل وطبيعة", "🍕 🍔 🍟 🌮 🍩 🍰 🍫 🍿 🧋 🥤 🍎 🍌 🍓 🌙 ☀️ 🌧️ ❄️ 🌈 🌸 🌴 🐱 🐶 🦁 🐼 🦋 🐢"],
+    ["رياضة ولعب", "⚽ 🏀 🎮 🎲 🎯 🎸 🎵 🎧 🎬 📸 🚗 ✈️ 🏖️ 🎢 🛝 🧩 ♟️ 🥊 🏋️ 🚴 🏊"]
+  ];
+  function initEmojiPicker() {
+    var btn = document.getElementById("emoji-btn");
+    var panel = document.getElementById("emoji-panel");
+    var ta = document.getElementById("vote-comment");
+    if (!btn || !panel || !ta || btn.dataset.bound) return;
+    btn.dataset.bound = "1";
+    panel.innerHTML = EMOJI_CATS.map(function (cat) {
+      return '<p class="emoji-cat">' + cat[0] + '</p><div class="emoji-grid">' +
+        cat[1].split(" ").map(function (e) {
+          return '<button type="button" class="emoji-item" aria-label="' + e + '">' + e + "</button>";
+        }).join("") + "</div>";
+    }).join("");
+    function setOpen(open) {
+      panel.hidden = !open;
+      btn.classList.toggle("open", open);
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    btn.addEventListener("click", function (ev) {
+      ev.stopPropagation();
+      if (!btn.disabled) setOpen(panel.hidden);
+    });
+    panel.addEventListener("click", function (ev) {
+      var item = ev.target.closest(".emoji-item");
+      if (!item) return;
+      var emoji = item.textContent;
+      var start = ta.selectionStart == null ? ta.value.length : ta.selectionStart;
+      var end = ta.selectionEnd == null ? ta.value.length : ta.selectionEnd;
+      ta.value = ta.value.slice(0, start) + emoji + ta.value.slice(end);
+      var pos = start + emoji.length;
+      ta.focus();
+      try { ta.setSelectionRange(pos, pos); } catch (e) {}
+      ta.dispatchEvent(new Event("input", { bubbles: true }));
+      // اللوحة تبقى مفتوحة عشان يقدر يضيف أكثر من إيموجي
+    });
+    document.addEventListener("click", function (ev) {
+      if (!panel.hidden && !ev.target.closest(".emoji-field")) setOpen(false);
+    });
+    document.addEventListener("keydown", function (ev) {
+      if (ev.key === "Escape" && !panel.hidden) setOpen(false);
+    });
+  }
+  var voteDayRendered = "", voteDayTimer = null, voteDayWatcher = null, voteOpenTimer = null;
+  function scheduleVoteDayRollover() {
+    if (voteDayTimer) clearTimeout(voteDayTimer);
+    // التقييم يفتح في منتصف وقت الامتحان: مؤقّت عند أقرب منتصف امتحان اليوم
+    if (voteOpenTimer) clearTimeout(voteOpenTimer);
+    var openAt = nextVoteOpenAt(bahrainTodayISO());
+    if (openAt) voteOpenTimer = setTimeout(initVote, Math.max(1000, openAt - Date.now() + 500));
+    var shifted = Date.now() + 3 * 3600000;
+    var nextMidnightShifted = Math.floor(shifted / 86400000) * 86400000 + 86400000;
+    voteDayTimer = setTimeout(initVote, Math.max(1000, nextMidnightShifted - shifted + 1000));
+    if (!voteDayWatcher) {
+      // احتياط إذا نام الجهاز أو تغيّرت الساعة: فحص خفيف كل نصف دقيقة
+      voteDayWatcher = setInterval(function () {
+        if (bahrainTodayISO() !== voteDayRendered) { initVote(); return; }
+        var sel = document.getElementById("vote-exam");
+        var shown = sel ? sel.querySelectorAll("option[value]:not([value=''])").length : 0;
+        if (voteExamsForDay(voteDayRendered).length !== shown) initVote();
+      }, 30000);
+    }
+  }
+  function initVote() {
+    var sel = document.getElementById("vote-exam");
+    if (!sel) return;
+    var today = bahrainTodayISO();
+    voteDayRendered = today;
+    scheduleVoteDayRollover();
+    var previous = sel.value;
+    var todays = voteExamsForDay(today);
+    // إذا اليوم ما فيه امتحانات: قسم التقييم ما يظهر أصلًا، ويظهر أول ما يبدأ يوم فيه امتحانات
+    var voteSection = document.getElementById("vote");
+    if (voteSection) voteSection.hidden = !todays.length;
+    var voteNav = document.querySelector('.main-nav a[href="#vote"]');
+    if (voteNav) voteNav.hidden = !todays.length;
+    sel.innerHTML = todays.length ? todays.map(function (e) {
+      return '<option value="' + voteKey(e) + '">' + codeText(e[2]) + " — " + e[1] + " " + fmtDate(e[0]) + "</option>";
+    }).join("") : '<option value="">' + L("voteNoExamsToday", "اليوم ما فيه امتحانات") + "</option>";
+    if (previous && todays.some(function (e) { return voteKey(e) === previous; })) sel.value = previous;
+    sel.disabled = !todays.length;
+    var note = document.getElementById("vote-day-note");
+    if (note) {
+      if (todays.length) {
+        note.hidden = true; note.textContent = "";
+      } else {
+        var nxt = nextExamDay(today);
+        note.hidden = false;
+        note.textContent = L("voteNoExamsToday", "اليوم ما فيه امتحانات") + " 😄" + (nxt
+          ? " — " + L("voteNextExamDay", "أقرب يوم امتحانات") + ": " + nxt.day + " " + fmtDate(nxt.date) +
+            "، ومواده تظهر هنا أول ما يبدأ يومه."
+          : " — " + L("voteNoMoreExams", "ما فيه أيام امتحانات جاية في الجدول."));
+      }
+    }
+    ["vote-stars-field", "vote-poll-field", "vote-comment-field", "vote-submit-btn", "vote-result", "vote-comments-wrap"]
+      .forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.hidden = !todays.length;
+      });
+    bindCommentSettings();
+    initEmojiPicker();
+    var form = document.getElementById("vote-form");
+    if (form.dataset.bound) { fillVoteForm(); return; }
+    form.dataset.bound = "1";
+    sel.addEventListener("change", fillVoteForm);
+    form.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById("vote-error");
+      if (!sel.value) {
+        err.textContent = L("voteNoExamsToday", "اليوم ما فيه امتحانات") + " 😄";
+        return;
+      }
+      var star = form.querySelector('input[name="stars"]:checked');
+      if (!star) {
+        err.textContent = L("voteIncomplete", "اختر نجومك أولًا ⭐");
+        return;
+      }
+      var moodInput = form.querySelector('input[name="mood"]:checked');
+      if (!moodInput) {
+        err.textContent = L("voteIncompleteMood", "اختر وحدة من العبارات أولًا 😄");
+        return;
+      }
+      err.textContent = "";
+      var moodLabelEl = moodInput.closest(".poll-option").querySelector(".poll-text");
+      var mood = { value: moodInput.value, label: moodLabelEl ? moodLabelEl.textContent.trim() : moodInput.value };
+      var commentText = commentsClosed ? "" : document.getElementById("vote-comment").value.trim();
+      function saveLocal() {
+        var votes = loadJSON("thanawi-votes", {});
+        if (votes[sel.value]) return false;
+        votes[sel.value] = { stars: Number(star.value), mood: mood, comment: commentText, at: new Date().toISOString() };
+        try { localStorage.setItem("thanawi-votes", JSON.stringify(votes)); } catch (e) {}
+        bumpStat("votes"); renderVoteResult(); renderVoteStats(); updateVoteButton();
+        return true;
+      }
+      if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
+        var parts = sel.value.split("|");
+        ThanawiDB.submitVote({
+          examKey: sel.value, examDate: parts[0], examCode: parts.slice(1).join("|"),
+          stars: Number(star.value), mood: mood.value, comment: commentText
+        }).then(function () {
+          votedRemote[sel.value] = true;
+          saveLocal(); updateVoteButton(); subscribeRemoteVotes(); subscribeRemoteComments();
+        }).catch(function (e) {
+          if (e && e.code === "already-voted") {
+            votedRemote[sel.value] = true; updateVoteButton();
+            err.textContent = L("voteAlready", "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅");
+            subscribeRemoteVotes(); subscribeRemoteComments();
+          } else {
+            saveLocal();
+            err.textContent = "انحفظ تقييمك على جهازك، بس ما وصل قاعدة البيانات الحين — جرّب مرة ثانية بعد شوي";
+          }
+        });
+      } else if (!saveLocal()) {
+        updateVoteButton();
+        err.textContent = L("voteAlready", "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅");
+      }
+    });
+    fillVoteForm();
+  }
+
+  // ---------- تسليم ملف للمشرف (محلي) ----------
+  function initSubmit() {
+    var sel = document.getElementById("submit-subject");
+    if (!sel) return;
+    sel.innerHTML = '<option value="">' + L("submitGeneral", "عام — يظهر في المصادر") + "</option>" +
+      SUBJECT_CODES.map(function (c) {
+        return '<option value="' + c + '">' + codeText(c) + " · " + levelName(primaryLevel(c)) + "</option>";
+      }).join("");
+    var submitForm = document.getElementById("submit-form");
+    if (submitForm.dataset.bound) return;
+    submitForm.dataset.bound = "1";
+    submitForm.addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var err = document.getElementById("submit-error");
+      var title = document.getElementById("submit-title-input").value.trim();
+      var url = document.getElementById("submit-url").value.trim();
+      var fileInput = document.getElementById("submit-file-input");
+      var file = fileInput.files && fileInput.files[0];
+      if (!title) { err.textContent = L("submitNoTitle", "اكتب عنوان الملف أولًا"); return; }
+      if (!url && !file) { err.textContent = L("submitNoFile", "ارفع الملف أو ضع رابطه أولًا"); return; }
+      if (url && !/^https?:\/\//i.test(url)) { err.textContent = L("submitBadUrl", "رابط الملف لازم يبدأ بـ https://"); return; }
+      err.textContent = "";
+      var record = {
+        title: title, subjectCode: sel.value,
+        level: sel.value ? primaryLevel(sel.value) : 0,
+        url: url, fileName: file ? file.name : "", fileSize: file ? file.size : 0,
+        senderName: document.getElementById("submit-sender").value.trim(),
+        note: document.getElementById("submit-note").value.trim(),
+        status: "pending", at: new Date().toISOString()
+      };
+      var dbReady = typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured();
+      // الملف الصغير (حتى ~600KB) يوصل المشرف داخل قاعدة البيانات نفسها؛
+      // الأكبر يحتاج رابطًا لأن تخزين الملفات غير مفعّل.
+      if (dbReady && file && !url && file.size > 600000) {
+        err.textContent = "الملف كبير شوي — ارفعه على Drive وحط رابطه هنا عشان يوصل المشرف";
+        return;
+      }
+      function finish(remoteOk) {
+        var subs = loadJSON("thanawi-submissions", []);
+        subs.push(record);
+        try { localStorage.setItem("thanawi-submissions", JSON.stringify(subs)); } catch (e) {}
+        bumpStat("submissions");
+        document.getElementById("submit-result").innerHTML =
+          '<p class="ok">' + L("submitDone", "وصل ملفك ✅ بيظهر في الموقع بعد مراجعة المشرف واعتماده.") + "</p>" +
+          (dbReady && !remoteOk ? "<p>انحفظ على جهازك بس، ما وصل المشرف الحين — جرّب مرة ثانية بعد شوي</p>" : "");
+        ev.target.reset();
+      }
+      if (!dbReady) { finish(false); return; }
+      function send(fileDataUrl) {
+        record.fileDataUrl = fileDataUrl || "";
+        ThanawiDB.createSubmission(record).then(function (id) {
+          record.remoteId = id; finish(true);
+        }).catch(function () { finish(false); });
+      }
+      if (file && !url) {
+        var reader = new FileReader();
+        reader.onload = function () { send(String(reader.result || "")); };
+        reader.onerror = function () { finish(false); };
+        reader.readAsDataURL(file);
+      } else {
+        send("");
+      }
+    });
+  }
+
+  function initLevels() {
+    [1, 2, 3].forEach(function (lv) {
+      var el = document.getElementById("count-level-" + lv);
+      if (el) el.innerHTML = filterSubjects(SUBJECT_CODES, "", lv, 0).length +
+        " " + EL("statSubjects", "مادة");
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-pick-level]"), function (btn) {
+      btn.addEventListener("click", function () {
+        var lv = Number(btn.getAttribute("data-pick-level"));
+        state.level = lv; state.query = "";
+        document.getElementById("search").value = "";
+        document.querySelectorAll(".year-filter .chip").forEach(function (c) {
+          c.classList.toggle("active", Number(c.getAttribute("data-level")) === lv);
+        });
+        renderSubjects();
+        document.getElementById("subjects").scrollIntoView({ behavior: "smooth" });
+      });
+    });
+  }
+
+
+  // عدّاد زوار حقيقي عبر Firestore: زيارة واحدة لكل جلسة متصفح،
+  // وزائر فريد لكل جهاز. بلا إعداد قاعدة بيانات يبقى الرقم «—» دون أرقام وهمية.
+  function initVisitorCounter() {
+    var uniqueEl = document.getElementById("visitor-unique");
+    var visitsEl = document.getElementById("visitor-visits");
+    if (!uniqueEl || !visitsEl) return;
+    if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) return;
+    ThanawiDB.subscribeVisitorStats(function (s) {
+      window.__thanawiVisitorStats = { visits: Number(s.visits || 0), uniqueVisitors: Number(s.uniqueVisitors || 0) };
+      uniqueEl.textContent = Number(s.uniqueVisitors || 0).toLocaleString("en-US");
+      visitsEl.textContent = Number(s.visits || 0).toLocaleString("en-US");
+    }, function () { uniqueEl.textContent = "—"; visitsEl.textContent = "—"; });
+    var counted = false;
+    try { counted = sessionStorage.getItem("thanawi-visit-counted") === "1"; } catch (e) {}
+    if (!counted) {
+      ThanawiDB.recordVisit().then(function () {
+        try { sessionStorage.setItem("thanawi-visit-counted", "1"); } catch (e) {}
+      }).catch(function () {});
+    }
+  }
+
+  function init() {
+    renderStats(); renderSubjects(); renderExams(); renderGolden(); initLevels(); initVote(); initSubmit(); bumpStat("visits"); initVisitorCounter();
+    document.getElementById("search").addEventListener("input", function (ev) {
+      state.query = ev.target.value; renderSubjects();
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".year-filter .chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        document.querySelectorAll(".year-filter .chip").forEach(function (c) { c.classList.remove("active"); });
+        chip.classList.add("active");
+        state.level = Number(chip.getAttribute("data-level"));
+        renderSubjects();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll(".sem-filter .chip"), function (chip) {
+      chip.addEventListener("click", function () {
+        document.querySelectorAll(".sem-filter .chip").forEach(function (c) { c.classList.remove("active"); });
+        chip.classList.add("active");
+        state.sem = Number(chip.getAttribute("data-sem"));
+        renderSubjects();
+      });
+    });
+    var subjectParam = new URLSearchParams(location.search).get("subject");
+    if (subjectParam && SUBJECT_CODES.indexOf(subjectParam) !== -1) openSubject(subjectParam);
+    document.getElementById("toggle-subjects").addEventListener("click", function () {
+      state.expanded = !state.expanded; renderSubjects();
+    });
+    var pastBox = document.getElementById("past-exams");
+    document.getElementById("toggle-past").addEventListener("click", function () {
+      pastBox.hidden = !pastBox.hidden;
+      this.textContent = pastBox.hidden ? L("showPast", "عرض الامتحانات السابقة أيضًا") : L("hidePast", "إخفاء الامتحانات السابقة");
+    });
+    var dialog = document.getElementById("subject-dialog");
+    document.getElementById("dialog-close").addEventListener("click", function () { dialog.hidden = true; });
+    dialog.addEventListener("click", function (ev) { if (ev.target === dialog) dialog.hidden = true; });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") dialog.hidden = true; });
+    Array.prototype.forEach.call(document.querySelectorAll('.main-nav a[href^="#"]'), function (a) {
+      a.addEventListener("click", function () {
+        var target = document.querySelector(a.getAttribute("href"));
+        if (target && target.tagName === "DETAILS") target.open = true;
+        if (target && target.closest && target.closest("details")) target.closest("details").open = true;
+      });
+    });
+    if (typeof SiteAdmin !== "undefined") {
+      SiteAdmin.onLabelsChanged = function () {
+        renderStats(); renderSubjects(); renderExams(); renderGolden(); initLevels(); initVote(); initSubmit(); bumpStat("visits");
+        if (currentSubjectCode && !document.getElementById("subject-dialog").hidden) openSubject(currentSubjectCode);
+        document.getElementById("toggle-past").textContent =
+          pastBox.hidden ? L("showPast", "عرض الامتحانات السابقة أيضًا") : L("hidePast", "إخفاء الامتحانات السابقة");
+      };
+    }
+  }
+
+  if (typeof document !== "undefined" && document.getElementById("subject-grid")) init();
+  if (typeof module !== "undefined" && module.exports) {
+    module.exports = { filterSubjects: filterSubjects, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay };
+  }
+})();

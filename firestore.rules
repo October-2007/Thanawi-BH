@@ -1,0 +1,296 @@
+rules_version = '2';
+
+// قواعد أمان Firestore لموقع Thanawi BH
+// قبل النشر: استبدل smurtadha2007sr@gmail.com ببريد Google الخاص بالمشرف،
+// نفس البريد المكتوب في firebase-config.js (THANAWI_ADMIN_EMAIL).
+// كلمة سر لوحة المشرف داخل الموقع ليست حماية للقاعدة؛ الحماية هنا بحساب Google.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email == 'smurtadha2007sr@gmail.com'
+          || request.auth.token.admin == true
+        );
+    }
+
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function validExamFields(d) {
+      return d.examKey is string && d.examKey.size() <= 80
+        && d.examKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}\\|.+$')
+        && d.examCode is string && d.examCode.size() >= 2 && d.examCode.size() <= 20
+        && d.examDate is string
+        && d.examDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && d.examKey == d.examDate + '|' + d.examCode;
+    }
+
+    function validVote(d) {
+      return validExamFields(d)
+        && d.uid == request.auth.uid
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.mood in ['easy', 'early', 'hard-ok', 'cover', 'retry']
+        && d.updatedAt is timestamp
+        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'stars', 'mood', 'createdAt', 'updatedAt']);
+    }
+
+    // أصوات التقييم: النتائج عامة للكل، وصوت واحد لكل شخص/جهاز لكل امتحان
+    // بمستند ثابت <examDate>_<examCode>__<uid>. لا تعديل، والحذف للمشرف فقط.
+    match /votes/{voteId} {
+      allow get, list: if true;
+      allow create: if signedIn()
+        && validVote(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasAll(['examKey', 'examCode', 'examDate', 'uid', 'stars', 'mood', 'createdAt', 'updatedAt'])
+        && voteId == request.resource.data.examDate + '_' + request.resource.data.examCode + '__' + request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    function validComment(d) {
+      return validExamFields(d)
+        && d.uid == request.auth.uid
+        && d.comment is string && d.comment.size() >= 1 && d.comment.size() <= 1000
+        && d.stars is int && d.stars >= 1 && d.stars <= 5
+        && d.mood in ['easy', 'early', 'hard-ok', 'cover', 'retry']
+        && d.updatedAt is timestamp
+        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'stars', 'mood', 'createdAt', 'updatedAt']);
+    }
+
+    function commentsClosed() {
+      return exists(/databases/$(database)/documents/siteSettings/comments)
+        && get(/databases/$(database)/documents/siteSettings/comments).data.closed == true;
+    }
+
+    // إعداد إغلاق التعليقات على الموقع كله: قراءة عامة، وكتابة للأدمن فقط.
+    match /siteSettings/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId == 'comments'
+        && request.resource.data.closed is bool
+        && request.resource.data.updatedAt is timestamp
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['closed', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+
+    // تعليقات التقييم: تظهر للكل مثل مواقع التواصل، وتعليق واحد لكل شخص
+    // مع صوته بمستند ثابت. لا تعديل، والحذف للمشرف فقط.
+    match /voteComments/{commentId} {
+      allow get, list: if true;
+      allow create: if signedIn()
+        && !commentsClosed()
+        && validComment(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasAll(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'stars', 'mood', 'createdAt', 'updatedAt'])
+        && commentId == request.resource.data.examDate + '_' + request.resource.data.examCode + '__' + request.auth.uid;
+      allow update: if false;
+      allow delete: if isAdmin();
+    }
+
+    // لايك/دس لايك على التعليقات: واحد لكل شخص على كل تعليق بمستند ثابت
+    // <commentId>__<uid>، قابل للتبديل أو الإلغاء، والأعداد تظهر للكل.
+    // لا يقدر أحد يعدّل تعليق غيره أو تفاعل غيره، ويقدر يتفاعل مع تعليقه هو بعد.
+    function validReaction(d) {
+      return d.uid == request.auth.uid
+        && d.commentId is string && d.commentId.size() >= 3 && d.commentId.size() <= 160
+        && d.examKey is string && d.examKey.size() <= 80
+        && d.examKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}\\|.+$')
+        && d.reaction in ['like', 'dislike']
+        && d.updatedAt is timestamp
+        && d.keys().hasOnly(['commentId', 'examKey', 'uid', 'reaction', 'createdAt', 'updatedAt']);
+    }
+    function reactionComment(d) {
+      return get(/databases/$(database)/documents/voteComments/$(d.commentId)).data;
+    }
+    match /commentReactions/{reactionId} {
+      allow get, list: if true;
+      allow create: if signedIn()
+        && validReaction(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'reaction', 'createdAt', 'updatedAt'])
+        && reactionId == request.resource.data.commentId + '__' + request.auth.uid
+        && exists(/databases/$(database)/documents/voteComments/$(request.resource.data.commentId))
+        && reactionComment(request.resource.data).examKey == request.resource.data.examKey;
+      allow update: if isOwner(resource.data.uid)
+        && validReaction(request.resource.data)
+        && request.resource.data.commentId == resource.data.commentId
+        && request.resource.data.examKey == resource.data.examKey
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && reactionId == request.resource.data.commentId + '__' + request.auth.uid;
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
+// تفاعل إيموجي واحد بس لكل شخص على كل تعليق بمستند ثابت
+    // <commentId>__<uid>: اختيار ثانٍ يبدّل الأول، والضغط على نفسه يلغيه.
+    // المستندات القديمة المتعددة <commentId>__<uid>__<emoji> تبقى مقروءة
+    // (العرض يحسب واحدًا لكل شخص) وقابلة للمحي من صاحبها أو المشرف.
+    // الإيموجي من لوحة الموقع
+    // فقط، والأعداد تظهر للكل. لا تعديل تفاعل غيره، ويقدر يتفاعل مع تعليقه هو بعد،
+    // والحذف لصاحبه أو المشرف (مع حذف التعليق نفسه).
+    function validEmojiReaction(d) {
+      return d.uid == request.auth.uid
+        && d.commentId is string && d.commentId.size() >= 3 && d.commentId.size() <= 160
+        && d.examKey is string && d.examKey.size() <= 80
+        && d.examKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}\\|.+$')
+        && d.emoji in [
+          '😀', '😁', '😂', '🤣', '😊', '😍', '🤩', '😎', '🥳', '😴', '🤔', '😐', '😑', '🙄', '😬', '😅', '😆', '😉', '😋', '😜', '🤪', '😏',
+          '😌', '😔', '😢', '😭', '😤', '😡', '🤯', '😱', '🥵', '🥶', '🤒', '🤕', '😷', '🤠', '🥸', '🤫', '🤭', '🫡', '🫠', '🙃', '😇', '🥹',
+          '😮', '😲', '🥱', '😪', '🤤', '😵', '🥴', '👍', '👎', '👏', '🙌', '🙏', '💪', '👌', '✌️', '🤞', '🫶', '❤️', '🧡', '💛', '💚',
+          '💙', '💜', '🖤', '🤍', '💔', '💯', '🔥', '⭐', '🌟', '✨', '🎉', '🎊', '🏆', '🥇', '👑', '💎', '🚀', '⚡', '💥', '👀', '💬', '📚',
+          '📖', '📝', '✏️', '🖊️', '📐', '📏', '🧮', '🔬', '🧪', '🌍', '🎓', '🏫', '⏰', '⌛', '📅', '💡', '🧠', '🤓', '📓', '📒', '📄',
+          '📌', '📎', '✂️', '🗂️', '💻', '📱', '🎧', '☕', '🍵', '🍕', '🍔', '🍟', '🌮', '🍩', '🍰', '🍫', '🍿', '🧋', '🥤', '🍎', '🍌',
+          '🍓', '🌙', '☀️', '🌧️', '❄️', '🌈', '🌸', '🌴', '🐱', '🐶', '🦁', '🐼', '🦋', '🐢', '⚽', '🏀', '🎮', '🎲', '🎯', '🎸', '🎵',
+          '🎬', '📸', '🚗', '✈️', '🏖️', '🎢', '🛝', '🧩', '♟️', '🥊', '🏋️', '🚴', '🏊'
+        ]
+        && d.updatedAt is timestamp
+        && d.keys().hasOnly(['commentId', 'examKey', 'uid', 'emoji', 'createdAt', 'updatedAt']);
+    }
+    match /commentEmojiReactions/{reactionId} {
+      allow get, list: if true;
+      // إيموجي واحد بس لكل شخص على كل تعليق: المستند الثابت
+      // <commentId>__<uid>، والتبديل تعديل على نفس المستند. المستندات
+      // القديمة المتعددة لا تُنشأ ولا تُعدّل بعد، بس صاحبها يقدر يمحيها.
+      allow create: if signedIn()
+        && validEmojiReaction(request.resource.data)
+        && request.resource.data.createdAt is timestamp
+        && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'emoji', 'createdAt', 'updatedAt'])
+        && reactionId == request.resource.data.commentId + '__' + request.auth.uid
+        && exists(/databases/$(database)/documents/voteComments/$(request.resource.data.commentId))
+        && reactionComment(request.resource.data).examKey == request.resource.data.examKey;
+      allow update: if isOwner(resource.data.uid)
+        && validEmojiReaction(request.resource.data)
+        && request.resource.data.keys().hasAll(['commentId', 'examKey', 'uid', 'emoji', 'createdAt', 'updatedAt'])
+        && request.resource.data.commentId == resource.data.commentId
+        && request.resource.data.examKey == resource.data.examKey
+        && request.resource.data.uid == resource.data.uid
+        && reactionId == request.resource.data.commentId + '__' + request.auth.uid;
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
+    function validSubmission(d) {
+      return d.uid == request.auth.uid
+        && d.title is string && d.title.size() >= 1 && d.title.size() <= 200
+        && d.subjectCode is string && d.subjectCode.size() <= 20
+        && d.level is int && d.level >= 0 && d.level <= 3
+        && d.url is string && d.url.size() <= 2000
+        && (d.url == '' || d.url.matches('^https://.+'))
+        && d.fileName is string && d.fileName.size() <= 200
+        && d.fileSize is int && d.fileSize >= 0 && d.fileSize <= 10485760
+        && d.fileDataUrl is string && d.fileDataUrl.size() <= 850000
+        && (d.fileDataUrl == '' || d.fileDataUrl.matches('^data:(application/pdf|image/png|image/jpeg|image/webp|text/plain);base64,.+'))
+        && (d.url != '' || d.fileDataUrl != '')
+        && d.senderName is string && d.senderName.size() <= 100
+        && d.note is string && d.note.size() <= 1000
+        && d.status == 'pending'
+        && d.createdAt == request.time
+        && d.keys().hasOnly(['title', 'subjectCode', 'level', 'url', 'fileName', 'fileSize',
+                             'fileDataUrl', 'senderName', 'note', 'status', 'uid', 'createdAt']);
+    }
+
+    // تسليمات الزوار: إنشاء فقط للزائر، والقراءة والمراجعة للمشرف فقط.
+    match /submissions/{submissionId} {
+      allow create: if signedIn() && validSubmission(request.resource.data);
+      allow get, list: if isAdmin();
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'reviewedAt', 'reviewedBy'])
+        && request.resource.data.status in ['pending', 'approved', 'rejected']
+        && request.resource.data.reviewedAt == request.time
+        && request.resource.data.reviewedBy == request.auth.uid;
+      allow delete: if isAdmin();
+    }
+
+    // تعديلات المشرف على نصوص الموقع: قراءة عامة، وكتابة للمشرف فقط.
+    match /siteContent/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isAdmin()
+        && docId == 'main'
+        && request.resource.data.content is map
+        && request.resource.data.content.keys().hasOnly(['texts', 'links', 'labels', 'goldenExtra', 'voteVersion', 'examEdits', 'examExtra', 'examDeleted', 'goldenEdits', 'subjectNames', 'autoTexts', 'sectionOrder', 'subjectFilesExtra'])
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.updatedBy == request.auth.uid
+        && request.resource.data.keys().hasOnly(['content', 'updatedAt', 'updatedBy']);
+      allow delete: if false;
+    }
+
+
+    // عدّاد الزوار: زيارات وزوار فريدون. الزيادة مقيدة بمعاملة واحدة تربط
+    // مستند الزائر (visitors/<uid>) بمجموع الموقع (siteStats/main) عبر getAfter،
+    // فلا زيادة للمجموع دون زيادة زيارات نفس الجهاز، ولا حذف ولا تعديل حر.
+    function visitorAfter() {
+      return getAfter(/databases/$(database)/documents/visitors/$(request.auth.uid)).data;
+    }
+    function visitorBeforeExists() {
+      return exists(/databases/$(database)/documents/visitors/$(request.auth.uid));
+    }
+    function statsAfter() {
+      return getAfter(/databases/$(database)/documents/siteStats/main).data;
+    }
+    function statsBeforeExists() {
+      return exists(/databases/$(database)/documents/siteStats/main);
+    }
+
+    match /visitors/{visitorId} {
+      allow get: if isOwner(visitorId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if signedIn() && visitorId == request.auth.uid
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.visits == 1
+        && request.resource.data.firstSeen == request.time
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.keys().hasOnly(['uid', 'visits', 'firstSeen', 'lastSeen'])
+        && statsAfter().visits == (statsBeforeExists()
+             ? get(/databases/$(database)/documents/siteStats/main).data.visits + 1 : 1)
+        && statsAfter().uniqueVisitors == (statsBeforeExists()
+             ? get(/databases/$(database)/documents/siteStats/main).data.uniqueVisitors + 1 : 1);
+      allow update: if isOwner(visitorId)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.visits == resource.data.visits + 1
+        && request.resource.data.firstSeen == resource.data.firstSeen
+        && request.resource.data.lastSeen == request.time
+        && request.resource.data.keys().hasOnly(['uid', 'visits', 'firstSeen', 'lastSeen'])
+        && statsAfter().visits == get(/databases/$(database)/documents/siteStats/main).data.visits + 1
+        && statsAfter().uniqueVisitors == get(/databases/$(database)/documents/siteStats/main).data.uniqueVisitors;
+      allow delete: if false;
+    }
+
+    match /siteStats/{docId} {
+      allow get: if true;
+      allow list: if false;
+      allow create: if signedIn() && docId == 'main'
+        && request.resource.data.visits == 1
+        && request.resource.data.uniqueVisitors == 1
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly(['visits', 'uniqueVisitors', 'updatedAt'])
+        && visitorAfter().uid == request.auth.uid
+        && visitorAfter().visits == 1;
+      allow update: if signedIn() && docId == 'main'
+        && request.resource.data.visits == resource.data.visits + 1
+        && request.resource.data.uniqueVisitors ==
+             resource.data.uniqueVisitors + (visitorBeforeExists() ? 0 : 1)
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly(['visits', 'uniqueVisitors', 'updatedAt'])
+        && visitorAfter().uid == request.auth.uid
+        && visitorAfter().visits == (visitorBeforeExists()
+             ? get(/databases/$(database)/documents/visitors/$(request.auth.uid)).data.visits + 1 : 1);
+      allow delete: if false;
+    }
+
+    // أي مجموعة أخرى مغلقة تمامًا.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
