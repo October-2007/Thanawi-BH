@@ -879,7 +879,7 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 
 /* بثوث اليوم مدمجة متناسقة + زر القناة بارز فوقها */
 .ad-head{display:flex;justify-content:center}
-.ad-channel{display:inline-flex;width:min(520px,100%);min-height:48px;visibility:visible;opacity:1}
+.ad-channel{display:inline-flex!important;width:min(520px,100%);min-height:48px;visibility:visible!important;opacity:1!important}
 .ad-next{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem;padding:.4rem .7rem}
 .ad-next-row{padding:.22rem 0;gap:.45rem;flex-wrap:nowrap;min-width:0}
 .ad-next-row:nth-child(n+3){border-top:1px dashed var(--border)}
