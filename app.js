@@ -578,9 +578,10 @@
     if (end <= start) end += 3600000;
     return { start: start, end: end };
   }
-  function goldenCountdownHTML(g, cls) {
+  function goldenCountdownHTML(g, cls, hideAfter) {
     var t = goldenTimes(g); if (!t) return "";
-    return '<span class="countdown ' + (cls || "") + '" data-countdown data-kind="broadcast" data-start="' + t.start + '" data-end="' + t.end + '">' +
+    return '<span class="countdown ' + (cls || "") + '" data-countdown data-kind="broadcast" data-start="' + t.start + '" data-end="' + t.end + '"' +
+      (hideAfter ? ' data-hide-after="' + hideAfter + '"' : "") + ">" +
       countdownText(t.start, t.end, "broadcast") + "</span>";
   }
   function joinBtnHTML(g, lv, style) {
@@ -602,6 +603,8 @@
       node.classList.toggle("is-live", st === "live");
       node.classList.toggle("is-ended", st === "ended");
       if (node.getAttribute("data-state") && node.getAttribute("data-state") !== st) rerender = true;
+      var hideAfter = Number(node.getAttribute("data-hide-after") || 0);
+      if (hideAfter && Date.now() >= hideAfter) rerender = true;
       node.setAttribute("data-state", st);
     });
     // عند عبور البداية/النهاية: إعادة رسم عشان الزر ينفصل ويصير رمادي فورًا
@@ -643,9 +646,15 @@
     var upcoming = active.length;
     var nextBox = document.getElementById("ad-next-broadcast");
     if (nextBox) {
-      // بثوث اليوم كلها تبين حتى المنتهية منها (رمادية ومكتوب انتهى)،
-      // وإذا ما فيه بث اليوم يبين أقرب بثين قادمين، مرتبين بالوقت.
-      var todayList = all.filter(function (g) { return g.date === today; });
+      // بثوث اليوم تبين فوق حتى المنتهية منها (رمادية ومكتوب انتهى) حتى مرور 3 ساعات من بدء البث،
+      // وبعد مرور 3 ساعات من بدئه تختفي من فوق (وتبقى في قائمة البثوث).
+      // وإذا ما فيه بث يبين اليوم يبين أقرب بثين قادمين، مرتبين بالوقت.
+      var nowMs = Date.now();
+      var todayList = all.filter(function (g) {
+        if (g.date !== today) return false;
+        var gt = goldenTimes(g);
+        return !gt || nowMs < gt.start + 3 * 3600000;
+      });
       var shown = todayList.length ? todayList
         : active.slice(0, 2);
       if (shown.length) {
@@ -658,7 +667,7 @@
               '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
               '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
               (nxtEnded ? '<span class="past-badge">انتهى</span>' : "") +
-              goldenCountdownHTML(nxt, "ad-countdown") + joinBtnHTML(nxt, nlv) +
+              goldenCountdownHTML(nxt, "ad-countdown", (function () { var gt = goldenTimes(nxt); return gt ? gt.start + 3 * 3600000 : 0; })()) + joinBtnHTML(nxt, nlv) +
               "</span>";
           }).join("");
       } else { nextBox.innerHTML = ""; }
