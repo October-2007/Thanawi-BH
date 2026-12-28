@@ -768,6 +768,9 @@ body.admin-editing .file-admin-delete{display:inline-block;background:none;borde
 .complaint-choice small{font-weight:500;color:var(--muted,#666);line-height:1.6}
 .complaint-choice[aria-pressed="true"]{border-color:var(--blue,#0047ab);background:#eef3ff;box-shadow:0 0 0 2px rgba(0,71,171,.15)}
 #complaint-choice-admin[aria-pressed="true"]{border-color:var(--green,#00a651);background:#eef7ee;box-shadow:0 0 0 2px rgba(0,166,81,.15)}
-.admin-whatsapp-list{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:.5rem}
-.admin-whatsapp-btn{background:#25d366;color:#063b1e!important;border-color:#25d366;text-decoration:none;font-weight:800}
+.admin-whatsapp-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.5rem}
+.admin-whatsapp-btn{display:block;background:#25d366;color:#063b1e!important;border-color:#25d366;text-decoration:none;font-weight:800;text-align:center;white-space:nowrap;min-width:0;padding:.5rem .3rem;font-size:.88rem;line-height:1.4}
+.admin-whatsapp-btn [dir="ltr"]{display:block;font-size:.84rem}
+@media (max-width:640px){.admin-whatsapp-list{gap:.35rem}.admin-whatsapp-btn{padding:.45rem .12rem;font-size:.74rem;border-radius:16px}.admin-whatsapp-btn [dir="ltr"]{font-size:.68rem;letter-spacing:-.02em}}
+@media (max-width:380px){.admin-whatsapp-btn{font-size:.68rem}.admin-whatsapp-btn [dir="ltr"]{font-size:.62rem}}
 @media (max-width:640px){.complaints-choices{grid-template-columns:1fr}}
