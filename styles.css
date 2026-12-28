@@ -876,3 +876,24 @@ body.home .ai-search-results{max-width:680px;margin-inline:auto}
 .golden-card.past{filter:grayscale(1)}
 .join-btn.join-disabled{background:#bdbdbd!important;color:#f5f5f5;cursor:not-allowed;pointer-events:none;box-shadow:none}
 .ad-next-row{flex-wrap:wrap}
+
+/* بثوث اليوم مدمجة متناسقة + زر القناة بارز فوقها */
+.ad-head{display:flex;justify-content:center}
+.ad-channel{display:inline-flex;width:min(520px,100%);min-height:48px;visibility:visible;opacity:1}
+.ad-next{display:grid;grid-template-columns:1fr 1fr;gap:0 .9rem;padding:.4rem .7rem}
+.ad-next-row{padding:.22rem 0;gap:.45rem;flex-wrap:nowrap;min-width:0}
+.ad-next-row:nth-child(n+3){border-top:1px dashed var(--border)}
+.ad-next-code{font-size:.95rem}
+.ad-next-meta{font-size:.82rem}
+.ad-countdown{font-size:.72rem;padding:.08rem .5rem}
+.ad-next .join-btn{padding:.24rem .7rem;font-size:.8rem}
+@media (max-width:640px){
+  .ad-channel{width:min(340px,100%);min-height:46px}
+  .ad-next{grid-template-columns:1fr;padding:.35rem .55rem}
+  .ad-next-row{padding:.18rem 0;gap:.4rem}
+  .ad-next-row:nth-child(n+2){border-top:1px dashed var(--border)}
+  .ad-next-code{font-size:.92rem}
+  .ad-next-meta{font-size:.8rem}
+  .ad-countdown{font-size:.7rem;padding:.06rem .45rem}
+  .ad-next .join-btn{padding:.2rem .6rem;font-size:.78rem}
+}
