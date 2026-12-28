@@ -1,5 +1,5 @@
 // بحث ذكي في الرئيسية: يفهم كلام الطالب بلهجته وأخطاءه الإملائية
-// ويوصله مباشرة للمادة أو الامتحان أو الحافلة أو البث أو الحاسبة أو الشكاوى.
+// ويوصله مباشرة لملف الملخص/الامتحان باسمه أو اسم صاحبه، أو للمادة أو الامتحان أو البث.
 // بحث ذكي بقواعد ومطابقة كلمات داخل المتصفح، مو ذكاء اصطناعي حي.
 (function () {
   "use strict";
@@ -66,7 +66,10 @@
     });
   }
   function subjectCode(text) {
-    var m = String(text || "").match(/([؀-ۿ]{2,4})\s?(\d{3})/);
+    var t = String(text || "").replace(/[٠-٩]/g, function (d) {
+      return "٠١٢٣٤٥٦٧٨٩".indexOf(d);
+    });
+    var m = t.match(/([؀-ۿ]{2,4})\s?(\d{3})/);
     return m ? m[1] + m[2] : "";
   }
   function codes() { return typeof SUBJECT_CODES !== "undefined" ? SUBJECT_CODES : []; }
@@ -157,6 +160,101 @@
   }
   function subjHref(code) { return "?subject=" + encodeURIComponent(code) + "#subjects"; }
 
+  // أسماء ملفات الملخصات والامتحانات السابقة وأصحابها كما هي في اسم الملف/بياناته
+  var FILE_ALIASES = {
+    "romisaa":"رميساء", "rumaisa":"رميساء", "elhaw":"الحو", "alhaw":"الحو",
+    "mahmoud":"محمود", "mustafa":"مصطفى", "basil":"باسل", "alsabody":"الصابودي",
+    "wael":"وائل", "aldasogy":"الدسوقي", "abdulillah":"عبدالله", "ali":"علي"
+  };
+  function fileNorm(s) {
+    var t = String(s || "").replace(/[٠-٩]/g, function (d) {
+      return "٠١٢٣٤٥٦٧٨٩".indexOf(d);
+    }).replace(/([؀-ۿ])(\d)/g, "$1 $2").replace(/(\d)([؀-ۿ])/g, "$1 $2");
+    return norm(t).split(" ").map(function (w) { return FILE_ALIASES[w] || w; }).join(" ");
+  }
+  function fileKind(group, type) {
+    if (/^دروس(\s|$)/.test(String(group || "").trim())) return "recording";
+    if (/امتحان|اختبار|final exam/i.test(group || "") ||
+        /امتحان|إجابة|محاكاة/.test(type || "")) return "exam";
+    return "summary";
+  }
+  function allFiles() {
+    var out = [];
+    if (typeof SUBJECT_FILES !== "undefined") SUBJECT_FILES.forEach(function (f) {
+      out.push({ code: f[0], title: f[1], url: f[2], group: f[3] || "",
+                 kind: fileKind(f[3], "") });
+    });
+    if (typeof ALMANAHJ_FILES !== "undefined") ALMANAHJ_FILES.forEach(function (f) {
+      out.push({ code: f.code || "", title: f.title, url: f.url,
+                 group: f.type || "", kind: fileKind("", f.type) });
+    });
+    // ملفات أضافها المشرف/اعتمدها وتننشر للكل
+    if (typeof SiteAdmin !== "undefined" && SiteAdmin.subjectFilesExtra) {
+      codes().forEach(function (c) {
+        ["summary", "exam"].forEach(function (kind) {
+          SiteAdmin.subjectFilesExtra(c, kind).forEach(function (f) {
+            out.push({ code: c, title: f.title, url: f.url, group: "", kind: kind });
+          });
+        });
+      });
+    }
+    return out;
+  }
+  var FILE_GENERIC = { "ابي":1, "اين":1, "كيف":1, "متى":1, "ملخص":1, "امتحان":1,
+    "سابق":1, "ملف":1, "رابط":1, "ماده":1, "مفقود":1, "بث":1, "كتاب":1,
+    "مطلوبه":1, "مطلوب":1, "حافله":1, "معدل":1, "قروب":1, "واتساب":1,
+    "ادمن":1, "في":1, "من":1, "على":1, "الى":1, "عن":1, "مع":1, "او":1,
+    "pdf":1, "mp4":1, "ال":1 };
+  function fileResults(query, code, wantSummary, wantPast) {
+    var toks = fileNorm(query).split(" ").filter(Boolean);
+    var codePrefix = code ? norm(code.replace(/\d+$/, "")) : "";
+    var codeNum = code ? code.replace(/^\D+/, "") : "";
+    var specific = toks.filter(function (tok) {
+      return !FILE_GENERIC[tok] && tok !== codePrefix && tok !== codeNum &&
+             tok !== norm(code) && tok.length >= 2;
+    });
+    if (!specific.length) return [];
+    var phrase = specific.join(" ");
+    var scored = [];
+    allFiles().forEach(function (f) {
+      if (code && f.code !== code) return;
+      var titleNorm = fileNorm(f.title);
+      var titleToks = titleNorm.split(" ").filter(Boolean);
+      var hay = titleNorm + " " + fileNorm(f.code) + " " + fileNorm(f.group);
+      var score = 0, matched = 0;
+      specific.forEach(function (tok) {
+        var best = 0;
+        titleToks.forEach(function (tt) {
+          var m = tokenMatch(tok, tt);
+          if (m > best) best = m;
+          if (tt.length >= 3 && tok.length >= 3 &&
+              (tt.indexOf(tok) !== -1 || tok.indexOf(tt) !== -1)) best = Math.max(best, 2);
+        });
+        if (best) { matched++; score += best * 14; }
+      });
+      if (!matched) return;
+      // سؤال من كلمتين أو أكثر لازم يطابق أغلب كلماته، عشان ما تطلع ملفات غلط
+      if (specific.length > 1 && matched < Math.ceil(specific.length * 0.6)) return;
+      if (matched === specific.length) score += 45;
+      if (phrase.length >= 3 && titleNorm.indexOf(phrase) !== -1) score += 55;
+      if (titleNorm.indexOf(specific[0]) === 0) score += 12;
+      if (code && f.code === code) score += 35;
+      if (wantPast && f.kind === "exam") score += 18;
+      if (wantSummary && f.kind === "summary") score += 18;
+      if (hay.indexOf(phrase) !== -1 && titleNorm.indexOf(phrase) === -1) score += 8;
+      scored.push({ file: f, score: score });
+    });
+    scored.sort(function (a, b) {
+      return b.score - a.score || a.file.title.localeCompare(b.file.title, "ar");
+    });
+    var seen = {}, out = [];
+    scored.forEach(function (x) {
+      var k = x.file.code + "|" + fileNorm(x.file.title);
+      if (!seen[k]) { seen[k] = 1; out.push(x); }
+    });
+    return out.slice(0, 5);
+  }
+
   function search(query, nowOverride) {
     var t = norm(query), toks = t.split(" ").filter(Boolean);
     if (!toks.length) return [];
@@ -182,6 +280,19 @@
     var wantComplaint = has(toks, ["شكوى", "شكاوى", "مشكله", "ادمن", "مساعده", "ساعدني", "رقم", "تلفون", "هاتف", "صاحب", "تواصل"]);
     var wantGroup = has(toks, ["قروب", "قناه", "انضم", "واتساب"]);
     var wantRating = has(toks, ["تقييم", "نجوم", "تصويت", "تعليق"]);
+
+    // الملف المطابق باسمه أو اسم صاحبه أولًا، ثم بطاقة المادة
+    fileResults(query, code, wantSummary, wantPast).forEach(function (x) {
+      var f = x.file;
+      var kindLabel = f.kind === "exam" ? "امتحان سابق" :
+                      f.kind === "recording" ? "تسجيل درس" : "ملخص";
+      add(300 + x.score, f.kind === "exam" ? "📝" : f.kind === "recording" ? "🎥" : "📄",
+        f.title.replace(/\.(pdf|mp4)$/i, ""),
+        (f.code || "عام") + " · " + kindLabel +
+          (f.group && fileNorm(f.group) !== fileNorm(kindLabel) &&
+           f.group !== "ملخصات" && f.group !== "امتحانات سابقة" ? " · " + f.group : ""),
+        f.url, true);
+    });
 
     // مواد مطابقة: رمز كامل أو اسم مادة أو خطأ إملائي
     var matched = [];
