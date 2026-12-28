@@ -200,10 +200,18 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
 
 /* اللافتة الإعلانية والبثوث */
 .ad-banner{background:linear-gradient(135deg,var(--green-light),var(--card) 55%,var(--blue-light));
-  border:1.5px solid var(--border);box-shadow:0 2px 10px rgba(17,17,17,.07);border-radius:20px;padding:1rem 1.1rem;text-align:center;margin-top:.4rem}
-.ad-kicker{margin:0;color:var(--muted);font-weight:700;font-size:.92rem}
-.ad-title{margin:.15rem 0 .3rem;font-size:clamp(1.35rem,5vw,1.8rem);color:var(--ink)}
-.ad-body{margin:0 auto;max-width:640px;color:var(--ink)}
+  border:1.5px solid var(--border);box-shadow:0 2px 10px rgba(17,17,17,.07);border-radius:20px;padding:.8rem 1rem;text-align:start;margin-top:.4rem}
+.ad-head{display:flex;align-items:center;justify-content:space-between;gap:.7rem;flex-wrap:wrap}
+.ad-title{margin:0;font-size:clamp(1.25rem,4.5vw,1.6rem);color:var(--ink)}
+.ad-channel{background:var(--green);color:#fff;font-weight:800;text-decoration:none;
+  border-radius:999px;padding:.45rem 1rem;white-space:nowrap;box-shadow:0 3px 8px rgba(0,166,81,.3)}
+.ad-next{margin-top:.6rem;background:rgba(255,255,255,.75);border:1.5px solid var(--border);
+  border-radius:14px;padding:.55rem .8rem;display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
+.ad-next:empty{display:none}
+.ad-next-label{font-weight:800;color:var(--muted);font-size:.9rem}
+.ad-next-code{font-weight:900;font-size:1.1rem}
+.ad-next-meta{color:var(--muted);font-size:.92rem}
+.ad-next .join-btn{margin-inline-start:auto}
 .ad-banner .next-strip{margin-top:.85rem}
 .golden-fold{margin-top:.85rem;background:var(--card);border:1.5px solid var(--border);
   border-radius:var(--radius);padding:.65rem .9rem;text-align:start}
@@ -323,9 +331,11 @@ body.admin-editing .level-card .editable:focus{color:var(--ink)}
   .section-sub{font-size:.94rem}
 
   /* اللافتة الإعلانية والبثوث: أدمج وأقصر */
-  .ad-banner{padding:.85rem .7rem;border-radius:16px}
-  .ad-title{font-size:1.4rem}
-  .ad-body{font-size:.95rem}
+  .ad-banner{padding:.7rem .75rem;border-radius:16px}
+  .ad-title{font-size:1.25rem}
+  .ad-channel{padding:.4rem .8rem;font-size:.92rem}
+  .ad-next{padding:.5rem .65rem;gap:.45rem}
+  .ad-next-meta{font-size:.88rem}
   .golden-fold{padding:.55rem .65rem;margin-top:.7rem}
   .golden-fold summary{font-size:1rem}
   .golden-sub{font-size:.88rem;margin:.3rem 0 .5rem}

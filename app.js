@@ -497,6 +497,20 @@
       return goldenStartMinutes(x.time) - goldenStartMinutes(y.time);
     });
     var upcoming = all.filter(function (g) { return g.date >= today; }).length;
+    var nextBox = document.getElementById("ad-next-broadcast");
+    if (nextBox) {
+      var nxt = all.filter(function (g) { return g.date >= today; })[0];
+      if (nxt) {
+        var nlv = primaryLevel(nxt.code);
+        nextBox.innerHTML = '<span class="ad-next-label" data-edit-label="adNextBroadcast">' +
+          L("adNextBroadcast", "⏰ أقرب بث ساعة ذهبية") + '</span>' +
+          '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
+          '<span class="ad-next-meta">' + esc(nxt.day) + " · " + fmtDate(nxt.date) + " · " + esc(nxt.time) +
+          (nxt.teacher ? " · " + esc(nxt.teacher) : "") + '</span>' +
+          (nxt.url ? '<a class="join-btn level-' + nlv + '" href="' + escAttr(nxt.url) +
+            '" target="_blank" rel="noopener">' + EL("joinBroadcast", "انضم للقاء") + "</a>" : "");
+      } else { nextBox.innerHTML = ""; }
+    }
     document.getElementById("golden-count").innerHTML =
       "(" + all.length + " · " + EL("goldenUpcoming", "القادم منها") + " " + upcoming + ")";
     box.innerHTML = all.map(function (g) {
