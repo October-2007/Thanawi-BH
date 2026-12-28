@@ -198,6 +198,9 @@ body.admin-editing .editable:focus{outline:2px solid var(--green);background:#ff
   opacity:0;pointer-events:none;transition:.25s}
 .admin-toast.show{opacity:1;transform:translate(-50%,0)}
 
+/* زر القناة مستقل عن مستطيل البثوث */
+.channel-strip{display:flex!important;justify-content:center;margin-top:.6rem;visibility:visible!important;opacity:1!important}
+.ad-banner:not(:has(.ad-next-row)){display:none}
 /* اللافتة الإعلانية والبثوث */
 .ad-banner{background:linear-gradient(135deg,var(--green-light),var(--card) 55%,var(--blue-light));
   border:1.5px solid var(--border);box-shadow:0 2px 10px rgba(17,17,17,.07);border-radius:18px;padding:.65rem .85rem;text-align:start;margin-top:.4rem}

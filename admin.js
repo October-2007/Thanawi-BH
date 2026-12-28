@@ -136,7 +136,7 @@
 
   // أقسام الشاشة الرئيسية القابلة للتحريك اليدوي بالسحب والإفلات
   var SECTION_DEFS = [
-    ["aisearch", "البحث الذكي"], ["banner", "اللافتة الإعلانية"], ["buses", "الامتحان القادم والحافلات"],
+    ["aisearch", "البحث الذكي"], ["channel", "زر قناة الواتساب"], ["banner", "مستطيل البثوث"], ["buses", "الامتحان القادم والحافلات"],
     ["golden", "بثوث المراجعة الذهبية"], ["vote", "تقييم الامتحان"],
     ["levels", "اختر مستواك الدراسي"], ["quick", "الروابط السريعة والإحصائيات"],
     ["subjects", "المواد"], ["lessons", "الدروس المطلوبة"],
@@ -442,7 +442,7 @@
     var byId = {};
     els.forEach(function (n) { byId[n.getAttribute("data-section")] = n; });
     var ordered = content.sectionOrder.map(function (id) { return byId[id]; }).filter(Boolean);
-    els.forEach(function (n) { if (ordered.indexOf(n) === -1) ordered.push(n); });
+    els.forEach(function (n, i) { if (ordered.indexOf(n) === -1) ordered.splice(Math.min(i, ordered.length), 0, n); });
     ordered.forEach(function (n) { main.appendChild(n); });
   }
   function saveSectionOrder() {
