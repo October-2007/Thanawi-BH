@@ -404,8 +404,15 @@
     return h+"</div>";
   }
 
-  var currentSubjectCode = null;
-  function openSubject(code) {
+  var currentSubjectCode = null, currentSubjectFromUrl = false;
+  // قسم واحد للتقييم، وداخله تحت رمز 💬 يفتح التعليقات المخفية
+  var subjectCommentsOpen = false, subjectRatingOpen = false;
+  function openSubject(code, fromUrl) {
+    currentSubjectFromUrl = !!fromUrl;
+    if (code !== currentSubjectCode ||
+        document.getElementById("subject-dialog").hidden) {
+      subjectCommentsOpen = false; subjectRatingOpen = false;
+    }
     currentSubjectCode = code;
     var lv = primaryLevel(code);
     var exam = examFor(code);
@@ -421,10 +428,35 @@
     } else {
       html += "<p>" + EL("noExam", "لا يوجد موعد امتحان مسجل لهذه المادة حاليًا.") + "</p>";
     }
+    // تقييم المادة داخل نافذتها ويبقى محفوظًا بعد ما يتقفل التصويت
+    // والتعليقات (نهاية اليوم أو إغلاق الأدمن). زر واحد مدمج للتقييم،
+    // وداخل قسمه تحت رمز 💬 يفتح التعليقات المخفية لين يضغطه الطالب
+    var hasRating = subjectRatingExamsFor(code).length > 0;
+    if (hasRating) {
+      html += '<div class="subject-toggle-row">' +
+        '<button type="button" class="subject-toggle-btn" id="subject-rating-toggle" aria-expanded="' + subjectRatingOpen + '">' +
+        subjectRatingButtonHTML(0, 0, true) + "</button>" +
+        "</div>" +
+        '<section class="subject-rating" id="subject-rating" aria-label="تقييم الامتحان وتعليقات الطلاب"></section>';
+    }
     html += subjectFilesHTML(code, lessonsHTML(code)) +
       '<a class="level-group subject-group subject-group-' + lv + '" href="' + linkFor("group" + lv, LINKS.groups[lv]) + '" target="_blank" rel="noopener">' + EL("groupBtnPrefix", "قروب") + " " + levelName(lv) + "</a>";
     document.getElementById("dialog-body").innerHTML = html;
     document.getElementById("subject-dialog").hidden = false;
+    mountSubjectRating(code);
+    var ratingToggle = document.getElementById("subject-rating-toggle");
+    if (ratingToggle) {
+      ratingToggle.classList.toggle("is-open", subjectRatingOpen);
+      ratingToggle.addEventListener("click", function () {
+        subjectRatingOpen = !subjectRatingOpen;
+        Array.prototype.forEach.call(
+          document.querySelectorAll(".subject-rating-content-wrap"),
+          function (w) { w.hidden = !subjectRatingOpen; });
+        ratingToggle.setAttribute("aria-expanded", String(subjectRatingOpen));
+        ratingToggle.classList.toggle("is-open", subjectRatingOpen);
+        syncSubjectRatingVisibility();
+      });
+    }
     var fileSearch=document.getElementById("subject-files-search");
     if(fileSearch)fileSearch.addEventListener("input",function(){
       var q=normalize(fileSearch.value),shown=0;
@@ -517,7 +549,7 @@
       var firstIdx = d.items[0]._idx;
       var rows = periodGroups(d.items).map(function (p) {
         var items = p.items.length ? p.items.map(function (e) {
-          return '<div class="exam-row"><span class="exam-code level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + ' data-exam-field="code" data-exam-index="' + e._idx + '" title="مادة الفترة">' + codeHTML(e[2]) + "</span>" +
+          return '<div class="exam-row"><button type="button" class="exam-code exam-subject-link level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + ' data-exam-field="code" data-exam-index="' + e._idx + '" data-open-subject="' + escAttr(e[2]) + '" title="افتح محتوى المادة">' + codeHTML(e[2]) + "</button>" +
             '<span class="exam-time">' + EL("from", "من") + ' <span data-exam-field="start" data-exam-index="' + e._idx + '">' + esc(e[3]) + "</span> " + EL("to", "إلى") + ' <span data-exam-field="end" data-exam-index="' + e._idx + '">' + esc(e[4]) + "</span></span>" +
             extensionBadge(e) + examAdminTools(e) + "</div>";
         }).join("") : '<p class="period-empty">' + EL("noPeriodExams", "لا يوجد امتحان في هذه الفترة") + "</p>";
@@ -547,7 +579,7 @@
       var dayExams = upcoming.filter(function (e) { return e[0] === next[0]; });
       var chips = periodGroups(dayExams).map(function (p) {
         var items = p.items.length ? p.items.map(function (e) {
-          return '<span class="next-chip level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + '><span data-exam-field="code" data-exam-index="' + e._idx + '">' + codeHTML(e[2]) + "</span>" +
+          return '<span class="next-chip level-' + primaryLevel(e[2]) + '"' + examColorStyle(e) + '><button type="button" class="exam-subject-link next-chip-code" data-exam-field="code" data-exam-index="' + e._idx + '" data-open-subject="' + escAttr(e[2]) + '" title="افتح محتوى المادة">' + codeHTML(e[2]) + "</button>" +
             ' <span class="t"><span data-exam-field="start" data-exam-index="' + e._idx + '">' + esc(e[3]) + '</span>–<span data-exam-field="end" data-exam-index="' + e._idx + '">' + esc(e[4]) + "</span></span> " + extensionBadge(e) + examAdminTools(e) + "</span>";
         }).join("") : '<span class="period-empty">' + EL("noPeriodExams", "لا يوجد امتحان في هذه الفترة") + "</span>";
         return '<div class="next-period"><h4><span data-edit-label="' + p.key + '">' + p.title + '</span> <span class="exam-period-time">' + p.start + "</span></h4>" +
@@ -793,6 +825,13 @@
       return e[0] === iso && e[2] && !/^\d+:\d+$/.test(e[2]) && examVoteOpensAt(e) <= t;
     });
   }
+  // حارس الإعلان نفسه: لا يظهر قبل منتصف امتحان المادة (مع التمديد)
+  // ولا بعد نهاية يومها بتوقيت البحرين. المعاينة وحدها مستثناة للتجربة.
+  function isVoteExamOpenNow(e, now) {
+    var t = now == null ? Date.now() : now;
+    return !!e && e[0] === bahrainTodayISO(t) && e[2] &&
+      !/^\d+:\d+$/.test(e[2]) && examVoteOpensAt(e) <= t;
+  }
   // أقرب منتصف امتحان اليوم لم يفتح تقييمه بعد (للتحديث التلقائي عنده)
   function nextVoteOpenAt(iso, now) {
     var t = now == null ? Date.now() : now;
@@ -838,11 +877,27 @@
   }
   // «بعدين»: يسكّر الإعلان لهذا الدخول بس، ويرجع يطلع كل ما يدخل
   // الموقع مرة ثانية لين يقيّم
-  var votePromptDismissedThisEntry = false;
-  function dismissVotePromptLater() {
+  var votePromptDismissedThisEntry = false, votePromptDismissedAt = 0;
+  function dismissVotePromptLater(ev) {
+    if (ev) { ev.preventDefault(); ev.stopPropagation(); }
     var box = document.getElementById("vote-prompt");
     votePromptDismissedThisEntry = true;
-    if (box) box.hidden = true; // يكمّل تصفح محتوى المادة اللي فتحها
+    votePromptDismissedAt = Date.now();
+    if (box) box.hidden = true;
+    // «بعدين» يسكّر الإعلان بس وما يفتح أي مادة: إذا المادة كانت
+    // مفتوحة تلقائيًا من رابط ?subject= ورا الإعلان، تتسكّر معه
+    // عشان ما تبين كأن «بعدين» هو اللي فتحها
+    if (currentSubjectFromUrl) {
+      var dialog = document.getElementById("subject-dialog");
+      if (dialog) dialog.hidden = true;
+      cleanupSubjectRating();
+      currentSubjectFromUrl = false;
+      try {
+        var url = new URL(location.href);
+        url.searchParams.delete("subject");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+      } catch (e) {}
+    }
   }
   // امتحان المادة المفتوح تقييمه اليوم إن وجد
   function openVoteExamForSubject(code, now) {
@@ -869,6 +924,7 @@
     if (prompt) prompt.hidden = true;
     var dialog = document.getElementById("subject-dialog");
     if (dialog) dialog.hidden = true;
+    cleanupSubjectRating();
     initVote();
     var sel = document.getElementById("vote-exam");
     if (sel && key && Array.prototype.some.call(sel.options, function (o) { return o.value === key; })) {
@@ -911,7 +967,7 @@
   function openVoteExams() {
     return votePreviewMode ? previewVoteExams() : voteExamsForDay(bahrainTodayISO());
   }
-  var votePromptKey = "", voteEntryPromptShown = false;
+  var votePromptKey = "", voteEntryPromptShown = false, votePromptDay = "";
   function maybePromptVoteForSubject(code) {
     var exam = shouldPromptVote(code);
     if (!exam) return;
@@ -922,9 +978,11 @@
     if (!box) return;
     // ما تظهر النافذة إذا قيّم أي امتحان اليوم وخلّص، أو ضغط «بعدين»
     // في هذا الدخول — وترجع في الدخول الجاي لين يقيّم
-    var pending = openVoteExams().filter(function (e) { return !hasVotedExam(voteKey(e)); });
+    var pending = openVoteExams().filter(function (e) {
+      return !hasVotedExam(voteKey(e)) && (votePreviewMode || isVoteExamOpenNow(e));
+    });
     if (votesClosed || !pending.length || votedAnyOpenExam() || votePromptDismissedThisEntry) { box.hidden = true; return; }
-    if (!exam || hasVotedExam(voteKey(exam))) exam = pending[0];
+    if (!exam || hasVotedExam(voteKey(exam)) || (!votePreviewMode && !isVoteExamOpenNow(exam))) exam = pending[0];
     if (!exam) { box.hidden = true; return; }
     votePromptKey = voteKey(exam);
     updateVotePromptTitle(exam);
@@ -946,7 +1004,14 @@
         goToVote(votePromptKey);
       });
       document.getElementById("vote-prompt-later").addEventListener("click", dismissVotePromptLater);
-      box.addEventListener("click", function (ev) { if (ev.target === box) dismissVotePromptLater(); });
+      box.addEventListener("click", function (ev) { if (ev.target === box) dismissVotePromptLater(ev); });
+      // ضغطة «بعدين» ما تمر للي تحت الإعلان وتفتح مادة بالغلط
+      document.addEventListener("click", function (ev) {
+        if (!votePromptDismissedAt || Date.now() - votePromptDismissedAt > 500) return;
+        if (ev.target.closest && ev.target.closest("[data-open-subject], [data-code]")) {
+          ev.preventDefault(); ev.stopPropagation();
+        }
+      }, true);
       document.addEventListener("keydown", function (ev) {
         if (ev.key === "Escape" && !box.hidden) { ev.stopPropagation(); dismissVotePromptLater(); }
       }, true);
@@ -993,6 +1058,17 @@
     return stars + ' <b class="hotel-stars-num" dir="ltr">' + avg.toFixed(1) + '</b> من 5' +
       ' <span class="hotel-stars-count">(' + count + (count === 1 ? " مقيّم" : " مقيّمين") + ")</span>";
   }
+  // زر التقييم في نافذة المادة: «تقييم الامتحان» ومتوسط نجومه بس، بلا «من 5»
+  function subjectRatingButtonHTML(avg, count, loading) {
+    avg = Math.max(0, Math.min(5, Number(avg) || 0));
+    count = Number(count) || 0;
+    return "<span>" + esc(L("subjectExamRatingBtn", "تقييم الامتحان")) + "</span> " +
+      hotelStarsHTML(avg, count, true) + " " +
+      (loading ? '<span class="subject-rating-btn-avg">…</span>'
+        : count ? '<span class="subject-rating-btn-avg"><b class="hotel-stars-num" dir="ltr">' +
+            avg.toFixed(1) + "</b></span>"
+        : '<span class="subject-rating-btn-avg">بدون تقييم</span>');
+  }
   // متوسط نجوم كل امتحان مفتوح اليوم (لشرائح النافذة ومكان التقييم)
   var voteAvgCache = {}, voteAvgUnsubs = {};
   function subscribeVoteAverages(exams) {
@@ -1019,7 +1095,8 @@
     if (title && exam) {
       var t = L("votePromptTitle", "اختار مادتك وخبرنا شصار وياك");
       if (t === "خبرنا شصار وياك") t = "اختار مادتك وخبرنا شصار وياك";
-      title.textContent = t;
+      // المعاينة للتجربة بس، وتتميّز عن إعلان الطلاب الحقيقي
+      title.textContent = votePreviewMode ? t + " (معاينة)" : t;
     }
   }
   // اختيار المادة داخل النافذة يبدّل المادة المختارة بس، دون أي انتقال
@@ -1096,6 +1173,218 @@
     return { counts: counts, pcts: pcts, moodTotal: moodTotal,
       total: list.length, starsCount: starsCount,
       avgStars: starsCount ? starsSum / starsCount : 0 };
+  }
+  // ---------- تقييم المادة داخل نافذتها: مختصر + كل التعليقات ----------
+  // التصويت والتعليقات محفوظة في Firestore وما تنمسح لما يتقفل
+  // التصويت والتعليقات (نهاية يوم الامتحان أو إغلاق الأدمن)؛ بس
+  // الجديد يتقفل، والمحفوظ يبقى يطلع للطالب لما يدخل على المادة.
+  function subjectRatingExamsFor(code, now) {
+    var t = now == null ? Date.now() : now;
+    // التقييمات الحقيقية المحفوظة تطلع دائمًا، حتى في رابط المعاينة:
+    // المعاينة للتجربة في التصويت بس، وما تخفي أصوات الطلاب الحقيقية
+    var real = examsData().filter(function (e) {
+      return e[2] === code && examVoteOpensAt(e) <= t;
+    });
+    if (!votePreviewMode || real.length) return real;
+    return previewVoteExams().filter(function (e) { return e[2] === code; });
+  }
+  var subjectRatingUnsubs = [], subjectRatingData = {}, subjectRatingExams = [];
+  function cleanupSubjectRating() {
+    subjectRatingUnsubs.forEach(function (u) { try { u(); } catch (e) {} });
+    subjectRatingUnsubs = []; subjectRatingData = {}; subjectRatingExams = [];
+  }
+  function mountSubjectRating(code) {
+    cleanupSubjectRating();
+    var box = document.getElementById("subject-rating");
+    if (!box) return;
+    subjectRatingExams = subjectRatingExamsFor(code);
+    if (!subjectRatingExams.length) { box.remove(); return; }
+    subjectRatingExams.forEach(function (e) {
+      var key = voteKey(e);
+      subjectRatingData[key] = { votes: null, comments: null, reactions: [], emoji: [] };
+      // صوت المعاينة المحلي احتياط للشكل بس إذا ما فيه أصوات حقيقية
+      // بعد؛ الأصوات والتعليقات الحقيقية من Firestore هي اللي تطلع
+      var previewMine = votePreviewMode ? myVotes()[key] : null;
+      var previewVotes = previewMine ? [{ stars: previewMine.stars,
+        mood: previewMine.mood && (previewMine.mood.value || previewMine.mood) }] : [];
+      var previewComments = previewMine && previewMine.comment ? [{
+        id: "preview__" + key, uid: "preview-me", comment: previewMine.comment,
+        stars: previewMine.stars,
+        mood: previewMine.mood && (previewMine.mood.value || previewMine.mood),
+        createdAt: { seconds: Math.floor(Date.parse(previewMine.at || new Date().toISOString()) / 1000) }
+      }] : [];
+      if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
+        subjectRatingData[key].votes = previewVotes;
+        subjectRatingData[key].comments = previewComments;
+        return;
+      }
+      subjectRatingUnsubs.push(
+        ThanawiDB.subscribeVotes(key, function (list) {
+          if (subjectRatingData[key]) {
+            subjectRatingData[key].votes = list.length ? list : previewVotes;
+            renderSubjectRating();
+          }
+        }, function () {
+          if (subjectRatingData[key]) { subjectRatingData[key].votes = previewVotes; renderSubjectRating(); }
+        }),
+        ThanawiDB.subscribeComments(key, function (list) {
+          if (subjectRatingData[key]) {
+            subjectRatingData[key].comments = list.length ? list : previewComments;
+            renderSubjectRating();
+          }
+        }, function () {
+          if (subjectRatingData[key]) { subjectRatingData[key].comments = previewComments; renderSubjectRating(); }
+        }),
+        ThanawiDB.subscribeReactions(key, function (list) {
+          if (subjectRatingData[key]) { subjectRatingData[key].reactions = list; renderSubjectRating(); }
+        }, function () {}),
+        ThanawiDB.subscribeEmojiReactions(key, function (list) {
+          if (subjectRatingData[key]) { subjectRatingData[key].emoji = list; renderSubjectRating(); }
+        }, function () {})
+      );
+    });
+    renderSubjectRating();
+  }
+  function syncSubjectRatingVisibility() {
+    var box = document.getElementById("subject-rating");
+    if (box) box.hidden = !subjectRatingOpen;
+  }
+  function renderSubjectRating() {
+    var box = document.getElementById("subject-rating");
+    if (!box || !subjectRatingExams.length) return;
+    var moodInputs = Array.prototype.slice.call(
+      document.querySelectorAll('#vote-form input[name="mood"]'));
+    var moodValues = moodInputs.map(function (i) { return i.value; });
+    var totalComments = 0;
+    // متوسط النجوم على زر «تقييم الامتحان» نفسه، من كل امتحانات المادة
+    var btnStarsSum = 0, btnStarsCount = 0, btnLoading = false;
+    subjectRatingExams.forEach(function (e) {
+      var d = subjectRatingData[voteKey(e)] || {};
+      if (d.votes == null) { btnLoading = true; return; }
+      var s = voteStats(d.votes, moodValues);
+      btnStarsSum += s.avgStars * s.starsCount;
+      btnStarsCount += s.starsCount;
+    });
+    var ratingToggle = document.getElementById("subject-rating-toggle");
+    if (ratingToggle) {
+      ratingToggle.innerHTML = subjectRatingButtonHTML(
+        btnStarsCount ? btnStarsSum / btnStarsCount : 0,
+        btnStarsCount, btnLoading && !btnStarsCount);
+    }
+    box.innerHTML = subjectRatingExams.map(function (e) {
+      var key = voteKey(e), data = subjectRatingData[key] || {};
+      var head = '<h3 class="subject-rating-title">⭐ ' +
+        esc(L("subjectRatingTitle", "تقييم الامتحان")) +
+        ' <span class="subject-rating-date">' + esc(e[1]) + " " + fmtDate(e[0]) + "</span></h3>";
+      if (data.votes == null || data.comments == null) {
+        return '<div class="subject-rating-exam"><div class="subject-rating-content-wrap"' +
+          (subjectRatingOpen ? "" : " hidden") + ">" + head +
+          '<p class="subject-rating-loading">جاري تحميل التقييم والتعليقات…</p></div></div>';
+      }
+      var st = voteStats(data.votes, moodValues);
+      var summary = '<div class="subject-rating-summary">' +
+        hotelStarsHTML(st.avgStars, st.starsCount, false) +
+        (st.total ? ' <span class="subject-rating-votes">' + st.total +
+          (st.total === 1 ? " صوت" : " أصوات") + "</span>"
+          : ' <span class="subject-rating-votes">ما فيه تقييمات للحين</span>') +
+        "</div>";
+      var moods = moodValues.map(function (v, i) {
+        if (!st.counts[i]) return "";
+        return '<span class="subject-rating-mood">' + esc(moodLabel(v)) +
+          ' <b dir="ltr">' + st.pcts[i] + "%</b></span>";
+      }).join("");
+      if (moods) summary += '<div class="subject-rating-moods">' + moods + "</div>";
+      var dayEnded = e[0] < bahrainTodayISO();
+      var closedNote = "";
+      if (dayEnded || votesClosed || commentsClosed) {
+        closedNote = '<p class="subject-rating-closed">🔒 ' + esc(
+          dayEnded || (votesClosed && commentsClosed)
+            ? "التصويت والتعليقات مسكّرة، والتقييم والتعليقات محفوظة"
+            : votesClosed ? "التصويت مسكّر الحين، والتقييم محفوظ"
+            : "التعليقات مسكّرة الحين، والتعليقات محفوظة") + "</p>";
+      }
+      var likeCounts = {}, emojiCounts = {}, latestEmoji = {};
+      (data.reactions || []).forEach(function (r) {
+        if (!r || !r.commentId) return;
+        likeCounts[r.commentId] = likeCounts[r.commentId] || { like: 0, dislike: 0 };
+        if (r.reaction === "like") likeCounts[r.commentId].like++;
+        else if (r.reaction === "dislike") likeCounts[r.commentId].dislike++;
+      });
+      (data.emoji || []).forEach(function (r) {
+        if (!r || !r.commentId || !r.emoji || !r.uid) return;
+        var k = r.commentId + "__" + r.uid;
+        var t = (r.updatedAt && r.updatedAt.seconds) || (r.createdAt && r.createdAt.seconds) || 0;
+        if (!latestEmoji[k] || t >= latestEmoji[k].t) latestEmoji[k] = { r: r, t: t };
+      });
+      Object.keys(latestEmoji).forEach(function (k) {
+        var r = latestEmoji[k].r;
+        emojiCounts[r.commentId] = emojiCounts[r.commentId] || {};
+        emojiCounts[r.commentId][r.emoji] = (emojiCounts[r.commentId][r.emoji] || 0) + 1;
+      });
+      var comments = (data.comments || []).slice().sort(function (x, y) {
+        var tx = x.createdAt && x.createdAt.seconds ? x.createdAt.seconds : 0;
+        var ty = y.createdAt && y.createdAt.seconds ? y.createdAt.seconds : 0;
+        return ty - tx;
+      });
+      totalComments += comments.length;
+      var commentsHTML = '<h4 class="subject-rating-comments-title">💬 ' +
+        esc(L("subjectRatingComments", "كل التعليقات")) +
+        ' <span class="vote-comments-count">' + comments.length + "</span></h4>";
+      if (!comments.length) {
+        commentsHTML += '<p class="vote-comments-none">ما فيه تعليقات للحين</p>';
+      } else {
+        commentsHTML += '<div class="subject-rating-comments">' + comments.map(function (c) {
+          var mood = moodLabel(c.mood);
+          var cnt = likeCounts[c.id] || { like: 0, dislike: 0 };
+          var emMap = emojiCounts[c.id] || {};
+          var chips = Object.keys(emMap).sort(function (a, b) { return emMap[b] - emMap[a]; })
+            .map(function (em) {
+              return '<span class="emoji-chip">' + esc(em) + " <b>" + emMap[em] + "</b></span>";
+            }).join("");
+          var actions = (cnt.like || cnt.dislike || chips)
+            ? '<div class="vote-comment-actions"><span class="subject-rating-react">👍 <b>' +
+              cnt.like + '</b></span><span class="subject-rating-react">👎 <b>' +
+              cnt.dislike + "</b></span>" + chips + "</div>" : "";
+          return '<article class="vote-comment">' +
+            '<div class="vote-comment-head"><span class="vote-comment-avatar" aria-hidden="true">🎓</span>' +
+            '<span class="vote-comment-name">' + esc(L("voteCommentStudent", "طالب")) + "</span>" +
+            (c.stars ? '<span class="vote-stars-shown" dir="ltr">' + starsText(c.stars) + "</span>" : "") +
+            (mood ? '<span class="vote-comment-mood">' + esc(mood) + "</span>" : "") +
+            '<span class="vote-comment-time">' + esc(commentTime(c.createdAt)) + "</span></div>" +
+            '<p class="vote-comment-text">' + esc(c.comment) + "</p>" + actions + "</article>";
+        }).join("") + "</div>";
+      }
+      var commentsSymbol = '<div class="subject-comments-symbol-row">' +
+        '<button type="button" class="subject-comments-symbol-toggle' +
+        (subjectCommentsOpen ? " is-open" : "") +
+        '" aria-expanded="' + subjectCommentsOpen +
+        '" aria-label="' + escAttr(L("subjectCommentsBtn", "التعليقات")) +
+        '" title="' + escAttr(L("subjectCommentsBtn", "التعليقات")) + '">💬' +
+        (comments.length ? ' <span class="vote-comments-count">' + comments.length + "</span>" : "") +
+        "</button></div>";
+      return '<div class="subject-rating-exam">' +
+        '<div class="subject-rating-content-wrap"' + (subjectRatingOpen ? "" : " hidden") + ">" +
+        head + summary + closedNote + commentsSymbol +
+        '<div class="subject-comments-wrap"' + (subjectCommentsOpen ? "" : " hidden") + ">" +
+        commentsHTML + "</div></div></div>";
+    }).join("");
+    Array.prototype.forEach.call(
+      box.querySelectorAll(".subject-comments-symbol-toggle"),
+      function (btn) {
+        btn.addEventListener("click", function () {
+          subjectCommentsOpen = !subjectCommentsOpen;
+          Array.prototype.forEach.call(
+            box.querySelectorAll(".subject-comments-wrap"),
+            function (w) { w.hidden = !subjectCommentsOpen; });
+          Array.prototype.forEach.call(
+            box.querySelectorAll(".subject-comments-symbol-toggle"),
+            function (b) {
+              b.setAttribute("aria-expanded", String(subjectCommentsOpen));
+              b.classList.toggle("is-open", subjectCommentsOpen);
+            });
+        });
+      });
+    syncSubjectRatingVisibility();
   }
   var remoteVotes = null, remoteVotesKey = "", unsubRemoteVotes = null;
   var remoteComments = null, remoteReactions = null, remoteEmojiReactions = null;
@@ -1319,10 +1608,10 @@
     if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
       if (!votePreviewMode) {
         ThanawiDB.subscribeCommentSettings(function (closed) {
-          commentsClosed = !!closed; updateCommentsAdminBar(); renderComments();
+          commentsClosed = !!closed; updateCommentsAdminBar(); renderComments(); renderSubjectRating();
         }, function () {});
         ThanawiDB.subscribeVoteSettings(function (closed) {
-          votesClosed = !!closed; updateCommentsAdminBar();
+          votesClosed = !!closed; updateCommentsAdminBar(); renderSubjectRating();
           if (votesClosed) {
             var promptBox = document.getElementById("vote-prompt");
             if (promptBox) promptBox.hidden = true;
@@ -2073,6 +2362,19 @@
       if (previewBtn) previewBtn.disabled = false;
     }
     bindCommentSettings();
+    // إذا تغيّر اليوم والصفحة مفتوحة: يختفي إعلان أمس فورًا، وحالة
+    // «بعدين»/الظهور تتصفّر لليوم الجديد
+    if (votePromptDay !== today) {
+      votePromptDay = today;
+      voteEntryPromptShown = false;
+      votePromptDismissedThisEntry = false;
+      var stalePrompt = document.getElementById("vote-prompt");
+      if (stalePrompt) stalePrompt.hidden = true;
+    }
+    if (!todays.length) {
+      var emptyPrompt = document.getElementById("vote-prompt");
+      if (emptyPrompt) emptyPrompt.hidden = true;
+    }
     // أول ما يدخل الموقع يطلع إعلان التقييم إذا فيه امتحان فتح تقييمه
     // وما قيّم — مرة وحدة في كل دخول، و«بعدين» يرجّعه الدخول الجاي
     // لين يقيّم، وبعد التقييم ما يطلع ذاك اليوم. المعاينة مثل الحقيقي.
@@ -2308,7 +2610,7 @@
       });
     });
     var subjectParam = new URLSearchParams(location.search).get("subject");
-    if (subjectParam && SUBJECT_CODES.indexOf(subjectParam) !== -1) openSubject(subjectParam);
+    if (subjectParam && SUBJECT_CODES.indexOf(subjectParam) !== -1) openSubject(subjectParam, true);
     document.getElementById("toggle-subjects").addEventListener("click", function () {
       state.expanded = !state.expanded; renderSubjects();
     });
@@ -2318,9 +2620,19 @@
       this.setAttribute("aria-expanded", pastBox.hidden ? "false" : "true");
     });
     var dialog = document.getElementById("subject-dialog");
-    document.getElementById("dialog-close").addEventListener("click", function () { dialog.hidden = true; });
-    dialog.addEventListener("click", function (ev) { if (ev.target === dialog) dialog.hidden = true; });
-    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") dialog.hidden = true; });
+    function closeSubjectDialog() { dialog.hidden = true; cleanupSubjectRating(); }
+    document.getElementById("dialog-close").addEventListener("click", closeSubjectDialog);
+    dialog.addEventListener("click", function (ev) { if (ev.target === dialog) closeSubjectDialog(); });
+    document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !dialog.hidden) closeSubjectDialog(); });
+    // وصلة جدول الامتحانات بالمواد: ضغط المادة في الجدول (أقرب امتحان
+    // والقادمة والماضية) ينقل الطالب لمحتوى المادة. في وضع تحرير
+    // المشرف الضغطة للتحرير، فما تفتح النافذة.
+    document.addEventListener("click", function (ev) {
+      var link = ev.target.closest ? ev.target.closest("[data-open-subject]") : null;
+      if (!link || document.body.classList.contains("admin-editing")) return;
+      var code = link.getAttribute("data-open-subject");
+      if (code) openSubject(code);
+    });
     Array.prototype.forEach.call(document.querySelectorAll('.main-nav a[href^="#"]'), function (a) {
       a.addEventListener("click", function () {
         var target = document.querySelector(a.getAttribute("href"));
@@ -2340,6 +2652,6 @@
 
   if (typeof document !== "undefined" && document.getElementById("subject-grid")) init();
   if (typeof module !== "undefined" && module.exports) {
-    module.exports = { filterSubjects: filterSubjects, subjectPlacements: subjectPlacements, primaryLevel: primaryLevel, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState, shouldPromptVote: shouldPromptVote, openVoteExamForSubject: openVoteExamForSubject };
+    module.exports = { filterSubjects: filterSubjects, subjectPlacements: subjectPlacements, primaryLevel: primaryLevel, normalize: normalize, planSubjects: planSubjects, finishedExams: finishedExams, examEndsAt: examEndsAt, voteStats: voteStats, bahrainTodayISO: bahrainTodayISO, voteExamsForDay: voteExamsForDay, examStartsAt: examStartsAt, examVoteOpensAt: examVoteOpensAt, nextVoteOpenAt: nextVoteOpenAt, nextExamDay: nextExamDay, goldenTimes: goldenTimes, countdownText: countdownText, countdownState: countdownState, shouldPromptVote: shouldPromptVote, openVoteExamForSubject: openVoteExamForSubject, subjectRatingExamsFor: subjectRatingExamsFor };
   }
 })();
