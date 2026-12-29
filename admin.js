@@ -1589,43 +1589,34 @@
   function renderAdminStats() {
     var box = document.getElementById("admin-stats-box");
     if (!box) return;
-    function load(key, fb) {
-      try { return JSON.parse(storage.getItem(key) || "null") || fb; } catch (e) { return fb; }
+    function draw(items) {
+      box.innerHTML = "";
+      box.appendChild(el("strong", null, "📊 إحصائيات المشرف"));
+      var ul = el("ul");
+      items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
+      box.appendChild(ul);
     }
-    var st = load("thanawi-stats", {});
-    var votes = load("thanawi-votes", {});
-    var subs = load("thanawi-submissions", []);
-    var items = [
-      "زوار الموقع الحقيقيون: " + (window.__thanawiVisitorStats
-        ? window.__thanawiVisitorStats.uniqueVisitors + " زائر · " + window.__thanawiVisitorStats.visits + " زيارة"
-        : "— (يشتغل بعد ربط قاعدة البيانات)"),
-      "زيارات من هذا الجهاز: " + (st.visits || 0),
-      "تقييمات امتحانات محفوظة هنا: " + Object.keys(votes).length,
-      "ملفات مسلّمة بانتظار المراجعة هنا: " + subs.length,
-      "مواد: " + (typeof SUBJECT_CODES !== "undefined" ? SUBJECT_CODES.length : 0) +
-        " · امتحانات: " + (typeof EXAMS !== "undefined" ? EXAMS.length : 0) +
-        " · بثوث: " + ((typeof GOLDEN !== "undefined" ? GOLDEN.length : 0) + content.goldenExtra.length)
-    ];
-    var voteKeys = Object.keys(votes);
-    if (voteKeys.length) {
-      var lastVote = votes[voteKeys[voteKeys.length - 1]] || {};
-      var voteDesc = lastVote.stars
-        ? "★★★★★".slice(0, lastVote.stars) + "☆☆☆☆☆".slice(0, 5 - lastVote.stars)
-        : [lastVote.difficultyLabel, lastVote.timeLabel, lastVote.lessonsLabel].filter(Boolean).join(" · ");
-      var lastMood = lastVote.mood || (lastVote.moods && lastVote.moods[0]);
-      if (lastMood) voteDesc += " — " + (lastMood.label || lastMood);
-      items.push("آخر تقييم امتحان: " + voteDesc);
+    var tail = "مواد: " + (typeof SUBJECT_CODES !== "undefined" ? SUBJECT_CODES.length : 0) +
+      " · امتحانات: " + (typeof EXAMS !== "undefined" ? EXAMS.length : 0) +
+      " · بثوث: " + ((typeof GOLDEN !== "undefined" ? GOLDEN.length : 0) + content.goldenExtra.length);
+    if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured() || !ThanawiDB.adminStats) {
+      draw(["الأرقام الحقيقية تطلع بعد ربط قاعدة البيانات", tail]);
+      return;
     }
-    if (subs.length) {
-      items.push("آخر التسليمات: " + subs.slice(-3).map(function (x) {
-        return x.title + (x.subjectCode ? " (" + x.subjectCode + ")" : "");
-      }).join("، "));
-    }
-    box.innerHTML = "";
-    box.appendChild(el("strong", null, "📊 إحصائيات المشرف (هذا الجهاز)"));
-    var ul = el("ul");
-    items.forEach(function (t) { ul.appendChild(el("li", null, t)); });
-    box.appendChild(ul);
+    draw(["أجلب الأرقام الحقيقية من قاعدة البيانات…", tail]);
+    ThanawiDB.adminStats().then(function (s) {
+      var pending = (s.pendingSubmissions === null || s.pendingUploads === null)
+        ? "ملفات مسلّمة بانتظار المراجعة: تطلع بعد دخول المشرف بحساب Google"
+        : "ملفات مسلّمة بانتظار المراجعة: " + (s.pendingSubmissions + s.pendingUploads);
+      draw([
+        "زوار الموقع: " + s.uniqueVisitors + " زائر · " + s.visits + " زيارة",
+        "تقييمات الامتحانات: " + s.votes + " · التعليقات: " + s.comments,
+        pending,
+        tail
+      ]);
+    }).catch(function () {
+      draw(["تعذّر جلب الأرقام الحقيقية من قاعدة البيانات", tail]);
+    });
   }
 
   function togglePanel(open) {

@@ -889,9 +889,9 @@
     return init().then(function () {
       var provider = new window.firebase.auth.GoogleAuthProvider();
       if (!isPlaceholder(adminEmail)) provider.setCustomParameters({ login_hint: adminEmail });
-      // على الجوال النافذة المنبثقة تنحجب غالبًا، فنروح لصفحة Google ونرجع
-      var mobile = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
-      if (mobile) return auth.signInWithRedirect(provider).then(function () { return null; });
+      // النافذة المنبثقة أولًا حتى على الجوال: الـredirect عبر نطاق
+      // firebaseapp.com يفشل بـauth/internal-error لما المتصفح يحجب
+      // تخزين الطرف الثالث، والنافذة ما تحتاج ذاك التخزين
       return auth.signInWithPopup(provider).then(function (cred) { return cred.user; })
         .catch(function (err) {
           if (err && (err.code === "auth/popup-blocked" || err.code === "auth/cancelled-popup-request")) {
@@ -899,6 +899,33 @@
           }
           throw err;
         });
+    });
+  }
+
+  // إحصائيات المشرف الحقيقية من Firestore بس، بلا أرقام هذا الجهاز
+  function countOf(query) {
+    if (query.count) return query.count().get().then(function (s) { return s.data().count; });
+    return query.get().then(function (s) { return s.size; });
+  }
+  function adminStats() {
+    return init().then(function () {
+      var admin = isAdminUser(auth.currentUser);
+      var jobs = [
+        db.collection("siteStats").doc("main").get(),
+        countOf(db.collection("votes")),
+        countOf(db.collection("voteComments")),
+        admin ? countOf(db.collection("submissions").where("status", "==", "pending")) : Promise.resolve(null),
+        admin ? countOf(db.collection("uploadedFiles").where("status", "==", "pending")) : Promise.resolve(null)
+      ];
+      return Promise.all(jobs).then(function (r) {
+        var s = r[0].exists ? r[0].data() : {};
+        return {
+          uniqueVisitors: Number(s.uniqueVisitors || 0),
+          visits: Number(s.visits || 0),
+          votes: r[1], comments: r[2],
+          pendingSubmissions: r[3], pendingUploads: r[4]
+        };
+      });
     });
   }
 
@@ -952,6 +979,7 @@
     loadContent: loadContent,
     saveContent: saveContent,
     adminSignIn: adminSignIn,
+    adminStats: adminStats,
     signOut: signOut,
     onAuth: onAuth,
     currentUser: currentUser,
