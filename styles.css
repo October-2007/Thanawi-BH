@@ -3581,7 +3581,7 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
 
 /* أيقونة البث: كاميرا بيضاء واضحة وإضاءة متوازنة (2026-12-30) */
 .next-call-btn:not(.is-live){background:linear-gradient(145deg,#007a3d,#0047ab)}
-.next-call-btn .next-call-icon{position:relative;z-index:2;color:#fff;opacity:1;filter:none}
+.next-call-btn .next-call-icon{z-index:2;color:#fff;opacity:1;filter:none}
 .next-call-btn .next-call-icon .ic{color:#fff;opacity:1;stroke-width:2.4;
   filter:drop-shadow(0 1px 2px rgba(0,40,60,.35))}
 .next-call-btn .next-call-ring{z-index:0;border:1.5px solid rgba(255,255,255,.5);
@@ -3620,4 +3620,17 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
     display:grid;place-items:center;margin:0;transform:none}
   .next-call-btn .next-call-icon .ic{
     display:block;margin:auto;transform:none}
+}
+
+/* كاميرا البث في النص في التلفون — إصلاح جذري (2026-12-30)
+   السبب: قاعدة position:relative لاحقة كانت تلغي التموضع المطلق،
+   فتصير الحاوية بعرض 100% من الزر داخل صندوق الحشوة وتنزاح بمقدار الإطار.
+   الحاوية الآن مطلقة على صندوق الحشوة كاملًا بعرض تلقائي،
+   فمركزها هو مركز الزر بالضبط، والأيقونة متمركزة فيها بالشبكة. */
+@media (max-width:640px){
+  body .next-call .next-call-btn .next-call-icon{
+    position:absolute;inset:0;width:auto;height:auto;
+    display:grid;place-items:center;margin:0;padding:0;transform:none}
+  body .next-call .next-call-btn .next-call-icon .ic{
+    display:block;margin:0;transform:none}
 }
