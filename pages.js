@@ -24,7 +24,9 @@
     complaints: ico("<path d=\"M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z\"/>"),
     groups: ico("<path d=\"M3 11v3l4 .5V10.5z\"/><path d=\"M7 10.5 20 5v13l-13-3.5\"/><path d=\"M7 14.5V19a2 2 0 0 0 4 0v-3.2\"/>"),
     /* سهم رجوع: في العربي الرجوع لليمين */
-    back: ico("<path d=\"M4 12h15\"/><path d=\"m13.5 5.5 6.5 6.5-6.5 6.5\"/>")
+    back: ico("<path d=\"M4 12h15\"/><path d=\"m13.5 5.5 6.5 6.5-6.5 6.5\"/>"),
+    moon: ico("<path d=\"M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z\"/>"),
+    globe: ico("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>")
   };
   var TABS = [
     { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
@@ -68,7 +70,14 @@
     "<span class=\"side-menu-name\" dir=\"ltr\">Thanawi BH</span>" +
     "<button type=\"button\" class=\"side-menu-close\" aria-label=\"سكّر القائمة\">" +
     ico("<path d=\"M6 6l12 12M18 6L6 18\"/>") + "</button></div>" +
-    "<nav class=\"side-menu-nav\">" + links + "</nav>";
+    "<nav class=\"side-menu-nav\">" + links + "</nav>" +
+    "<div class=\"side-menu-settings\">" +
+    "<button type=\"button\" class=\"side-menu-setting\" id=\"theme-toggle\" aria-pressed=\"false\">" +
+    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ICONS.moon + "</span>" +
+    "<span class=\"side-menu-label\" id=\"theme-toggle-label\">الوضع الليلي</span></button>" +
+    "<button type=\"button\" class=\"side-menu-setting\" id=\"lang-toggle\" aria-pressed=\"false\">" +
+    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ICONS.globe + "</span>" +
+    "<span class=\"side-menu-label\" id=\"lang-toggle-label\">English</span></button></div>";
 
   /* زر الدعم الدائري العائم أسفل الشاشة — يفتح المساعدة */
   var support = document.createElement("a");
@@ -256,5 +265,194 @@
       new MutationObserver(syncVote).observe(voteSection, { attributes: true, attributeFilter: ["hidden"] });
     }
   }
+
+  /* ===== الوضع الليلي واللغة الإنجليزية (2026-12-30) ===== */
+  var EN = {
+    "القائمة":"Menu","الرئيسية":"Home","المواد":"Subjects","الامتحانات القادمة":"Upcoming exams",
+    "تقييم امتحانات اليوم":"Today's exam ratings","الساعة الذهبية":"Golden Hour","حاسبة المعدل":"GPA calculator",
+    "الشكاوى والمساعدة":"Help & support","القناة والقروبات":"Channel & groups","الوضع الليلي":"Dark mode",
+    "الوضع النهاري":"Light mode","عودة للرئيسية":"Back to home","رجوع للرئيسية":"Back to home",
+    "القناة على واتساب":"WhatsApp channel","اختر مستواك الدراسي":"Choose your level",
+    "أول ثانوي":"Grade 10","ثاني ثانوي":"Grade 11","ثالث ثانوي":"Grade 12","قروب الواتساب":"WhatsApp group",
+    "جدول الامتحانات":"Exam schedule","مواعيد بثوث الساعة الذهبية":"Golden Hour live sessions",
+    "حصص مراجعة أونلاين عبر Microsoft Teams — الفصل الدراسي الأول 2026-2027":"Online revision sessions on Microsoft Teams — Semester 1, 2026–2027",
+    "ابحث برقم المادة أو صفِّ حسب السنة والفصل الدراسي. اضغط المادة لعرض موعد امتحانها وروابط الملخصات والامتحانات.":"Search by subject code or filter by grade and semester. Open a subject for its exam time, summaries and past exams.",
+    "ابحث عن مادتك":"Find your subject","الكل":"All","كل الفصول":"All semesters","الفصل الأول":"Semester 1","الفصل الثاني":"Semester 2",
+    "عرض كل المواد":"Show all subjects","الدروس المطلوبة":"Required lessons",
+    "اضغط أي مادة في قسم المواد وتظهر لك دروسها المطلوبة من الخطة الدراسية الرسمية: الدرس وصفحاته وأسبوعه.":"Open any subject to see its required lessons from the official study plan: lesson, pages and week.",
+    "الامتحانات الماضية":"Past exams","ماضية":"Past","أقرب امتحان":"Next exam","عودة الحافلات":"Buses return",
+    "الفترة الأولى":"Period 1","الفترة الثانية":"Period 2","الفترة الثالثة":"Period 3",
+    "البث الجاي":"Next live session","كل البثوث":"All live sessions","انضم للقاء":"Join session","يُبث الآن":"Live now",
+    "البث القادم":"Upcoming live session","البثوث الماضية":"Past live sessions","لا توجد بثوث قادمة":"No upcoming live sessions",
+    "ملخصات":"Summaries","امتحانات سابقة":"Past exams","تسجيلات الدروس":"Lesson recordings","الكتاب":"Textbook",
+    "فتح":"Open","مشاركة":"Share","نسخ الرابط":"Copy link","مشاركة واتساب":"Share on WhatsApp","مشاركة أخرى":"More sharing options",
+    "إضافة ملف للمادة":"Add a file to this subject","سلّم ملفًا للمشرف":"Submit a file to the admin","سلّم الملف للمشرف":"Submit file to admin",
+    "عنوان الملف":"File title","اسمك (اختياري)":"Your name (optional)","ملاحظة للمشرف (اختياري)":"Note for the admin (optional)",
+    "الملف (PDF أو صورة)":"File (PDF or image)","أو رابط الملف":"Or file link","ضيف":"Add","زيدها":"Add it",
+    "المصادر والروابط":"Sources & links","خطط الدروس على موقع المناهج البحريني":"Lesson plans on Bahrain's curriculum site",
+    "خطط دروس المقررات":"Course lesson plans","خطط دروس المقررات (edunet)":"Course lesson plans (EduNet)",
+    "الدروس المطلوبة من بوابة EduNet":"Required lessons from the EduNet portal","الخطط الدراسية في المناهج":"Study plans in the curriculum",
+    "قوانين القروب":"Group rules","القروب للدراسة فقط.":"The group is for studying only.","الاحترام المتبادل.":"Mutual respect.",
+    "عدم نشر الإشاعات.":"No rumours.","يُمنع مراسلة الأعضاء على الخاص.":"Do not message members privately.",
+    "عدم التعدي على الملخصات المدفوعة.":"Do not infringe paid summaries.","عدم التسويق للقروبات بغير تصريح.":"No promoting groups without permission.",
+    "انضم لقروب المستوى الأول":"Join the Grade 10 group","انضم لقروب المستوى الثاني":"Join the Grade 11 group","انضم لقروب المستوى الثالث":"Join the Grade 12 group",
+    "قروب أول ثانوي":"Grade 10 group","قروب ثاني ثانوي":"Grade 11 group","قروب ثالث ثانوي":"Grade 12 group",
+    "قناة Thanawi BH":"Thanawi BH channel","أدمن واتساب":"WhatsApp admin","تواصل مباشر عبر واتساب":"Contact directly on WhatsApp",
+    "الأدمن بيضيف أرقام الواتساب هنا قريبًا.":"Admins will add WhatsApp numbers here soon.",
+    "مرحبًا بكم في دعم Thanawi BH":"Welcome to Thanawi BH support","الأسئلة الشائعة (FAQ)":"Frequently asked questions (FAQ)",
+    "هل عندك استفسار ثاني؟ اكتب سؤالك هنا":"Have another question? Write it here","اسأل":"Ask","اليوم":"Today",
+    "رابط ملف ما يشتغل أو مادة ناقصة، شنو أسوي؟":"A file link is broken or a subject is missing — what do I do?",
+    "وين ألقى ملخصات مادتي؟":"Where do I find my subject summaries?","متى امتحاني وشنو أوقات الحافلات؟":"When is my exam and what are the bus times?",
+    "شلون أضيف ملف ملخص أو امتحان؟":"How do I add a summary or exam file?","ليش ما يطلع لي تقييم الامتحان؟":"Why can't I see the exam rating?",
+    "شلون أحسب معدلي الفصلي والتراكمي؟":"How do I calculate my semester and cumulative GPA?",
+    "وين قروبات الواتساب وقناة ملخصات الثانوي؟":"Where are the WhatsApp groups and channel?","شلون أتواصل مع الأدمن؟":"How do I contact an admin?",
+    "اختر مستواك":"Choose your level","اختر فصلك وتخصصك":"Choose your semester and track","حط درجتك في كل مادة":"Enter your grade in each subject",
+    "اختر مستواك وفصلك، وحط درجاتك.":"Choose your level and semester, then enter your grades.",
+    "المادة اللي ما تاخذها خلّ درجتها فاضية.":"Leave the grade blank for subjects you do not take.",
+    "درجاتك تنحفظ على جهازك بس.":"Your grades are stored only on your device.","المادة":"Subject","ساعات ذا الفصل":"This semester's credit hours",
+    "مجموع ساعاتك":"Your total credit hours","معدلك الفصلي":"Your semester GPA","معدلك التراكمي":"Your cumulative GPA",
+    "فصول سابقة":"Previous semesters","زيد فصل سابق":"Add a previous semester","امسح الكل":"Clear all",
+    "شنو تقييمك للامتحان؟":"How was the exam?","الامتحان اللي خلّصته":"The exam you finished","اختر مادتك":"Choose your subject",
+    "وش صار معاك؟ اختر وحدة بس":"How did it go? Choose one","تبي تقول شي زيادة؟ (اختياري)":"Anything else to say? (optional)",
+    "أرسل تقييمي":"Send my rating","⭐ قيّم امتحانك":"⭐ Rate your exam","💬 تعليقات الطلاب":"💬 Student comments",
+    "ايزييي 😎":"Easy 😎","يمشّي الحال 😅":"It was okay 😅","خلّصت قبل الوقت 🔥":"Finished early 🔥",
+    "ابي الستر بس 🙏":"Just hoping to pass 🙏","متى الإعادة؟ 😭":"When is the retake? 😭",
+    "ما فيه مواد في ذا التقسيم للحين.":"There are no subjects in this division yet.","مادة ناقصة؟ زيدها":"Missing a subject? Add it",
+    "— وفقنا الله وإياكم":"— May God grant us all success","حاسبة المعدل | Thanawi BH":"GPA calculator | Thanawi BH",
+    "الشكاوى والمساعدة | Thanawi BH":"Help & support | Thanawi BH",
+    "ابحث عن مادة، امتحان، ملخص…":"Search for a subject, exam, summary…","ابحث… مثال: ريض364 أو انج":"Search… e.g. MATH364 or ENG",
+    "بحث":"Search","أقسام الموقع":"Site sections","افتح قائمة تبويبات الموقع":"Open site menu","سكّر القائمة":"Close menu",
+    "تبويبات الموقع":"Site tabs","المساعدة والدعم":"Help & support","عودة للصفحة الرئيسية":"Back to home page",
+    "سكّر تفاصيل البث":"Close live session details","خيارات البثوث الجاية":"Upcoming live session options",
+    "تفاصيل البث الجاي":"Next live session details","درجتك %":"Your grade %","ساعتين":"2 hours","ساعة":"1 hour",
+    "المسار العلمي":"Science track","المسار الأدبي":"Arts track","المسار التجاري":"Commercial track","التخصص":"Track",
+    "لا توجد امتحانات في هذه القائمة.":"There are no exams in this list.","لا توجد نتائج":"No results",
+    "تقييم الامتحان":"Exam rating","بدون تقييم":"No ratings yet","تعليق":"comment","تعليقات":"comments","صوت":"vote","أصوات":"votes"
+  };
+  var EN_PHRASES = [
+    ["الأحد","Sunday"],["الاثنين","Monday"],["الثلاثاء","Tuesday"],["الأربعاء","Wednesday"],["الخميس","Thursday"],["الجمعة","Friday"],["السبت","Saturday"],
+    ["يناير","January"],["فبراير","February"],["مارس","March"],["أبريل","April"],["مايو","May"],["يونيو","June"],["يوليو","July"],["أغسطس","August"],["سبتمبر","September"],["أكتوبر","October"],["نوفمبر","November"],["ديسمبر","December"],
+    ["صباحًا","AM"],["مساءً","PM"],["ظهرًا","PM"],["دقائق","minutes"],["دقيقة","minute"],["ساعات","hours"],["ساعة","hour"],["يوم","day"],
+    ["امتحانات سابقة","past exams"],["ملخصات","summaries"],["ملخص","summary"],["امتحان","exam"],["مذكرة","notes"],["مراجعة","revision"],
+    ["الساعة الذهبية","Golden Hour"],["برنامج إمكان","Imkan programme"],["قسم الحاسوب بمدرسة التعاون","Al Taawon School computer department"],
+    ["تسجيل الساعة الذهبية","Golden Hour recording"],["إجابة نموذجية","model answer"],["نموذج إجابة","model answer"],
+    ["الفصل الأول","Semester 1"],["الفصل الثاني","Semester 2"],["أول ثانوي","Grade 10"],["ثاني ثانوي","Grade 11"],["ثالث ثانوي","Grade 12"]
+  ];
+  var CODE_EN = {"عرب":"ARAB","انج":"ENG","ريض":"MATH","فيز":"PHY","كيم":"CHEM","حيا":"BIO","دين":"REL","تقن":"TECH","ادر":"MGMT","اجا":"SOC","اسر":"FAM","بدن":"PE","ترب":"EDU","علم":"SCI","مهن":"VOC","قصد":"ECON","وطن":"CIV","تجا":"BUS","حاس":"CS","فن":"ART","موس":"MUS"};
+  var originalText = new WeakMap(), originalAttrs = new WeakMap(), trackedText = [], trackedAttrs = [];
+  function translateString(value) {
+    var trimmed = value.trim();
+    if (EN[trimmed]) return value.replace(trimmed, EN[trimmed]);
+    var out = value;
+    Object.keys(CODE_EN).forEach(function (code) {
+      out = out.replace(new RegExp(code + "\\s?(\\d{3})", "g"), CODE_EN[code] + "$1");
+    });
+    EN_PHRASES.slice().sort(function (a,b){return b[0].length-a[0].length;}).forEach(function (pair) {
+      out = out.split(pair[0]).join(pair[1]);
+    });
+    return out;
+  }
+  function skipNode(node) {
+    var el = node.nodeType === 1 ? node : node.parentElement;
+    return !el || !!el.closest("script,style,.wa-bubble-text,.comment-text,.admin-panel,[data-no-translate]");
+  }
+  function translateRoot(root) {
+    if (!root || skipNode(root)) return;
+    var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    var nodes = [], node;
+    while ((node = walker.nextNode())) nodes.push(node);
+    nodes.forEach(function (textNode) {
+      if (skipNode(textNode) || !/[\u0600-\u06FF]/.test(textNode.nodeValue)) return;
+      if (!originalText.has(textNode)) { originalText.set(textNode, textNode.nodeValue); trackedText.push(textNode); }
+      var translated = translateString(originalText.get(textNode));
+      if (textNode.nodeValue !== translated) textNode.nodeValue = translated;
+    });
+    var elements = root.nodeType === 1 ? [root].concat(Array.from(root.querySelectorAll("*"))) : [];
+    elements.forEach(function (el) {
+      if (skipNode(el)) return;
+      ["placeholder","title","aria-label"].forEach(function (attr) {
+        if (!el.hasAttribute(attr) || !/[\u0600-\u06FF]/.test(el.getAttribute(attr))) return;
+        var saved = originalAttrs.get(el);
+        if (!saved) { saved = {}; originalAttrs.set(el, saved); trackedAttrs.push(el); }
+        if (!(attr in saved)) saved[attr] = el.getAttribute(attr);
+        var translated = translateString(saved[attr]);
+        if (el.getAttribute(attr) !== translated) el.setAttribute(attr, translated);
+      });
+    });
+  }
+  function restoreArabic() {
+    trackedText.forEach(function (node) { if (node.isConnected) node.nodeValue = originalText.get(node); });
+    trackedAttrs.forEach(function (el) {
+      var saved = originalAttrs.get(el) || {};
+      Object.keys(saved).forEach(function (attr) { el.setAttribute(attr, saved[attr]); });
+    });
+  }
+  var currentLang = "ar", langObserver = null;
+  function applyLanguage(lang, save) {
+    currentLang = lang === "en" ? "en" : "ar";
+    document.documentElement.lang = currentLang;
+    document.documentElement.dir = currentLang === "en" ? "ltr" : "rtl";
+    document.body.classList.toggle("lang-en", currentLang === "en");
+    if (save) { try { localStorage.setItem("thanawi-lang", currentLang); } catch (e) {} }
+    var label = document.getElementById("lang-toggle-label");
+    var button = document.getElementById("lang-toggle");
+    if (currentLang === "en") {
+      translateRoot(document.body);
+      if (!langObserver) {
+        langObserver = new MutationObserver(function (records) {
+          if (document.body.classList.contains("admin-editing") || document.body.classList.contains("admin-panel-open")) {
+            langObserver.disconnect(); restoreArabic();
+            new MutationObserver(function (classRecords, obs) {
+              if (!document.body.classList.contains("admin-editing") && !document.body.classList.contains("admin-panel-open")) {
+                obs.disconnect(); if (currentLang === "en") applyLanguage("en", false);
+              }
+            }).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+            return;
+          }
+          records.forEach(function (record) {
+            record.addedNodes.forEach(function (added) {
+              if (added.nodeType === 1) translateRoot(added);
+              else if (added.nodeType === 3 && added.parentElement) translateRoot(added.parentElement);
+            });
+            if (record.type === "characterData" && record.target.parentElement) translateRoot(record.target.parentElement);
+          });
+        });
+      }
+      langObserver.disconnect();
+      langObserver.observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] });
+    } else {
+      if (langObserver) langObserver.disconnect();
+      restoreArabic();
+    }
+    if (label) label.textContent = currentLang === "en" ? "العربية" : "English";
+    if (button) button.setAttribute("aria-pressed", currentLang === "en" ? "true" : "false");
+    updateThemeLabel();
+  }
+  function updateThemeLabel() {
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var label = document.getElementById("theme-toggle-label");
+    var button = document.getElementById("theme-toggle");
+    if (label) label.textContent = currentLang === "en" ? (dark ? "Light mode" : "Dark mode") : (dark ? "الوضع النهاري" : "الوضع الليلي");
+    if (button) button.setAttribute("aria-pressed", dark ? "true" : "false");
+  }
+  function applyTheme(theme, save) {
+    var dark = theme === "dark";
+    document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+    document.body.classList.toggle("dark-mode", dark);
+    if (save) { try { localStorage.setItem("thanawi-theme", dark ? "dark" : "light"); } catch (e) {} }
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#0d1520" : "#c4c4c4");
+    updateThemeLabel();
+  }
+  var savedTheme = null, savedLang = null;
+  try { savedTheme = localStorage.getItem("thanawi-theme"); savedLang = localStorage.getItem("thanawi-lang"); } catch (e) {}
+  applyTheme(savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"), false);
+  applyLanguage(savedLang || "ar", false);
+  document.getElementById("theme-toggle").addEventListener("click", function () {
+    applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
+  });
+  document.getElementById("lang-toggle").addEventListener("click", function () {
+    applyLanguage(currentLang === "en" ? "ar" : "en", true);
+  });
   window.ThanawiSideMenu = { version: V, show: goView, view: function () { return currentView; } };
 })();

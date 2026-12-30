@@ -3698,3 +3698,62 @@ body .admin-fab{bottom:calc(var(--bottom-tabs-h) + .85rem)}
   main{padding-bottom:9.5rem}
   html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a[data-edit="nav-gpa"]{grid-column:auto;justify-self:stretch;width:auto}
 }
+
+/* ===== الوضع الليلي واللغة الإنجليزية (2026-12-30) ===== */
+.side-menu-settings{display:grid;gap:.45rem;margin-top:.8rem;padding-top:.8rem;border-top:1.5px solid var(--border)}
+.side-menu-setting{display:flex;align-items:center;gap:.65rem;width:100%;font:inherit;text-align:start;
+  color:var(--ink);font-weight:800;font-size:1.02rem;background:var(--paper-soft);
+  border:1.5px solid var(--border);border-radius:14px;padding:.72rem .85rem;cursor:pointer}
+.side-menu-setting:hover{border-color:var(--gold)}
+.side-menu-setting .side-menu-icon svg{width:1.25rem;height:1.25rem;display:block}
+html[data-theme="dark"]{
+  --paper:#0d1520;--paper-soft:#162231;--card:#182635;
+  --ink:#f3f7fb;--muted:#b7c4d3;--border:#33465c;
+  --green-light:#123d2a;--blue-light:#15345c;--orange-light:#4a2a18;--gold-light:#4a3712;
+  color-scheme:dark}
+html[data-theme="dark"] body{background-color:var(--paper);color:var(--ink);
+  background-image:radial-gradient(rgba(255,255,255,.07) 1px,transparent 1.4px)}
+html[data-theme="dark"] a{color:#7db8ff}
+html[data-theme="dark"] .controls{background:rgba(13,21,32,.96)}
+html[data-theme="dark"] input,html[data-theme="dark"] select,html[data-theme="dark"] textarea{
+  background:#101c29!important;color:var(--ink)!important;border-color:var(--border)!important}
+html[data-theme="dark"] input::placeholder,html[data-theme="dark"] textarea::placeholder{color:#93a6ba}
+html[data-theme="dark"] .ai-search-box,html[data-theme="dark"] .ai-search-result,
+html[data-theme="dark"] .subject-file,html[data-theme="dark"] .golden-card,
+html[data-theme="dark"] .ad-next,html[data-theme="dark"] .ad-next-row,
+html[data-theme="dark"] #buses .next-period,html[data-theme="dark"] .share-btn,
+html[data-theme="dark"] .share-sheet,html[data-theme="dark"] .next-call-panel,
+html[data-theme="dark"] .next-call-option,html[data-theme="dark"] .admin-panel,
+html[data-theme="dark"] .admin-golden-row,html[data-theme="dark"] .admin-complaint-row,
+html[data-theme="dark"] .admin-vote-group,html[data-theme="dark"] .vote-blocked-word,
+html[data-theme="dark"] .admin-btn-ghost,html[data-theme="dark"] .rating-delete-btn{
+  background:var(--card);color:var(--ink);border-color:var(--border)}
+html[data-theme="dark"] .golden-card.today,html[data-theme="dark"] .ad-next-row.is-today{
+  background:#2a2413;border-color:#f5c400}
+html[data-theme="dark"] .vote-day-note{background:#2a2413;color:#ffd98a}
+html[data-theme="dark"] #subjects .subject-chip{background:var(--card);border-color:var(--border)}
+html[data-theme="dark"] #subjects .subject-chip:hover{background:#1e3044}
+html[data-theme="dark"] #subjects .subject-chip.level-1 .code{color:#ff9a66}
+html[data-theme="dark"] #subjects .subject-chip.level-2 .code{color:#7db8ff}
+html[data-theme="dark"] #subjects .subject-chip.level-3 .code{color:#4ade80}
+html[data-theme="dark"] .level-shelf{background:var(--card);border-color:var(--border)}
+html[data-theme="dark"] .side-menu{background:#101c29;color:var(--ink)}
+html[data-theme="dark"] .side-menu-link,html[data-theme="dark"] .side-menu-setting,
+html[data-theme="dark"] .side-menu-close{background:var(--paper-soft);color:var(--ink)}
+html[data-theme="dark"] .side-menu-link.active,html[data-theme="dark"] .main-nav a[aria-current="page"]{
+  background:linear-gradient(90deg,var(--green-light),var(--blue-light));color:var(--ink)}
+html[data-theme="dark"] body .main-nav.bottom-tabs{background:rgba(16,28,41,.97);border-top-color:var(--border)}
+html[data-theme="dark"] body .main-nav.bottom-tabs>a{color:var(--ink);background:transparent}
+html[data-theme="dark"] body .main-nav.bottom-tabs>a:hover{background:var(--paper-soft)}
+html[data-theme="dark"] .wa-bubble-ai{background:#1c2f42;color:var(--ink)}
+html[data-theme="dark"] .wa-chat-thread{background:#0b141d}
+html[data-theme="dark"] .view-head,html[data-theme="dark"] details.exam-day,
+html[data-theme="dark"] details.golden-day,html[data-theme="dark"] details.golden-past-fold{
+  background:var(--card);color:var(--ink);border-color:var(--border)}
+html[data-theme="dark"] .exam-day-head,html[data-theme="dark"] .golden-day-head,
+html[data-theme="dark"] .golden-past-head{color:#7db8ff}
+html[data-theme="dark"] body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .golden-card,
+html[data-theme="dark"] body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-panel{
+  background:rgba(24,38,53,.92);color:var(--ink)}
+html[dir="ltr"] body{font-family:"Segoe UI",Arial,Tahoma,sans-serif}
+html[dir="ltr"] .side-menu{inset-inline-start:0}
