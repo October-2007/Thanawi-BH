@@ -4265,3 +4265,16 @@ html[data-theme="dark"] body.home>.ai-search .ai-search-result{
   body.home>.ai-search .ai-search-results{
     max-height:calc(100dvh - 4.5rem - var(--bottom-tabs-h,4.45rem))!important}
 }
+
+/* ===== إصلاح القائمة والطبقات في الإنجليزية LTR (2026-12-30) =====
+   القائمة في LTR على اليسار، فإغلاقها يكون لليسار لا لليمين؛
+   القاعدة الأساسية كانت تدفعها لليمين فتبقى ظاهرة ولا تتسكر.
+   الطبقات: البحث ونتائجه فوق المحتوى، والقائمة وتعتيمها فوق
+   البحث، والإعدادات فوق الكل، في العربي والإنجليزي والوضعين. */
+html[dir="ltr"] .side-menu{
+  transform:translateX(-105%);visibility:hidden;pointer-events:none}
+html[dir="ltr"] .side-menu.open{
+  transform:translateX(0);visibility:visible;pointer-events:auto}
+.side-menu-overlay{z-index:210!important}
+.side-menu{z-index:211!important}
+.settings-backdrop{z-index:220!important}
