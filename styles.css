@@ -4000,3 +4000,78 @@ body.home>.ai-search .ai-search-results[hidden]{display:none}
   body.home>.ai-search .ai-search-glass .ic{width:1.12rem;height:1.12rem}
   body.home>.ai-search .ai-search-results{inset-inline:.5rem}
 }
+
+/* ===== إصلاح الشريطين العلوي والسفلي (2026-12-30) =====
+   العلوي: قائمة وبحث منفصلان في صف واحد فوق اللوقو، بحث طويل نحيف.
+   السفلي: 5 تبويبات سطر واحد مقسمة بالتساوي، أيقونة فوق واسم تحتها بالنص. */
+body>.top-bar{
+  display:flex!important;align-items:center!important;gap:.5rem!important;
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:.55rem .6rem 0!important;background:transparent!important;border:0!important}
+body>.top-bar .side-menu-btn{
+  position:static!important;flex:0 0 auto!important;height:44px!important;
+  margin:0!important;padding:.3rem .85rem!important;white-space:nowrap!important}
+body>.top-bar>.ai-search{
+  position:relative!important;flex:1 1 auto!important;min-width:0!important;
+  width:auto!important;max-width:none!important;margin:0!important;padding:0!important}
+body>.top-bar>.ai-search .ai-search-box{
+  width:100%!important;max-width:none!important;min-height:44px!important;height:44px!important;
+  margin:0!important;padding:.25rem .9rem!important;gap:.5rem!important;
+  border-radius:999px!important;box-sizing:border-box!important}
+body>.top-bar>.ai-search #ai-search-input{
+  flex:1 1 auto!important;min-width:0!important;width:100%!important;
+  height:1.5rem!important;font-size:.98rem!important}
+body>.top-bar>.ai-search .ai-search-results{
+  position:absolute!important;top:calc(100% + .35rem)!important;
+  inset-inline:0!important;width:100%!important;max-width:none!important;margin:0!important}
+body.admin-editing>.top-bar:not(.has-search),
+body.admin-panel-open>.top-bar:not(.has-search){display:none!important}
+@media (max-width:640px){
+  body>.top-bar{gap:.4rem!important;padding:.5rem .5rem 0!important}
+  body>.top-bar .side-menu-btn{height:42px!important;padding:.25rem .7rem!important;font-size:.92rem!important}
+  body>.top-bar>.ai-search .ai-search-box{min-height:42px!important;height:42px!important;padding:.22rem .8rem!important}
+}
+:root{--bottom-tabs-h:calc(4.6rem + env(safe-area-inset-bottom,0px))}
+body>.main-nav.bottom-tabs{
+  position:fixed!important;left:0!important;right:0!important;bottom:0!important;
+  inset-inline:0!important;transform:none!important;z-index:120!important;
+  width:100%!important;max-width:none!important;height:var(--bottom-tabs-h)!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:1fr!important;grid-auto-flow:column!important;grid-auto-rows:0!important;
+  flex-wrap:nowrap!important;gap:0!important;margin:0!important;
+  padding:0 0 env(safe-area-inset-bottom,0px)!important;box-sizing:border-box!important;
+  border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;
+  background:rgba(255,255,255,.98)!important;box-shadow:0 -6px 20px rgba(17,17,17,.07)!important}
+body>.main-nav.bottom-tabs>a{
+  grid-row:1!important;width:100%!important;height:100%!important;
+  min-width:0!important;min-height:0!important;max-width:none!important;
+  display:flex!important;flex-direction:column!important;flex-wrap:nowrap!important;
+  align-items:center!important;justify-content:center!important;
+  gap:.2rem!important;padding:.4rem .05rem .35rem!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  box-shadow:none!important;text-align:center!important;position:relative!important;
+  overflow:visible!important;box-sizing:border-box!important}
+body>.main-nav.bottom-tabs .bottom-tab-icon{
+  display:grid!important;place-items:center!important;width:100%!important;
+  line-height:0!important;text-align:center!important}
+body>.main-nav.bottom-tabs .bottom-tab-icon svg{
+  width:1.4rem!important;height:1.4rem!important;display:block!important;margin-inline:auto!important}
+body>.main-nav.bottom-tabs .bottom-tab-label{
+  display:block!important;width:100%!important;max-width:100%!important;
+  text-align:center!important;line-height:1.15!important;
+  font-size:clamp(.68rem,2.7vw,.84rem)!important;font-weight:800!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+html[lang="en"] body>.main-nav.bottom-tabs .bottom-tab-label{font-size:clamp(.6rem,2.4vw,.78rem)!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs{background:rgba(16,28,41,.98)!important}
+@media (max-width:640px){
+  :root{--bottom-tabs-h:calc(4.45rem + env(safe-area-inset-bottom,0px))}
+  body>.main-nav.bottom-tabs{height:var(--bottom-tabs-h)!important}
+  body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.35rem!important;height:1.35rem!important}
+}
+@media (min-width:1024px){
+  body>.main-nav.bottom-tabs{padding-inline:max(0px,calc((100vw - 72rem)/2))!important}
+  body>.top-bar{padding-inline:max(.6rem,calc((100vw - 72rem)/2))!important}
+}
+/* تبويب التقييم يبقى ظاهرًا دائمًا في الشريط السفلي حتى لو ما فيه امتحان اليوم،
+   حتى لا ينكسر تقسيم الخمسة (app.js يخفيه بـhidden). */
+body>.main-nav.bottom-tabs>a[hidden]{display:flex!important}

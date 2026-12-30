@@ -160,7 +160,17 @@
     label.className = "bottom-tab-label";
     if (tab) label.textContent = tab.label;
   });
-  document.body.appendChild(btn);
+  /* الشريط العلوي (2026-12-30): زر القائمة والبحث في صف واحد منفصلين،
+     البحث طويل نحيف فوق اللوقو ولا يغطيه زر القائمة. */
+  var topBar = document.createElement("div");
+  topBar.className = "top-bar";
+  var topSearch = document.querySelector("body > .ai-search");
+  topBar.appendChild(btn);
+  if (topSearch) {
+    topBar.classList.add("has-search");
+    topBar.appendChild(topSearch);
+  }
+  document.body.insertBefore(topBar, document.body.firstChild);
   document.body.appendChild(overlay);
   document.body.appendChild(drawer);
   document.body.appendChild(support);
