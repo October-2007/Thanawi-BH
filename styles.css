@@ -4278,3 +4278,16 @@ html[dir="ltr"] .side-menu.open{
 .side-menu-overlay{z-index:210!important}
 .side-menu{z-index:211!important}
 .settings-backdrop{z-index:220!important}
+
+/* ===== البحث شفاف بوضوح (2026-12-30) =====
+   خلفية شبه شفافة تمامًا في العربي والإنجليزي، إطار خفيف،
+   والكلام والنص الإرشادي باينان في النهاري والليلي. */
+body>.top-bar.has-search>.ai-search .ai-search-box{
+  background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(255,255,255,.02))!important;
+  -webkit-backdrop-filter:blur(6px) saturate(1.15);backdrop-filter:blur(6px) saturate(1.15);
+  border-color:rgba(0,71,171,.28)!important;
+  box-shadow:0 3px 12px rgba(0,71,171,.06),inset 0 1px 0 rgba(255,255,255,.35)!important}
+html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
+  background:linear-gradient(135deg,rgba(28,47,66,.10),rgba(16,28,41,.04))!important;
+  border-color:rgba(255,255,255,.26)!important;
+  box-shadow:0 3px 12px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.12)!important}
