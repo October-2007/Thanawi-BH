@@ -4203,20 +4203,20 @@ body>.top-bar.has-search>.ai-search{
 body>.top-bar.has-search>.ai-search .ai-search-box{
   width:100%!important;max-width:none!important;
   height:44px!important;min-height:44px!important;
-  background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
-  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
-  border:1.5px solid rgba(255,255,255,.75)!important;
-  box-shadow:0 6px 22px rgba(0,71,171,.14),inset 0 1px 0 rgba(255,255,255,.85)!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.16),rgba(255,255,255,.06))!important;
+  -webkit-backdrop-filter:blur(10px) saturate(1.25);backdrop-filter:blur(10px) saturate(1.25);
+  border:1.5px solid rgba(0,71,171,.24)!important;
+  box-shadow:0 4px 16px rgba(0,71,171,.08),inset 0 1px 0 rgba(255,255,255,.45)!important;
   color:#111!important}
 body>.top-bar.has-search>.ai-search .ai-search-box:focus-within{
   border-color:rgba(0,166,81,.65)!important;
-  box-shadow:0 6px 22px rgba(0,71,171,.16),0 0 0 3px rgba(0,166,81,.20),inset 0 1px 0 rgba(255,255,255,.9)!important}
+  box-shadow:0 4px 16px rgba(0,71,171,.10),0 0 0 3px rgba(0,166,81,.18),inset 0 1px 0 rgba(255,255,255,.5)!important}
 body>.top-bar.has-search #ai-search-input{color:#111!important;background:transparent!important}
-body>.top-bar.has-search #ai-search-input::placeholder{color:#43536a!important;opacity:1!important}
+body>.top-bar.has-search #ai-search-input::placeholder{color:#2f4258!important;opacity:1!important}
 html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
-  background:linear-gradient(135deg,rgba(28,47,66,.62),rgba(16,28,41,.42))!important;
-  border-color:rgba(255,255,255,.28)!important;
-  box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  background:linear-gradient(135deg,rgba(28,47,66,.20),rgba(16,28,41,.10))!important;
+  border-color:rgba(255,255,255,.22)!important;
+  box-shadow:0 4px 16px rgba(0,0,0,.18),inset 0 1px 0 rgba(255,255,255,.16)!important;
   color:#fff!important}
 html[data-theme="dark"] body>.top-bar.has-search #ai-search-input{color:#fff!important}
 html[data-theme="dark"] body>.top-bar.has-search #ai-search-input::placeholder{color:#b9c9da!important;opacity:1!important}
