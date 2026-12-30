@@ -3868,3 +3868,48 @@ html[data-theme="dark"] body>.main-nav.bottom-tabs>a[aria-current="page"]{color:
   body>.main-nav.bottom-tabs>a{min-height:3.38rem!important;border-radius:12px!important}
   body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.28rem;height:1.28rem}
 }
+
+/* ===== إعادة تصميم الشريط السفلي كاملًا (2026-12-30) =====
+   قاعدة عائمة متناسقة بطابع Thanawi BH، لا شريط ملتصق نشاز. */
+:root{--bottom-tabs-h:calc(5.35rem + env(safe-area-inset-bottom,0px))}
+body>.main-nav.bottom-tabs{
+  left:50%!important;right:auto!important;
+  bottom:calc(.65rem + env(safe-area-inset-bottom,0px))!important;
+  transform:translateX(-50%)!important;
+  width:min(35rem,calc(100vw - 1.3rem))!important;height:4.35rem!important;
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:.28rem!important;
+  padding:.38rem!important;border:1.5px solid rgba(0,122,61,.18)!important;
+  border-radius:24px!important;background:rgba(255,255,255,.94)!important;
+  box-shadow:0 14px 36px rgba(0,71,171,.18),0 3px 10px rgba(0,122,61,.10)!important;
+  backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+body>.main-nav.bottom-tabs>a{
+  min-height:3.55rem!important;padding:.34rem .1rem!important;gap:.18rem!important;
+  border:0!important;border-radius:18px!important;background:transparent!important;
+  color:#64748b!important;box-shadow:none!important;transition:background .18s,color .18s,transform .18s}
+body>.main-nav.bottom-tabs>a:hover{background:var(--paper-soft)!important;color:var(--ink)!important}
+body>.main-nav.bottom-tabs>a:active{transform:scale(.96)}
+body>.main-nav.bottom-tabs>a[aria-current="page"]{
+  color:#fff!important;background:linear-gradient(145deg,#007a3d,#00947a 55%,#0047ab)!important;
+  box-shadow:0 8px 18px rgba(0,122,61,.28)!important}
+body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.42rem;height:1.42rem}
+body>.main-nav.bottom-tabs .bottom-tab-label{font-size:clamp(.68rem,2.7vw,.84rem);letter-spacing:0}
+body>.main-nav.bottom-tabs .nav-vote-badge{
+  top:.18rem;inset-inline-end:.28rem;min-width:1.15rem;height:1.15rem;
+  display:grid;place-items:center;padding:0 .25rem;border-radius:999px;
+  background:#d92d20;color:#fff;font-size:.68rem;font-weight:900;line-height:1}
+body>.main-nav.bottom-tabs .nav-vote-badge[hidden]{display:none!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs{
+  background:rgba(16,28,41,.94)!important;border-color:rgba(125,184,255,.22)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,.42)!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a{color:#9fb0c3!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a:hover{background:#1c2f42!important;color:#fff!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a[aria-current="page"]{color:#fff!important}
+@media (max-width:640px){
+  :root{--bottom-tabs-h:calc(5.1rem + env(safe-area-inset-bottom,0px))}
+  body>.main-nav.bottom-tabs{
+    width:calc(100vw - 1rem)!important;height:4.15rem!important;
+    bottom:calc(.5rem + env(safe-area-inset-bottom,0px))!important;
+    gap:.16rem!important;padding:.32rem!important;border-radius:22px!important}
+  body>.main-nav.bottom-tabs>a{min-height:3.42rem!important;border-radius:16px!important}
+  body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.32rem;height:1.32rem}
+}
