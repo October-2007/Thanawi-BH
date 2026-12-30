@@ -451,7 +451,8 @@
   }
   var savedTheme = null, savedLang = null;
   try { savedTheme = localStorage.getItem("thanawi-theme"); savedLang = localStorage.getItem("thanawi-lang"); } catch (e) {}
-  applyTheme(savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"), false);
+  /* الوضع النهاري هو أساس الموقع وافتراضي كل طالب جديد؛ الليلي اختياري من الإعدادات فقط، ولا يُفرض من وضع الجهاز. اختيار من بدّل بنفسه محفوظ في thanawi-theme. */
+  applyTheme(savedTheme === "dark" ? "dark" : "light", false);
   applyLanguage(savedLang || "ar", false);
 
   /* ===== قسم الإعدادات (2026-12-30) ===== */
