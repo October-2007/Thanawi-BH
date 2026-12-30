@@ -3511,3 +3511,25 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
     min-width:1.6rem;height:1.6rem;font-size:.92rem;border-width:2.5px}}
 @media (prefers-reduced-motion:reduce){
   .next-call-count-badge,.next-call-btn .next-call-ring{animation:none}}
+
+/* إشارة مشاركة برابط مباشر للمادة/الملف/البث */
+.share-btn{flex:none;display:inline-flex;align-items:center;justify-content:center;width:2.35rem;height:2.35rem;border:1.5px solid var(--border,#d8e2ea);border-radius:999px;background:#fff;color:#007a3d;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+.share-btn:hover,.share-btn:focus-visible{border-color:#00a651;color:#0047ab;outline:2px solid rgba(0,167,81,.25);outline-offset:1px}
+.share-btn .ic{width:1.15rem;height:1.15rem}
+.subject-share-row{display:flex;align-items:center;gap:.5rem;margin:.2rem 0 .7rem;font-weight:700;color:#007a3d}
+.subject-file-wrap{display:flex;align-items:stretch;gap:.4rem}
+.subject-file-wrap .subject-file{flex:1;min-width:0}
+.subject-file-wrap .share-btn{align-self:center}
+.golden-row .share-btn{margin-inline-start:.35rem}
+.next-call-panel .share-btn{margin:.45rem auto 0}
+.share-sheet-backdrop{position:fixed;inset:0;z-index:1200;background:rgba(10,25,35,.45);display:flex;align-items:flex-end;justify-content:center;padding:1rem}
+.share-sheet{position:relative;width:min(26rem,100%);background:#fff;border-radius:20px;padding:1.1rem;box-shadow:0 18px 50px rgba(0,0,0,.25);text-align:center}
+.share-sheet-close{position:absolute;inset-inline-end:.7rem;top:.7rem;border:0;background:#eef4f1;border-radius:999px;width:2rem;height:2rem;cursor:pointer}
+.share-sheet-title{font-weight:800;font-size:1.05rem;margin:.2rem 2rem .6rem}
+.share-sheet-url{font-size:.78rem;color:#52616b;overflow-wrap:anywhere;background:#f4f8f6;border-radius:10px;padding:.55rem}
+.share-sheet-actions{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center;margin-top:.8rem}
+.share-whatsapp{background:#00a651;color:#fff;text-decoration:none}
+.share-sheet-msg{min-height:1.2em;color:#007a3d;font-weight:700;margin:.55rem 0 0}
+.deep-link-highlight{outline:3px solid #f5a300!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(245,163,0,.22)!important}
+@media (min-width:700px){.share-sheet-backdrop{align-items:center}}
+@media (max-width:560px){.share-btn{width:2.15rem;height:2.15rem}.share-sheet-actions .btn{flex:1 1 10rem}}

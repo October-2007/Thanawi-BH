@@ -269,6 +269,91 @@
   function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;");}
   function escAttr(s){return esc(s).replace(/"/g,"&quot;");}
 
+  /* مشاركة برابط مباشر: المادة أو ملفها أو البث يفتح على طول عند الطالب */
+  function deepLink(params, hash) {
+    var base = location.origin + location.pathname;
+    var q = Object.keys(params).filter(function(k){return params[k];})
+      .map(function(k){return encodeURIComponent(k)+"="+encodeURIComponent(params[k]);}).join("&");
+    return base + (q ? "?" + q : "") + (hash ? "#" + hash : "");
+  }
+  function shareBtnHTML(kind, title, url) {
+    return '<button type="button" class="share-btn" data-share-kind="' + escAttr(kind) +
+      '" data-share-title="' + escAttr(title) + '" data-share-url="' + escAttr(url) +
+      '" aria-label="مشاركة ' + escAttr(title) + '" title="مشاركة">' + ico("share") + "</button>";
+  }
+  function subjectShareBtn(code) {
+    return shareBtnHTML("subject", code, deepLink({subject: code}));
+  }
+  function fileShareBtn(code, f) {
+    var key = f.fileId ? "id:" + f.fileId : (f.url || "");
+    return shareBtnHTML("file", code + " — " + stripEmojiText(f.title),
+      deepLink({subject: code, file: key}));
+  }
+  function broadcastKey(g) { return [g.date, g.code, goldenStartMinutes(g.time)].join("|"); }
+  function broadcastShareBtn(g) {
+    return shareBtnHTML("broadcast",
+      "بث " + g.code + " — " + g.day + " " + fmtDate(g.date) + " " + goldenStartTimeEN(g.time),
+      deepLink({broadcast: broadcastKey(g)}, "golden"));
+  }
+  function openShareSheet(title, url) {
+    closeShareSheet();
+    var text = title + "\n" + url;
+    var sheet = document.createElement("div");
+    sheet.id = "share-sheet"; sheet.className = "share-sheet-backdrop";
+    sheet.innerHTML = '<div class="share-sheet" role="dialog" aria-modal="true" aria-label="مشاركة الرابط">' +
+      '<button type="button" class="share-sheet-close" aria-label="إغلاق">' + ico("x", "ic-inline") + "</button>" +
+      '<p class="share-sheet-title">' + ico("share", "ic-inline") + " " + esc(title) + "</p>" +
+      '<p class="share-sheet-url" dir="ltr">' + esc(url) + "</p>" +
+      '<div class="share-sheet-actions">' +
+      '<button type="button" class="btn btn-blue share-copy">' + ico("copy", "ic-inline") + " نسخ الرابط</button>" +
+      '<a class="btn share-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' +
+        encodeURIComponent(text) + '">' + ico("chat", "ic-inline") + " مشاركة واتساب</a>" +
+      (navigator.share ? '<button type="button" class="btn btn-outline share-native">' + ico("share", "ic-inline") + " مشاركة أخرى</button>" : "") +
+      "</div><p class=\"share-sheet-msg\" role=\"status\"></p></div>";
+    document.body.appendChild(sheet);
+    sheet.addEventListener("click", function(ev){
+      if (ev.target === sheet || ev.target.closest(".share-sheet-close")) closeShareSheet();
+    });
+    sheet.querySelector(".share-copy").addEventListener("click", function(){
+      var msg = sheet.querySelector(".share-sheet-msg");
+      function done(){ msg.textContent = "تم نسخ الرابط"; }
+      function fallback(){
+        var ta=document.createElement("textarea"); ta.value=url; ta.style.position="fixed"; ta.style.opacity="0";
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand("copy"); done(); } catch(e){ msg.textContent = url; }
+        ta.remove();
+      }
+      if (navigator.clipboard && navigator.clipboard.writeText)
+        navigator.clipboard.writeText(url).then(done).catch(fallback);
+      else fallback();
+    });
+    var nativeBtn = sheet.querySelector(".share-native");
+    if (nativeBtn) nativeBtn.addEventListener("click", function(){
+      navigator.share({title: title, text: title, url: url}).catch(function(){});
+    });
+    var first = sheet.querySelector(".share-copy"); if (first) first.focus();
+  }
+  function closeShareSheet() {
+    var old = document.getElementById("share-sheet"); if (old) old.remove();
+  }
+  document.addEventListener("click", function(ev){
+    var btn = ev.target.closest ? ev.target.closest("[data-share-url]") : null;
+    if (!btn) return;
+    ev.preventDefault(); ev.stopPropagation();
+    openShareSheet(btn.getAttribute("data-share-title") || "Thanawi BH",
+      btn.getAttribute("data-share-url") || location.href);
+  });
+  document.addEventListener("keydown", function(ev){
+    if (ev.key === "Escape") closeShareSheet();
+  });
+  function highlightDeepTarget(el) {
+    if (!el) return false;
+    el.classList.add("deep-link-highlight");
+    setTimeout(function(){ el.scrollIntoView({behavior:"smooth", block:"center"}); }, 120);
+    setTimeout(function(){ el.classList.remove("deep-link-highlight"); }, 6000);
+    return true;
+  }
+
   // ملفات المادة نفسها فقط (files.js): ملخصاتها وامتحاناتها السابقة ومجلدها
   function subjectFilesHTML(code,lessons){
     var drive=(typeof SUBJECT_FILES!=="undefined")?SUBJECT_FILES.filter(function(f){return f[0]===code;}):[];
@@ -339,12 +424,13 @@
           var link=f.fileId
             ? '<button type="button" class="subject-file-link subject-file-download" data-download-uploaded="'+escAttr(f.fileId)+'" data-title="'+escAttr(f.title)+'">'+inner+"</button>"
             : '<a class="subject-file-link" href="'+escAttr(f.url)+'" target="_blank" rel="noopener">'+inner+"</a>";
-          return '<div class="subject-file subject-file-admin" data-search="'+escAttr(normalize(f.title+" "+f.tag+" "+(f.teacher||"")))+'">'+
-            link+
+          return '<div class="subject-file subject-file-admin" data-file-key="'+escAttr(f.fileId?"id:"+f.fileId:(f.url||""))+'" data-search="'+escAttr(normalize(f.title+" "+f.tag+" "+(f.teacher||"")))+'">'+
+            link+fileShareBtn(code,f)+
             '<button type="button" class="file-admin-delete" data-delete-file="'+escAttr(f.adminId)+
             '" data-title="'+escAttr(f.title)+'" title="حذف الملف">'+ico("trash")+'</button></div>';
         }
-        return '<a class="subject-file" href="'+escAttr(f.url)+'" target="_blank" rel="noopener" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+inner+"</a>";
+        return '<div class="subject-file-wrap" data-file-key="'+escAttr(f.url||"")+'" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+
+          '<a class="subject-file" href="'+escAttr(f.url)+'" target="_blank" rel="noopener">'+inner+"</a>"+fileShareBtn(code,f)+"</div>";
       }).join("")+"</div></div>";
     }
     pastExams.sort(function(a,b){return a.title.localeCompare(b.title,"ar");});
@@ -444,7 +530,7 @@
     document.getElementById("dialog-title").innerHTML =
       '<span data-subject-name="' + code + '">' + codeHTML(subjectDisplay(code)) + "</span> — " +
       '<span data-edit-label="level' + lv + '">' + levelName(lv) + "</span>";
-    var html = "";
+    var html = '<div class="subject-share-row">' + subjectShareBtn(code) + '<span>مشاركة المادة</span></div>';
     if (exam) {
       html += "<p>" + ico("clipboard","ic-inline ic-blue") + " <strong>" + EL("examDate", "موعد الامتحان") + ':</strong> <span data-exam-field="day" data-exam-index="' + exam._idx + '">' + esc(exam[1]) + '</span> <span data-exam-field="date" data-exam-index="' + exam._idx + '">' + fmtDate(exam[0]) + "</span>" +
         "<br>" + EL("from", "من") + ' <span data-exam-field="start" data-exam-index="' + exam._idx + '">' + esc(exam[3]) + "</span> " + EL("to", "إلى") + ' <span data-exam-field="end" data-exam-index="' + exam._idx + '">' + esc(exam[4]) + "</span>" +
@@ -485,7 +571,7 @@
     var fileSearch=document.getElementById("subject-files-search");
     if(fileSearch)fileSearch.addEventListener("input",function(){
       var q=normalize(fileSearch.value),shown=0;
-      Array.prototype.forEach.call(document.querySelectorAll("#dialog-body .subject-file"),function(row){
+      Array.prototype.forEach.call(document.querySelectorAll("#dialog-body .subject-file-wrap, #dialog-body .subject-file-admin"),function(row){
         var match=!q||row.getAttribute("data-search").indexOf(q)!==-1;
         row.hidden=!match;if(match)shown++;
       });
@@ -882,7 +968,7 @@
           '<p class="next-call-meta"><span>' + esc(selected.day) + " " + fmtDate(selected.date) + '</span><span class="next-call-time" dir="ltr">' + esc(goldenTimeRangeEN(selected)) + "</span></p>" +
           (selected.teacher ? '<p class="next-call-teacher">' + esc(selected.teacher) + "</p>" : "") +
           '<p class="next-call-count">' + goldenCountdownHTML(selected, "ad-countdown") + "</p>" +
-          joinBtnHTML(selected, nlv) +
+          joinBtnHTML(selected, nlv) + broadcastShareBtn(selected) +
           '<a class="next-call-shortcut" href="#golden">' + ico("clock", "ic-inline") + "كل البثوث</a>";
       }
       function callBtnHTML(g, withKey) {
@@ -925,14 +1011,14 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + (isNextBroadcast ? " is-next-broadcast" : "") + '"' + (past ? "" : cardStyle) + '>' +
+      return '<article data-broadcast-key="' + escAttr(broadcastKey(g)) + '" class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + (isNextBroadcast ? " is-next-broadcast" : "") + '"' + (past ? "" : cardStyle) + '>' +
         (isNextBroadcast ? '<p class="next-broadcast-flag"><span class="next-broadcast-badge">' + ico("tv", "ic-inline") + (isLive ? "يُبث الآن" : "البث القادم") + "</span></p>" : "") +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
         (isLive ? ' <span class="live-badge"><span class="live-dot" aria-hidden="true"></span> بدأ</span>' : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
         '<div class="golden-row"><span class="golden-code level-' + lv + '"' + codeStyle + gf("code") + ">" + codeHTML(esc(g.code)) + "</span>" +
-        joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
+        joinBtnHTML(g, lv, past ? "" : btnStyle) + broadcastShareBtn(g) + "</div>" +
         '<p class="golden-countdown">' + goldenCountdownHTML(g) + "</p>" +
         (g.teacher ? '<p class="golden-teacher"><span' + gf("teacher") + ">" + esc(g.teacher) + "</span></p>" : "") + "</article>";
     };
@@ -2768,8 +2854,32 @@
         renderSubjects();
       });
     });
-    var subjectParam = new URLSearchParams(location.search).get("subject");
-    if (subjectParam && SUBJECT_CODES.indexOf(subjectParam) !== -1) openSubject(subjectParam, true);
+    var deepParams = new URLSearchParams(location.search);
+    var subjectParam = deepParams.get("subject");
+    var fileParam = deepParams.get("file");
+    var broadcastParam = deepParams.get("broadcast");
+    if (subjectParam && SUBJECT_CODES.indexOf(subjectParam) !== -1) {
+      openSubject(subjectParam, true);
+      if (fileParam) {
+        var fileEl = null;
+        Array.prototype.forEach.call(document.querySelectorAll("#dialog-body [data-file-key]"), function(el){
+          if (!fileEl && el.getAttribute("data-file-key") === fileParam) fileEl = el;
+        });
+        highlightDeepTarget(fileEl);
+      }
+    }
+    if (broadcastParam) {
+      if (window.ThanawiSideMenu) ThanawiSideMenu.show("golden");
+      var cardEl = null;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-broadcast-key]"), function(el){
+        if (!cardEl && el.getAttribute("data-broadcast-key") === broadcastParam) cardEl = el;
+      });
+      if (cardEl) {
+        var fold = cardEl.closest ? cardEl.closest("details") : null;
+        if (fold) fold.open = true;
+        highlightDeepTarget(cardEl);
+      }
+    }
     document.getElementById("toggle-subjects").addEventListener("click", function () {
       state.expanded = !state.expanded; renderSubjects();
     });
