@@ -3838,3 +3838,33 @@ html[data-theme="dark"] .next-call.is-live .next-call-btn{
   background:linear-gradient(145deg,#007a3d,#00947a 55%,#0047ab)!important;color:#fff!important}
 .next-call-btn .next-call-icon,.next-call-btn .next-call-icon .ic{color:#fff!important}
 .next-call-count-badge{background:#d92d20!important;color:#fff!important}
+
+/* ===== شريط سفلي مرتب ومهندس: 5 تبويبات متوازنة (2026-12-30) ===== */
+:root{--bottom-tabs-h:calc(4.35rem + env(safe-area-inset-bottom,0px))}
+body>.main-nav.bottom-tabs{
+  grid-template-columns:repeat(5,minmax(0,1fr))!important;grid-auto-flow:row!important;
+  gap:.22rem!important;height:var(--bottom-tabs-h)!important;
+  padding:.34rem max(.45rem,calc((100vw - 56rem)/2)) calc(.34rem + env(safe-area-inset-bottom,0px))!important;
+  background:rgba(255,255,255,.97)!important;border-top:1.5px solid var(--border)!important;
+  box-shadow:0 -8px 24px rgba(17,17,17,.12)!important}
+body>.main-nav.bottom-tabs>a{
+  min-width:0!important;min-height:3.55rem!important;padding:.3rem .12rem!important;
+  gap:.16rem!important;border:1.5px solid transparent!important;border-radius:14px!important;
+  color:var(--muted)!important;background:transparent!important;overflow:hidden}
+body>.main-nav.bottom-tabs>a[aria-current="page"]{
+  color:var(--ink)!important;border-color:var(--green)!important;
+  background:linear-gradient(135deg,var(--green-light),var(--blue-light))!important;
+  box-shadow:inset 0 3px 0 var(--green)}
+body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.38rem;height:1.38rem;display:block}
+body>.main-nav.bottom-tabs .bottom-tab-label{
+  max-width:100%;font-size:clamp(.68rem,2.7vw,.86rem);font-weight:850;
+  white-space:nowrap!important;overflow:hidden;text-overflow:clip}
+html[data-theme="dark"] body>.main-nav.bottom-tabs{background:rgba(16,28,41,.97)!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a{color:var(--muted)!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a[aria-current="page"]{color:var(--ink)!important}
+@media (max-width:640px){
+  :root{--bottom-tabs-h:calc(4.15rem + env(safe-area-inset-bottom,0px))}
+  body>.main-nav.bottom-tabs{gap:.14rem!important;padding-inline:.35rem!important}
+  body>.main-nav.bottom-tabs>a{min-height:3.38rem!important;border-radius:12px!important}
+  body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.28rem;height:1.28rem}
+}

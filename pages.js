@@ -94,14 +94,22 @@
      تبويبات الرئيسية نفسها تنتقل من الصفحة للشريط،
      والحاسبة والمساعدة ياخذان نفس الشريط. */
   var BOTTOM_TABS = [
+    { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
     { id: "subjects", icon: ICONS.subjects, label: "المواد", href: home + "#subjects" },
-    { id: "exams", icon: ICONS.exams, label: "الامتحانات القادمة", href: home + "#exams" },
-    { id: "vote", icon: ICONS.vote, label: "تقييم امتحانات اليوم", href: home + "#vote" },
-    { id: "gpa", icon: ICONS.gpa, label: "حاسبة المعدل", href: "gpa.html" }
+    { id: "exams", icon: ICONS.exams, label: "الامتحانات", href: home + "#exams" },
+    { id: "vote", icon: ICONS.vote, label: "التقييم", href: home + "#vote" },
+    { id: "gpa", icon: ICONS.gpa, label: "الحاسبة", href: "gpa.html" }
   ];
   var bottomTabs = document.querySelector(".main-nav");
   if (bottomTabs) {
     bottomTabs.classList.add("bottom-tabs");
+    var homeTab = document.createElement("a");
+    homeTab.href = BOTTOM_TABS[0].href;
+    homeTab.setAttribute("data-tab-link", "home");
+    homeTab.innerHTML = "<span class=\"bottom-tab-icon\" aria-hidden=\"true\">" +
+      BOTTOM_TABS[0].icon + "</span><span class=\"bottom-tab-label\">" +
+      BOTTOM_TABS[0].label + "</span>";
+    bottomTabs.insertBefore(homeTab, bottomTabs.firstChild);
     bottomTabs.querySelectorAll("a").forEach(function (a) {
       var key = a.getAttribute("data-edit") || "";
       var id = key === "nav-subjects" ? "subjects"
@@ -109,8 +117,11 @@
         : key === "nav-gpa" ? "gpa"
         : a.id === "nav-vote-shortcut" ? "vote" : "";
       if (!id) return;
+      a.hidden = false;
+      a.removeAttribute("hidden");
       a.setAttribute("data-tab-link", id);
       var tab = BOTTOM_TABS.filter(function (x) { return x.id === id; })[0];
+      if (tab) a.setAttribute("aria-label", tab.label);
       if (tab && !a.querySelector(".bottom-tab-icon")) {
         var icon = document.createElement("span");
         icon.className = "bottom-tab-icon";
@@ -135,14 +146,19 @@
   bottomTabs.removeAttribute("data-section");
   bottomTabs.setAttribute("aria-label", "أقسام الموقع");
   bottomTabs.querySelectorAll("a").forEach(function (a) {
-    if (!a.querySelector(".bottom-tab-label")) {
-      var label = document.createElement("span");
-      label.className = "bottom-tab-label";
+    var tab = BOTTOM_TABS.filter(function (x) {
+      return x.id === a.getAttribute("data-tab-link");
+    })[0];
+    var label = a.querySelector(".bottom-tab-label, .nav-vote-label");
+    if (!label) {
+      label = document.createElement("span");
       Array.prototype.slice.call(a.childNodes).forEach(function (node) {
         if (node.nodeType === 3 && node.textContent.trim()) label.appendChild(node);
       });
-      if (label.textContent.trim()) a.appendChild(label);
+      a.appendChild(label);
     }
+    label.className = "bottom-tab-label";
+    if (tab) label.textContent = tab.label;
   });
   document.body.appendChild(btn);
   document.body.appendChild(overlay);
@@ -279,7 +295,7 @@
 
   /* ===== الوضع الليلي واللغة الإنجليزية (2026-12-30) ===== */
   var EN = {
-    "القائمة":"Menu","الرئيسية":"Home","المواد":"Subjects","الامتحانات القادمة":"Upcoming exams",
+    "القائمة":"Menu","الامتحانات":"Exams","التقييم":"Ratings","الحاسبة":"GPA","الرئيسية":"Home","المواد":"Subjects","الامتحانات القادمة":"Upcoming exams",
     "تقييم امتحانات اليوم":"Today's exam ratings","الساعة الذهبية":"Golden Hour","حاسبة المعدل":"GPA calculator",
     "الشكاوى والمساعدة":"Help & support","القناة والقروبات":"Channel & groups","الوضع الليلي":"Dark mode",
     "الوضع النهاري":"Light mode","عودة للرئيسية":"Back to home","رجوع للرئيسية":"Back to home",
