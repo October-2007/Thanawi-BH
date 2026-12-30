@@ -44,7 +44,8 @@
   btn.className = "side-menu-btn";
   btn.setAttribute("aria-label", "افتح قائمة تبويبات الموقع");
   btn.setAttribute("aria-expanded", "false");
-  btn.innerHTML = ico("<path d=\"M4 6h16M4 12h16M4 18h16\"/>") + "<span>القائمة</span>";
+  btn.title = "القائمة";
+  btn.innerHTML = ico("<path d=\"M15 5 8 12l7 7\"/>");
 
   var overlay = document.createElement("div");
   overlay.className = "side-menu-overlay";

@@ -4161,3 +4161,28 @@ body>.main-nav.bottom-tabs:has(>.nav-vote-shortcut[hidden])>a[data-edit="nav-gpa
   body>.main-nav.bottom-tabs{
     padding-inline:max(0px,calc((100vw - 72rem)/2))!important}
 }
+
+/* ===== سهم القائمة وبحث أقصر متوازن (2026-12-30) =====
+   القائمة سهم فقط في الزاوية دون كلمة، والبحث فوق اللوقو
+   بعرض متوازن لا يمتد على طول الشاشة، نحيفًا كما هو. */
+body>.top-bar .side-menu-btn{
+  width:44px!important;height:44px!important;padding:0!important;
+  display:grid!important;place-items:center!important;border-radius:50%!important}
+body>.top-bar .side-menu-btn svg{
+  width:1.45rem!important;height:1.45rem!important;display:block!important}
+html[lang="en"] body>.top-bar .side-menu-btn svg{transform:scaleX(-1)}
+body>.top-bar.has-search{padding-inline-start:4.3rem!important}
+body.home>.ai-search,
+body>.top-bar.has-search>.ai-search{
+  flex:0 1 min(34rem,62vw)!important;
+  width:min(34rem,62vw)!important;max-width:min(34rem,62vw)!important;
+  margin-inline:auto!important}
+body>.top-bar.has-search>.ai-search .ai-search-box{
+  width:100%!important;max-width:none!important;height:44px!important;min-height:44px!important}
+@media (max-width:640px){
+  body>.top-bar .side-menu-btn{width:42px!important;height:42px!important}
+  body>.top-bar .side-menu-btn svg{width:1.35rem!important;height:1.35rem!important}
+  body>.top-bar.has-search{padding-inline-start:4rem!important}
+  body>.top-bar.has-search>.ai-search .ai-search-box{
+    height:42px!important;min-height:42px!important}
+}
