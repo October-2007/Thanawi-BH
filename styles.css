@@ -3484,3 +3484,30 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
   box-shadow:0 20px 48px -14px rgba(0,71,92,.30),0 8px 24px -10px rgba(0,122,61,.20)}
 body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn .next-call-label strong,
 body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn .next-call-icon{color:#fff}
+
+/* زر البث الجاي يبين كإشعار: شارة بارزة ونبض خفيف (2026-12-30) */
+.next-call-btn{overflow:visible;isolation:isolate}
+.next-call-count-badge{
+  top:-.55rem;inset-inline-start:-.55rem;z-index:5;
+  min-width:1.75rem;height:1.75rem;padding:0 .38rem;
+  border:3px solid #fff;font-size:1rem;font-weight:1000;
+  box-shadow:0 0 0 2px rgba(217,45,32,.22),0 7px 18px rgba(185,28,28,.5);
+  animation:next-call-badge-pulse 1.8s ease-in-out infinite;
+  transform-origin:center}
+.next-call-btn .next-call-ring{
+  border:3px solid rgba(217,45,32,.55);
+  box-shadow:0 0 0 3px rgba(255,255,255,.28);
+  animation:next-call-notification-ring 1.8s ease-out infinite}
+.next-call.open .next-call-count-badge,
+.next-call.open .next-call-btn .next-call-ring{animation:none}
+@keyframes next-call-badge-pulse{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.14)}}
+@keyframes next-call-notification-ring{
+  0%{opacity:.9;scale:1}
+  70%,100%{opacity:0;scale:1.52}}
+@media (max-width:640px){
+  .next-call-count-badge{top:-.45rem;inset-inline-start:-.45rem;
+    min-width:1.6rem;height:1.6rem;font-size:.92rem;border-width:2.5px}}
+@media (prefers-reduced-motion:reduce){
+  .next-call-count-badge,.next-call-btn .next-call-ring{animation:none}}

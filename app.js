@@ -895,7 +895,7 @@
           ' aria-label="' + escAttr((callActive.length > 1 ? "خيارات البثوث الجاية، أقربها: " : "بث ") + g.code + " " + g.day + " " + goldenStartTimeEN(g.time)) + '">' +
           '<span class="next-call-ring" aria-hidden="true"></span>' +
           '<span class="next-call-icon">' + ico("video") + "</span>" +
-          (callActive.length > 1 ? '<span class="next-call-count-badge" aria-hidden="true">' + callActive.length + "</span>" : "") +
+          '<span class="next-call-count-badge" aria-hidden="true">' + callActive.length + "</span>" +
            '<span class="next-call-label"><strong>' + (live ? "يُبث الآن" : "البث الجاي") + "</strong></span>" +
         "</button>";
       }
