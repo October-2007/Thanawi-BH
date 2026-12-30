@@ -4186,3 +4186,48 @@ body>.top-bar.has-search>.ai-search .ai-search-box{
   body>.top-bar.has-search>.ai-search .ai-search-box{
     height:42px!important;min-height:42px!important}
 }
+
+/* ===== بحث قد المحتوى وزجاجي (2026-12-30) =====
+   عرض البحث قد عرض محتوى الصفحة (main: حد أقصى 1040px ناقص حشوته)،
+   خلفية زجاجية شفافة بلمعة وblur وكلام باين، نحيف كما هو،
+   والقائمة سهم في الزاوية دون تغطية: على الجوال تُحجز مساحتها
+   من جهة البداية ويلتصق البحث بحافة المحتوى من جهة النهاية. */
+body>.top-bar.has-search{
+  padding-inline:1rem!important;justify-content:center!important}
+body.home>.ai-search,
+body>.top-bar.has-search>.ai-search{
+  flex:0 1 min(1008px,calc(100vw - 2rem))!important;
+  width:min(1008px,calc(100vw - 2rem))!important;
+  max-width:min(1008px,calc(100vw - 2rem))!important;
+  margin-inline:auto!important}
+body>.top-bar.has-search>.ai-search .ai-search-box{
+  width:100%!important;max-width:none!important;
+  height:44px!important;min-height:44px!important;
+  background:linear-gradient(135deg,rgba(255,255,255,.62),rgba(255,255,255,.34))!important;
+  -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5);
+  border:1.5px solid rgba(255,255,255,.75)!important;
+  box-shadow:0 6px 22px rgba(0,71,171,.14),inset 0 1px 0 rgba(255,255,255,.85)!important;
+  color:#111!important}
+body>.top-bar.has-search>.ai-search .ai-search-box:focus-within{
+  border-color:rgba(0,166,81,.65)!important;
+  box-shadow:0 6px 22px rgba(0,71,171,.16),0 0 0 3px rgba(0,166,81,.20),inset 0 1px 0 rgba(255,255,255,.9)!important}
+body>.top-bar.has-search #ai-search-input{color:#111!important;background:transparent!important}
+body>.top-bar.has-search #ai-search-input::placeholder{color:#43536a!important;opacity:1!important}
+html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
+  background:linear-gradient(135deg,rgba(28,47,66,.62),rgba(16,28,41,.42))!important;
+  border-color:rgba(255,255,255,.28)!important;
+  box-shadow:0 6px 22px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.22)!important;
+  color:#fff!important}
+html[data-theme="dark"] body>.top-bar.has-search #ai-search-input{color:#fff!important}
+html[data-theme="dark"] body>.top-bar.has-search #ai-search-input::placeholder{color:#b9c9da!important;opacity:1!important}
+@media (max-width:640px){
+  body>.top-bar.has-search{
+    padding-inline:.8rem!important;padding-inline-start:4rem!important;
+    justify-content:flex-end!important}
+  body.home>.ai-search,
+  body>.top-bar.has-search>.ai-search{
+    flex:1 1 auto!important;width:auto!important;max-width:none!important;
+    margin-inline:0!important}
+  body>.top-bar.has-search>.ai-search .ai-search-box{
+    height:42px!important;min-height:42px!important}
+}
