@@ -896,7 +896,7 @@
           '<span class="next-call-ring" aria-hidden="true"></span>' +
           '<span class="next-call-icon">' + ico("video") + "</span>" +
           (callActive.length > 1 ? '<span class="next-call-count-badge" aria-hidden="true">' + callActive.length + "</span>" : "") +
-           '<span class="next-call-label"><small>' + (live ? "يُبث الآن" : "البث الجاي") + (callActive.length > 1 ? " · " + callActive.length + " بثوث" : "") + "</small><strong>" + codeHTML(esc(g.code)) + '</strong><span class="next-call-when">' + esc(g.day) + ' · <span dir="ltr">' + esc(goldenStartTimeEN(g.time)) + "</span></span></span>" +
+           '<span class="next-call-label"><strong>' + (live ? "يُبث الآن" : "البث الجاي") + "</strong></span>" +
         "</button>";
       }
       /* زر اتصال واحد بأقرب بث، والضغط يطلع خيارات البثوث كلها */

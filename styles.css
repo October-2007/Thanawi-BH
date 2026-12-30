@@ -3472,3 +3472,7 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .support-fab
   display:grid;place-items:center;min-width:1.45rem;height:1.45rem;padding:0 .3rem;
   border-radius:999px;background:#d92d20;color:#fff;border:2px solid #fff;
   font-size:.82rem;font-weight:950;line-height:1;box-shadow:0 4px 12px rgba(185,28,28,.4)}
+
+/* زر البث الجاي: التركيز على الكلمة وشارة العدد فقط (2026-12-30) */
+.next-call-label strong{font-size:1.22rem}
+.next-call.has-many .next-call-label strong{font-size:1.22rem}
