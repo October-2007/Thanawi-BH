@@ -94,22 +94,24 @@
   /* شريط التبويبات الثابت تحت الشاشة في كل الصفحات (2026-12-30):
      تبويبات الرئيسية نفسها تنتقل من الصفحة للشريط،
      والحاسبة والمساعدة ياخذان نفس الشريط. */
+  /* الرئيسية في النص تمامًا: الثالثة من الخمسة في العربي والإنجليزي. */
   var BOTTOM_TABS = [
-    { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
     { id: "subjects", icon: ICONS.subjects, label: "المواد", href: home + "#subjects" },
     { id: "exams", icon: ICONS.exams, label: "الامتحانات", href: home + "#exams" },
+    { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
     { id: "vote", icon: ICONS.vote, label: "التقييم", href: home + "#vote" },
     { id: "gpa", icon: ICONS.gpa, label: "الحاسبة", href: "gpa.html" }
   ];
   var bottomTabs = document.querySelector(".main-nav");
   if (bottomTabs) {
     bottomTabs.classList.add("bottom-tabs");
+    var homeBottomTab = BOTTOM_TABS.filter(function (x) { return x.id === "home"; })[0];
     var homeTab = document.createElement("a");
-    homeTab.href = BOTTOM_TABS[0].href;
+    homeTab.href = homeBottomTab.href;
     homeTab.setAttribute("data-tab-link", "home");
     homeTab.innerHTML = "<span class=\"bottom-tab-icon\" aria-hidden=\"true\">" +
-      BOTTOM_TABS[0].icon + "</span><span class=\"bottom-tab-label\">" +
-      BOTTOM_TABS[0].label + "</span>";
+      homeBottomTab.icon + "</span><span class=\"bottom-tab-label\">" +
+      homeBottomTab.label + "</span>";
     bottomTabs.insertBefore(homeTab, bottomTabs.firstChild);
     bottomTabs.querySelectorAll("a").forEach(function (a) {
       var key = a.getAttribute("data-edit") || "";
@@ -160,6 +162,11 @@
     }
     label.className = "bottom-tab-label";
     if (tab) label.textContent = tab.label;
+  });
+  /* ترتيب ثابت مهما كان مصدر التبويبات: الرئيسية ثالثة في النص. */
+  BOTTOM_TABS.forEach(function (tab) {
+    var a = bottomTabs.querySelector("[data-tab-link=\"" + tab.id + "\"]");
+    if (a) bottomTabs.appendChild(a);
   });
   /* الشريط العلوي (2026-12-30): زر القائمة والبحث في صف واحد منفصلين،
      البحث طويل نحيف فوق اللوقو ولا يغطيه زر القائمة. */
