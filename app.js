@@ -816,27 +816,11 @@
           window.__nextCallOpen = true;
           renderGolden();
         } else if (ev.target.closest(".next-call-btn")) {
-          var btn = ev.target.closest(".next-call-btn");
-          var btnKey = btn.getAttribute("data-next-call-key") || "";
-          var onPhone = !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
-          if (!onPhone && btnKey) {
-            /* اللابتوب: كل زر اتصال لبثه، والضغط يطلع تفاصيل ذاك البث */
-            if (window.__nextCallOpen && window.__nextCallSelectedKey === btnKey) {
-              window.__nextCallOpen = false;
-            } else {
-              window.__nextCallSelectedKey = btnKey;
-              window.__nextCallShowOptions = false;
-              window.__nextCallOpen = true;
-            }
-            renderGolden();
-            tickCountdowns();
-          } else {
-            /* الجوال: أيقونة وحدة تطلع خيارات البثوث */
-            window.__nextCallOpen = !window.__nextCallOpen;
-            if (window.__nextCallOpen) window.__nextCallShowOptions = true;
-            renderGolden();
-            tickCountdowns();
-          }
+          /* اتصال واحد على الجوال واللابتوب: الضغط يطلع خيارات البثوث */
+          window.__nextCallOpen = !window.__nextCallOpen;
+          if (window.__nextCallOpen) window.__nextCallShowOptions = true;
+          renderGolden();
+          tickCountdowns();
         } else if (ev.target.closest(".next-call-close")) {
           window.__nextCallOpen = false;
           renderGolden();
@@ -867,8 +851,8 @@
     var nxt = callActive[0] || null;
     if (nxt) {
       function nextCallKey(g) { return [g.date, g.code, g.time, g.url].join("|"); }
-      /* الجوال: خيارات البثوث. اللابتوب: زر اتصال لكل بث جاي */
-      var phoneOnlyOptions = !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
+      /* اتصال واحد يطلع خيارات البثوث على الجوال واللابتوب */
+      var phoneOnlyOptions = true;
       var selected = callActive.filter(function (g) { return nextCallKey(g) === window.__nextCallSelectedKey; })[0] || nxt;
       var showOptions = phoneOnlyOptions && callActive.length > 1 && window.__nextCallShowOptions !== false;
       var nlv = primaryLevel(selected.code);
@@ -892,7 +876,7 @@
           '<a class="next-call-shortcut" href="#golden">' + ico("clock", "ic-inline") + "كل البثوث</a>";
       } else {
         panelHTML =
-          (phoneOnlyOptions && callActive.length > 1 ? '<button type="button" class="next-call-back">' + ico("back", "ic-inline") + "كل البثوث</button>" : "") +
+          (callActive.length > 1 ? '<button type="button" class="next-call-back">' + ico("back", "ic-inline") + "كل البثوث</button>" : "") +
           '<span class="next-broadcast-badge">' + ico("tv", "ic-inline") + (selectedLive ? "يُبث الآن" : "البث القادم") + "</span>" +
           '<p class="next-call-code golden-code level-' + nlv + '">' + codeHTML(esc(selected.code)) + "</p>" +
           '<p class="next-call-meta"><span>' + esc(selected.day) + " " + fmtDate(selected.date) + '</span><span class="next-call-time" dir="ltr">' + esc(goldenTimeRangeEN(selected)) + "</span></p>" +
@@ -904,24 +888,22 @@
       function callBtnHTML(g, withKey) {
         var gt = goldenTimes(g), live = gt ? countdownState(gt.start, gt.end) === "live" : false;
         var isSel = nextCallKey(g) === nextCallKey(selected);
-        var expanded = !!(window.__nextCallOpen && (phoneOnlyOptions || isSel));
+        var expanded = !!window.__nextCallOpen;
         return '<button type="button" class="next-call-btn' + (live ? " is-live" : "") +
           (isSel && window.__nextCallOpen ? " is-selected" : "") + '" aria-expanded="' + (expanded ? "true" : "false") + '"' +
           (withKey ? ' data-next-call-key="' + escAttr(nextCallKey(g)) + '"' : "") +
-          ' aria-label="' + escAttr((phoneOnlyOptions && callActive.length > 1 ? "خيارات البثوث الجاية، أقربها: " : "بث ") + g.code + " " + g.day + " " + goldenStartTimeEN(g.time)) + '">' +
+          ' aria-label="' + escAttr((callActive.length > 1 ? "خيارات البثوث الجاية، أقربها: " : "بث ") + g.code + " " + g.day + " " + goldenStartTimeEN(g.time)) + '">' +
           '<span class="next-call-ring" aria-hidden="true"></span>' +
           '<span class="next-call-icon">' + ico("video") + "</span>" +
-          '<span class="next-call-label"><small>' + (live ? "يُبث الآن" : (g === nxt ? "البث الجاي" : "بث جاي")) + "</small><strong>" + codeHTML(esc(g.code)) + '</strong><span class="next-call-when">' + esc(g.day) + ' · <span dir="ltr">' + esc(goldenStartTimeEN(g.time)) + "</span></span></span>" +
+          (callActive.length > 1 ? '<span class="next-call-count-badge" aria-hidden="true">' + callActive.length + "</span>" : "") +
+           '<span class="next-call-label"><small>' + (live ? "يُبث الآن" : "البث الجاي") + (callActive.length > 1 ? " · " + callActive.length + " بثوث" : "") + "</small><strong>" + codeHTML(esc(g.code)) + '</strong><span class="next-call-when">' + esc(g.day) + ' · <span dir="ltr">' + esc(goldenStartTimeEN(g.time)) + "</span></span></span>" +
         "</button>";
       }
-      /* اللابتوب: أزرار اتصال بعدد البثوث الجاية، أقرب بث تحت عند الطرف والباقي فوقه.
-         الجوال: أيقونة وحدة صوب السماعة تطلع الخيارات. */
-      var buttonsHTML = phoneOnlyOptions
-        ? callBtnHTML(nxt, false)
-        : callActive.slice().reverse().map(function (g) { return callBtnHTML(g, true); }).join("");
+      /* زر اتصال واحد بأقرب بث، والضغط يطلع خيارات البثوث كلها */
+      var buttonsHTML = callBtnHTML(nxt, false);
       callBox.hidden = false;
       callBox.className = "next-call" + (nxtLive ? " is-live" : "") + (window.__nextCallOpen ? " open" : "") +
-        (!phoneOnlyOptions && callActive.length > 1 ? " has-many" : "");
+        (callActive.length > 1 ? " has-many" : "");
       callBox.innerHTML =
         '<div class="next-call-panel" role="dialog" aria-label="' + (showOptions ? "خيارات البثوث الجاية" : "تفاصيل البث الجاي") + '">' +
           '<button type="button" class="next-call-close" aria-label="سكّر تفاصيل البث">' + ico("x", "ic-inline") + "</button>" +

@@ -3447,3 +3447,28 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .support-fab
   .next-call-teacher{margin-top:.45rem}
   .next-call-count{margin:.5rem 0 .65rem}
 }
+
+/* اتصال واحد يطلع خيارات البثوث — جوال ولابتوب (2026-12-30) */
+.next-call-buttons{max-height:none;overflow:visible}
+.next-call-options{display:flex;flex-direction:column;gap:.5rem;margin-top:.7rem;
+  max-height:min(52vh,22rem);overflow-y:auto;padding-inline-end:.15rem;text-align:start}
+.next-call-option{display:flex;flex-direction:column;align-items:flex-start;gap:.12rem;
+  width:100%;padding:.65rem .8rem;border:1.5px solid #c9dcf2;border-radius:14px;
+  background:#fff;color:var(--ink);font-family:inherit;text-align:start;cursor:pointer}
+.next-call-option:hover{border-color:#007a3d;background:#f4fbf6}
+.next-call-option.is-selected{border-color:#007a3d;background:#eefaf2;
+  box-shadow:0 0 0 1px #007a3d inset}
+.next-call-option-main{display:flex;align-items:center;gap:.5rem}
+.next-call-option-main strong{font-size:1.12rem;font-weight:950}
+.next-call-live{background:#d92d20;color:#fff;border-radius:999px;
+  padding:.08rem .55rem;font-size:.72rem;font-weight:900}
+.next-call-option-when{font-size:.86rem;font-weight:850;color:#26364d}
+.next-call-option-teacher{font-size:.8rem;font-weight:700;color:#52657d}
+.next-call-back{display:inline-flex;align-items:center;gap:.3rem;margin:0 0 .55rem;
+  padding:.3rem .7rem;border:1.5px solid #c9dcf2;border-radius:999px;background:#fff;
+  color:#0047ab;font-family:inherit;font-size:.84rem;font-weight:900;cursor:pointer}
+.next-call-back .ic{width:1rem;height:1rem}
+.next-call-count-badge{position:absolute;top:-.35rem;inset-inline-start:-.35rem;z-index:2;
+  display:grid;place-items:center;min-width:1.45rem;height:1.45rem;padding:0 .3rem;
+  border-radius:999px;background:#d92d20;color:#fff;border:2px solid #fff;
+  font-size:.82rem;font-weight:950;line-height:1;box-shadow:0 4px 12px rgba(185,28,28,.4)}
