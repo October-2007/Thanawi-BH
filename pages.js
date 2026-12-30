@@ -130,11 +130,25 @@
     }).join("");
   }
 
+  /* الشريط خارج main حتى لا يخفيه تقسيم العروض أو وضع المشرف،
+     ويبقى ثابتًا نهاية الشاشة في كل صفحة. */
+  bottomTabs.removeAttribute("data-section");
+  bottomTabs.setAttribute("aria-label", "أقسام الموقع");
+  bottomTabs.querySelectorAll("a").forEach(function (a) {
+    if (!a.querySelector(".bottom-tab-label")) {
+      var label = document.createElement("span");
+      label.className = "bottom-tab-label";
+      Array.prototype.slice.call(a.childNodes).forEach(function (node) {
+        if (node.nodeType === 3 && node.textContent.trim()) label.appendChild(node);
+      });
+      if (label.textContent.trim()) a.appendChild(label);
+    }
+  });
   document.body.appendChild(btn);
   document.body.appendChild(overlay);
   document.body.appendChild(drawer);
   document.body.appendChild(support);
-  if (!bottomTabs.parentNode) document.body.appendChild(bottomTabs);
+  document.body.appendChild(bottomTabs);
 
   function setDrawer(open) {
     drawer.classList.toggle("open", open);
