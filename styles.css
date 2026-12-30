@@ -3476,3 +3476,11 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .support-fab
 /* زر البث الجاي: التركيز على الكلمة وشارة العدد فقط (2026-12-30) */
 .next-call-label strong{font-size:1.22rem}
 .next-call.has-many .next-call-label strong{font-size:1.22rem}
+
+/* زر البث الجاي موحد مع باقي الصفحات: أخضر لأزرق (2026-12-30) */
+body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn:not(.is-live){
+  background:linear-gradient(115deg,#007a3d,#00947a 55%,#0047ab);
+  border:0;color:#fff;
+  box-shadow:0 20px 48px -14px rgba(0,71,92,.30),0 8px 24px -10px rgba(0,122,61,.20)}
+body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn .next-call-label strong,
+body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn .next-call-icon{color:#fff}
