@@ -3562,3 +3562,19 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
 }
 @media (prefers-reduced-motion:reduce){
   .next-call-btn .next-call-ring{animation:none}}
+
+/* اللوقو الكامل وأيقونة البث عدلة دون قص (2026-12-30) */
+.site-header{background:transparent;border:0;border-radius:0;box-shadow:none;text-align:center}
+.site-header .logo{display:block;width:fit-content;max-width:100%;margin:0 auto;text-align:center;text-decoration:none;background:transparent;border:0;box-shadow:none}
+.site-header .logo-img{display:block;width:min(330px,86vw);height:auto;margin:0 auto;object-fit:contain;background:transparent;border:0;box-shadow:none}
+.site-header .logo-name{display:inline-block;margin-top:.15rem;font-size:1.05rem}
+.next-call-count-badge{inset-inline-start:.35rem}
+@media (max-width:640px){
+  .support-fab{width:3.5rem;height:3.5rem;bottom:1rem;inset-inline-end:1rem}
+  .next-call{inset-inline-start:auto;inset-inline-end:1rem;bottom:calc(1rem + 3.5rem + .75rem);align-items:flex-end}
+  .next-call-btn{position:relative;width:3.5rem;height:3.5rem;min-width:3.5rem;min-height:3.5rem;margin:0;padding:0;border-radius:50%;overflow:visible}
+  .next-call-btn .next-call-icon{position:absolute;inset:0;width:100%;height:100%;display:grid;place-items:center;border:0;background:transparent;pointer-events:none}
+  .next-call-btn .next-call-icon .ic{width:1.7rem;height:1.7rem;margin:0;vertical-align:0}
+  .next-call-btn .next-call-ring{inset:0;width:auto;height:auto;transform:none}
+  .next-call-count-badge{top:-.4rem;inset-inline-start:-.4rem}
+}

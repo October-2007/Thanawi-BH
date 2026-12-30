@@ -64,7 +64,7 @@
   }).join("");
   drawer.innerHTML =
     "<div class=\"side-menu-head\">" +
-    "<img class=\"side-menu-logo\" src=\"logo-transparent.svg?v=logo-full-4\" alt=\"\" width=\"1151\" height=\"509\">" +
+    "<img class=\"side-menu-logo\" src=\"logo-transparent.svg?v=1799845200\" alt=\"\" width=\"1151\" height=\"509\">" +
     "<span class=\"side-menu-name\" dir=\"ltr\">Thanawi BH</span>" +
     "<button type=\"button\" class=\"side-menu-close\" aria-label=\"سكّر القائمة\">" +
     ico("<path d=\"M6 6l12 12M18 6L6 18\"/>") + "</button></div>" +

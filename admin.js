@@ -629,7 +629,7 @@
 
     // اللوقو مستطيل فوق الأدوات وفوق كل شي في اللوحة
     var panelLogo = el("img", "admin-panel-logo");
-    panelLogo.src = "admin-logo.svg?v=1799131200";
+    panelLogo.src = "admin-logo.svg?v=1799845200";
     panelLogo.alt = "ملخصات الثانوي";
     panelLogo.width = 1264; panelLogo.height = 409;
     panel.appendChild(panelLogo);
