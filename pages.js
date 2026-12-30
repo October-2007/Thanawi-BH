@@ -26,7 +26,8 @@
     /* سهم رجوع: في العربي الرجوع لليمين */
     back: ico("<path d=\"M4 12h15\"/><path d=\"m13.5 5.5 6.5 6.5-6.5 6.5\"/>"),
     moon: ico("<path d=\"M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z\"/>"),
-    globe: ico("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>")
+    globe: ico("<circle cx=\"12\" cy=\"12\" r=\"9\"/><path d=\"M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18\"/>"),
+    settings: ico("<path fill=\"currentColor\" stroke=\"none\" fill-rule=\"evenodd\" d=\"M9.81 4.62 L10.61 2.10 L13.39 2.10 L14.19 4.62 L15.67 5.23 L18.02 4.01 L19.99 5.98 L18.77 8.33 L19.38 9.81 L21.90 10.61 L21.90 13.39 L19.38 14.19 L18.77 15.67 L19.99 18.02 L18.02 19.99 L15.67 18.77 L14.19 19.38 L13.39 21.90 L10.61 21.90 L9.81 19.38 L8.33 18.77 L5.98 19.99 L4.01 18.02 L5.23 15.67 L4.62 14.19 L2.10 13.39 L2.10 10.61 L4.62 9.81 L5.23 8.33 L4.01 5.98 L5.98 4.01 L8.33 5.23 Z M8.8 12a3.2 3.2 0 1 0 6.4 0a3.2 3.2 0 1 0-6.4 0\"/>")
   };
   var TABS = [
     { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
@@ -74,7 +75,7 @@
     "<nav class=\"side-menu-nav\">" + links + "</nav>" +
     "<div class=\"side-menu-settings\">" +
     "<button type=\"button\" class=\"side-menu-setting\" id=\"settings-open\">" +
-    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ico("<circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1\"/>") + "</span>" +
+    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ICONS.settings + "</span>" +
     "<span class=\"side-menu-label\">الإعدادات</span></button></div>";
 
   /* زر الدعم الدائري العائم أسفل الشاشة — يفتح المساعدة */
@@ -509,7 +510,7 @@
   settingsBackdrop.hidden = true;
   settingsBackdrop.innerHTML =
     '<section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">' +
-    '<div class="settings-head"><h2 id="settings-title">الإعدادات</h2>' +
+    '<div class="settings-head"><h2 id="settings-title"><span class="settings-title-icon" aria-hidden="true">' + ICONS.settings + '</span>الإعدادات</h2>' +
     '<button type="button" class="settings-close" aria-label="سكّر الإعدادات">' + ico("<path d=\"M6 6l12 12M18 6L6 18\"/>") + '</button></div>' +
     '<div class="settings-section"><h3>المظهر والتفضيلات</h3>' +
     '<button type="button" class="settings-row" id="theme-toggle" aria-pressed="false">' +

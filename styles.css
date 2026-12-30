@@ -3767,6 +3767,9 @@ html[dir="ltr"] .side-menu{inset-inline-start:0}
   box-shadow:0 22px 55px rgba(0,0,0,.28)}
 .settings-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.55rem}
 .settings-head h2{margin:0;font-size:1.45rem}
+.settings-title-icon{display:inline-grid;place-items:center;vertical-align:-.28rem;margin-inline-end:.45rem;color:var(--blue);line-height:0}
+.settings-title-icon svg{width:1.55rem;height:1.55rem;display:block}
+html[data-theme="dark"] .settings-title-icon{color:#7db8ff}
 .settings-close{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:50%;
   border:1.5px solid var(--border);background:var(--paper-soft);color:var(--ink);cursor:pointer}
 .settings-close svg{width:1.15rem;height:1.15rem}
