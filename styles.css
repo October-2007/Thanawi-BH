@@ -4294,3 +4294,14 @@ html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
   background:linear-gradient(135deg,rgba(28,47,66,.10),rgba(16,28,41,.04))!important;
   border-color:rgba(255,255,255,.26)!important;
   box-shadow:0 3px 12px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.12)!important}
+
+/* ===== وضع المشرف فوق البحث (2026-12-30) =====
+   البحث ونتائجه فوق محتوى الصفحة، والقائمة فوق البحث،
+   والإعدادات فوق القائمة، ووضع المشرف ولوحته فوق الكل
+   حتى لا يغطي شريط البحث أو نتائجه لوحة المشرف،
+   في العربي والإنجليزي والنهاري والليلي والجوال واللابتوب. */
+.admin-fab{z-index:290!important}
+.admin-panel{z-index:300!important}
+.admin-dragging{z-index:305!important}
+.admin-login-backdrop{z-index:310!important}
+.admin-toast{z-index:320!important}
