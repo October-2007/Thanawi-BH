@@ -2572,7 +2572,7 @@ main>[data-section="banner"]{display:none!important}
   border-radius:50%;border:2px solid rgba(255,255,255,.75);pointer-events:none;
   transform:translateY(-50%);animation:next-call-pulse 1.9s ease-out infinite}
 @keyframes next-call-pulse{0%{opacity:.85;scale:1}70%{opacity:0;scale:1.45}100%{opacity:0;scale:1.45}}
-.next-call.is-live .next-call-btn{background:linear-gradient(115deg,#b42318,#d92d20 55%,#007a3d)}
+.next-call.is-live .next-call-btn{background:linear-gradient(115deg,#007a3d,#00947a 55%,#0047ab)}
 .next-call-panel{display:none;position:relative;width:min(20rem,calc(100vw - 1.6rem));
   margin-inline-start:.8rem;padding:1rem 1.1rem;border-radius:20px;color:var(--ink);
   background:linear-gradient(155deg,#ffffff,#eef6ff 65%,#eefaf2);
@@ -2647,7 +2647,7 @@ body.admin-editing .next-call,body.admin-panel-open .next-call{display:none}
 .next-call.has-many .next-call-icon .ic{width:1.3rem;height:1.3rem}
 .next-call.has-many .next-call-ring{width:2.25rem;height:2.25rem}
 .next-call.has-many .next-call-label strong{font-size:1rem}
-.next-call-btn.is-live{background:linear-gradient(115deg,#b42318,#d92d20 55%,#007a3d)}
+.next-call-btn.is-live{background:linear-gradient(115deg,#007a3d,#00947a 55%,#0047ab)}
 .next-call-btn.is-selected{box-shadow:0 22px 52px -14px rgba(0,71,92,.36),0 9px 26px -10px rgba(0,122,61,.24)}
 @media (max-width:640px){
   .next-call-buttons{display:contents}
@@ -3826,3 +3826,15 @@ body .next-call{bottom:calc(var(--bottom-tabs-h) + 1rem)!important;z-index:121}
   body .support-fab{bottom:calc(var(--bottom-tabs-h) + .8rem)!important}
   body .next-call{bottom:calc(var(--bottom-tabs-h) + .8rem + 3.5rem + .75rem)!important}
 }
+
+
+/* زر/أيقونة البث موحد أخضر لأزرق حتى وهو شغال؛ الأحمر لشارة العدد فقط (2026-12-30) */
+.next-call .next-call-btn,
+.next-call.is-live .next-call-btn,
+.next-call-btn.is-live,
+body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-btn,
+html[data-theme="dark"] .next-call .next-call-btn,
+html[data-theme="dark"] .next-call.is-live .next-call-btn{
+  background:linear-gradient(145deg,#007a3d,#00947a 55%,#0047ab)!important;color:#fff!important}
+.next-call-btn .next-call-icon,.next-call-btn .next-call-icon .ic{color:#fff!important}
+.next-call-count-badge{background:#d92d20!important;color:#fff!important}
