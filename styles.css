@@ -3757,3 +3757,53 @@ html[data-theme="dark"] body[data-view="golden"]:not(.admin-editing):not(.admin-
   background:rgba(24,38,53,.92);color:var(--ink)}
 html[dir="ltr"] body{font-family:"Segoe UI",Arial,Tahoma,sans-serif}
 html[dir="ltr"] .side-menu{inset-inline-start:0}
+
+/* قسم الإعدادات بطابع الموقع (2026-12-30) */
+.settings-backdrop{position:fixed;inset:0;z-index:95;background:rgba(10,25,35,.48);
+  display:flex;align-items:center;justify-content:center;padding:1rem 1rem calc(var(--bottom-tabs-h) + .7rem)}
+.settings-backdrop[hidden]{display:none}
+.settings-panel{width:min(30rem,100%);max-height:100%;overflow-y:auto;background:var(--card);color:var(--ink);
+  border:1.5px solid var(--border);border-radius:24px;padding:1.05rem;
+  box-shadow:0 22px 55px rgba(0,0,0,.28)}
+.settings-head{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:.55rem}
+.settings-head h2{margin:0;font-size:1.45rem}
+.settings-close{display:grid;place-items:center;width:2.35rem;height:2.35rem;border-radius:50%;
+  border:1.5px solid var(--border);background:var(--paper-soft);color:var(--ink);cursor:pointer}
+.settings-close svg{width:1.15rem;height:1.15rem}
+.settings-section{padding:.75rem 0;border-top:1.5px solid var(--border)}
+.settings-section h3{margin:0 0 .55rem;font-size:1rem;color:var(--muted)}
+.settings-row{display:flex;align-items:center;gap:.7rem;width:100%;box-sizing:border-box;
+  padding:.72rem .8rem;margin:.45rem 0;border:1.5px solid var(--border);border-radius:16px;
+  background:var(--paper-soft);color:var(--ink);font:inherit;text-align:start;text-decoration:none;cursor:pointer}
+.settings-row:hover{border-color:var(--gold)}
+.settings-row-icon{display:grid;place-items:center;flex:none;width:2.45rem;height:2.45rem;border-radius:13px;
+  color:#fff;background:linear-gradient(145deg,var(--green),var(--blue))}
+.settings-row-icon svg{width:1.3rem;height:1.3rem}
+.settings-row-text{display:flex;flex-direction:column;flex:1;min-width:0;line-height:1.35}
+.settings-row-text small{color:var(--muted);font-weight:650}
+.settings-switch{flex:none;width:3rem;height:1.65rem;border-radius:999px;background:#cbd5e1;position:relative;transition:background .18s ease}
+.settings-switch::after{content:"";position:absolute;top:.18rem;inset-inline-start:.18rem;width:1.29rem;height:1.29rem;
+  border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.25);transition:transform .18s ease}
+.settings-row.is-on .settings-switch{background:var(--green)}
+.settings-row.is-on .settings-switch::after{transform:translateX(-1.35rem)}
+html[dir="ltr"] .settings-row.is-on .settings-switch::after{transform:translateX(1.35rem)}
+.settings-segmented{display:flex;flex:none;border:1.5px solid var(--border);border-radius:999px;overflow:hidden;background:var(--card)}
+.settings-segmented button{font:inherit;font-weight:850;border:0;background:transparent;color:var(--ink);
+  padding:.42rem .72rem;cursor:pointer}
+.settings-segmented button.active{background:linear-gradient(90deg,var(--green),var(--blue));color:#fff}
+.settings-status{display:flex;align-items:center;justify-content:space-between;gap:1rem;
+  padding:.58rem .15rem;border-bottom:1px solid var(--border);font-weight:750}
+.settings-status strong{text-align:end;color:var(--green)}
+html[data-theme="dark"] .settings-status strong{color:#4ade80}
+.settings-note{color:var(--muted);font-weight:650;line-height:1.55;margin:.7rem 0}
+.settings-clear{width:100%;font:inherit;font-weight:900;cursor:pointer;border-radius:999px;
+  padding:.65rem 1rem;border:1.5px solid #e5a09a;background:#fff1f1;color:#b42318}
+html[data-theme="dark"] .settings-panel{background:#101c29}
+html[data-theme="dark"] .settings-row{background:var(--paper-soft);color:var(--ink)}
+html[data-theme="dark"] .settings-clear{background:#3a1717;color:#ffb4ab;border-color:#7a2d28}
+@media (max-width:640px){
+  .settings-backdrop{align-items:flex-end;padding:.55rem .55rem calc(var(--bottom-tabs-h) + .45rem)}
+  .settings-panel{border-radius:22px;padding:.95rem}
+  .settings-lang-row{flex-wrap:wrap}
+  .settings-segmented{margin-inline-start:3.15rem}
+}

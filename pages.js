@@ -72,12 +72,9 @@
     ico("<path d=\"M6 6l12 12M18 6L6 18\"/>") + "</button></div>" +
     "<nav class=\"side-menu-nav\">" + links + "</nav>" +
     "<div class=\"side-menu-settings\">" +
-    "<button type=\"button\" class=\"side-menu-setting\" id=\"theme-toggle\" aria-pressed=\"false\">" +
-    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ICONS.moon + "</span>" +
-    "<span class=\"side-menu-label\" id=\"theme-toggle-label\">الوضع الليلي</span></button>" +
-    "<button type=\"button\" class=\"side-menu-setting\" id=\"lang-toggle\" aria-pressed=\"false\">" +
-    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ICONS.globe + "</span>" +
-    "<span class=\"side-menu-label\" id=\"lang-toggle-label\">English</span></button></div>";
+    "<button type=\"button\" class=\"side-menu-setting\" id=\"settings-open\">" +
+    "<span class=\"side-menu-icon\" aria-hidden=\"true\">" + ico("<circle cx=\"12\" cy=\"12\" r=\"3.2\"/><path d=\"M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1\"/>") + "</span>" +
+    "<span class=\"side-menu-label\">الإعدادات</span></button></div>";
 
   /* زر الدعم الدائري العائم أسفل الشاشة — يفتح المساعدة */
   var support = document.createElement("a");
@@ -327,6 +324,14 @@
     "تفاصيل البث الجاي":"Next live session details","درجتك %":"Your grade %","ساعتين":"2 hours","ساعة":"1 hour",
     "المسار العلمي":"Science track","المسار الأدبي":"Arts track","المسار التجاري":"Commercial track","التخصص":"Track",
     "لا توجد امتحانات في هذه القائمة.":"There are no exams in this list.","لا توجد نتائج":"No results",
+    "الإعدادات":"Settings","المظهر والتفضيلات":"Appearance & preferences","المظهر الحالي للموقع":"Current site appearance",
+    "لغة الواجهة":"Interface language","العربية أو English":"Arabic or English","المساعدة والدعم":"Help & support",
+    "الأسئلة الشائعة والمساعد وأرقام الأدمنز":"FAQ, assistant and admin numbers","قناة ملخصات الثانوي":"Thanawi summaries channel",
+    "آخر التحديثات والبثوث على واتساب":"Latest updates and live sessions on WhatsApp",
+    "حالة الخدمات والتخزين المحلي":"Service status & local storage","الموقع":"Website","مساعد الذكاء":"AI assistant",
+    "التخزين على جهازك":"Storage on your device","التفضيلات ودرجات الحاسبة بس":"Preferences and GPA grades only",
+    "الوضع الليلي واللغة ودرجات الحاسبة تنحفظ على جهازك بس، وما تنرسل لأحد.":"Dark mode, language and GPA grades are stored only on your device and are not sent to anyone.",
+    "مسح تفضيلاتي المحلية":"Clear my local preferences","سكّر الإعدادات":"Close settings","جارٍ الفحص…":"Checking…",
     "تقييم الامتحان":"Exam rating","بدون تقييم":"No ratings yet","تعليق":"comment","تعليقات":"comments","صوت":"vote","أصوات":"votes"
   };
   var EN_PHRASES = [
@@ -394,8 +399,8 @@
     document.documentElement.dir = currentLang === "en" ? "ltr" : "rtl";
     document.body.classList.toggle("lang-en", currentLang === "en");
     if (save) { try { localStorage.setItem("thanawi-lang", currentLang); } catch (e) {} }
-    var label = document.getElementById("lang-toggle-label");
-    var button = document.getElementById("lang-toggle");
+    var label = null;
+    var button = null;
     if (currentLang === "en") {
       translateRoot(document.body);
       if (!langObserver) {
@@ -448,11 +453,97 @@
   try { savedTheme = localStorage.getItem("thanawi-theme"); savedLang = localStorage.getItem("thanawi-lang"); } catch (e) {}
   applyTheme(savedTheme || (window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"), false);
   applyLanguage(savedLang || "ar", false);
+
+  /* ===== قسم الإعدادات (2026-12-30) ===== */
+  var settingsBackdrop = document.createElement("div");
+  settingsBackdrop.className = "settings-backdrop";
+  settingsBackdrop.hidden = true;
+  settingsBackdrop.innerHTML =
+    '<section class="settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">' +
+    '<div class="settings-head"><h2 id="settings-title">الإعدادات</h2>' +
+    '<button type="button" class="settings-close" aria-label="سكّر الإعدادات">' + ico("<path d=\"M6 6l12 12M18 6L6 18\"/>") + '</button></div>' +
+    '<div class="settings-section"><h3>المظهر والتفضيلات</h3>' +
+    '<button type="button" class="settings-row" id="theme-toggle" aria-pressed="false">' +
+    '<span class="settings-row-icon" aria-hidden="true">' + ICONS.moon + '</span>' +
+    '<span class="settings-row-text"><strong id="theme-toggle-label">الوضع الليلي</strong><small>المظهر الحالي للموقع</small></span>' +
+    '<span class="settings-switch" aria-hidden="true"></span></button>' +
+    '<div class="settings-row settings-lang-row"><span class="settings-row-icon" aria-hidden="true">' + ICONS.globe + '</span>' +
+    '<span class="settings-row-text"><strong>لغة الواجهة</strong><small>العربية أو English</small></span>' +
+    '<span class="settings-segmented" role="group" aria-label="لغة الواجهة">' +
+    '<button type="button" id="lang-ar">العربية</button><button type="button" id="lang-en">English</button></span></div></div>' +
+    '<div class="settings-section"><h3>المساعدة والدعم</h3>' +
+    '<a class="settings-row" href="complaints.html"><span class="settings-row-icon" aria-hidden="true">' + ICONS.complaints + '</span>' +
+    '<span class="settings-row-text"><strong>الشكاوى والمساعدة</strong><small>الأسئلة الشائعة والمساعد وأرقام الأدمنز</small></span></a>' +
+    '<a class="settings-row" href="https://whatsapp.com/channel/0029VbDcZgk5q08ltaKJAf0Z" target="_blank" rel="noopener">' +
+    '<span class="settings-row-icon" aria-hidden="true">' + ICONS.groups + '</span>' +
+    '<span class="settings-row-text"><strong>قناة ملخصات الثانوي</strong><small>آخر التحديثات والبثوث على واتساب</small></span></a></div>' +
+    '<div class="settings-section"><h3>حالة الخدمات والتخزين المحلي</h3>' +
+    '<div class="settings-status"><span>الموقع</span><strong id="settings-site-status">جارٍ الفحص…</strong></div>' +
+    '<div class="settings-status"><span>مساعد الذكاء</span><strong id="settings-ai-status">جارٍ الفحص…</strong></div>' +
+    '<div class="settings-status"><span>التخزين على جهازك</span><strong id="settings-storage-status">التفضيلات ودرجات الحاسبة بس</strong></div>' +
+    '<p class="settings-note">الوضع الليلي واللغة ودرجات الحاسبة تنحفظ على جهازك بس، وما تنرسل لأحد.</p>' +
+    '<button type="button" class="settings-clear" id="settings-clear">مسح تفضيلاتي المحلية</button></div>' +
+    '</section>';
+  document.body.appendChild(settingsBackdrop);
+  function settingsText(ar, en) { return currentLang === "en" ? en : ar; }
+  function refreshSettings() { updateThemeLabel();
+    var dark = document.documentElement.getAttribute("data-theme") === "dark";
+    var themeBtn = document.getElementById("theme-toggle");
+    if (themeBtn) themeBtn.classList.toggle("is-on", dark);
+    ["ar","en"].forEach(function (lang) {
+      var b = document.getElementById("lang-" + lang);
+      if (b) { b.classList.toggle("active", currentLang === lang); b.setAttribute("aria-pressed", currentLang === lang ? "true" : "false"); }
+    });
+    var site = document.getElementById("settings-site-status");
+    if (site) site.textContent = navigator.onLine ? settingsText("متصل","Online") : settingsText("غير متصل","Offline");
+    if (navigator.storage && navigator.storage.estimate) {
+      navigator.storage.estimate().then(function (est) {
+        var el = document.getElementById("settings-storage-status");
+        if (el && est && est.usage != null) {
+          var kb = Math.max(1, Math.round(est.usage / 1024));
+          el.textContent = settingsText("التفضيلات ودرجات الحاسبة بس · نحو " + kb + " KB",
+            "Preferences and GPA grades only · about " + kb + " KB");
+        }
+      }).catch(function () {});
+    }
+  }
+  function checkAiStatus() {
+    var el = document.getElementById("settings-ai-status");
+    if (!el) return;
+    el.textContent = settingsText("جارٍ الفحص…","Checking…");
+    var endpoint = /thanawi-bh\.web\.app$/.test(location.hostname)
+      ? "https://thanawi-chat-ai-test.smurtadha2007sr.workers.dev"
+      : "https://thanawi-chat-ai-prod.smurtadha2007sr.workers.dev";
+    fetch(endpoint, { method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ mode: "health" }) })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (res) {
+        el.textContent = res.ok && res.j && res.j.ok
+          ? settingsText("شغال","Working")
+          : settingsText("غير متاح حاليًا، والمحلي يكمل","Unavailable now; local answers continue");
+      })
+      .catch(function () { el.textContent = settingsText("تعذّر الفحص، والمحلي يكمل","Could not check; local answers continue"); });
+  }
+  function setSettings(open) {
+    settingsBackdrop.hidden = !open;
+    document.body.classList.toggle("settings-open", open);
+    if (open) { refreshSettings(); checkAiStatus(); }
+  }
+  document.getElementById("settings-open").addEventListener("click", function () {
+    setDrawer(false); setSettings(true);
+  });
+  settingsBackdrop.querySelector(".settings-close").addEventListener("click", function () { setSettings(false); });
+  settingsBackdrop.addEventListener("click", function (ev) { if (ev.target === settingsBackdrop) setSettings(false); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") setSettings(false); });
   document.getElementById("theme-toggle").addEventListener("click", function () {
     applyTheme(document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark", true);
+    refreshSettings();
   });
-  document.getElementById("lang-toggle").addEventListener("click", function () {
-    applyLanguage(currentLang === "en" ? "ar" : "en", true);
+  document.getElementById("lang-ar").addEventListener("click", function () { applyLanguage("ar", true); refreshSettings(); });
+  document.getElementById("lang-en").addEventListener("click", function () { applyLanguage("en", true); refreshSettings(); });
+  document.getElementById("settings-clear").addEventListener("click", function () {
+    try { localStorage.removeItem("thanawi-theme"); localStorage.removeItem("thanawi-lang"); } catch (e) {}
+    applyTheme("light", false); applyLanguage("ar", false); refreshSettings();
   });
   window.ThanawiSideMenu = { version: V, show: goView, view: function () { return currentView; } };
 })();
