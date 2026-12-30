@@ -2537,13 +2537,18 @@
       reply: String(u.reply || "").slice(0, 1200) };
   }
   var aiQuotaUntil = 0;
+  var aiFallbackReason = ""; // quota | unavailable | no-source | ""
+  function quotaActive() { return !!(aiQuotaUntil && Date.now() < aiQuotaUntil); }
   function quotaNote() {
-    if (!aiQuotaUntil || Date.now() >= aiQuotaUntil) return "";
-    return "\n\nالذكاء السحابي واقف مؤقتًا لأن حصة اليوم المجانية خلصت، ويرجع الساعة 3:00 فجرًا بتوقيت البحرين. معلومات الموقع والملفات والامتحانات والبثوث شغالة مثل ما هي، اسألني عنها وبجاوبك محليًا.";
+    if (!quotaActive()) return "";
+    return "\n\nالذكاء السحابي واقف مؤقتًا لأن حصة اليوم المجانية خلصت، ويرجع الساعة 3:00 فجرًا بتوقيت البحرين، فحوّلتك تلقائيًا للنسخة الثانية: ذكاء على جهازك إن توفر WebGPU، وإلا الرد المحلي من مصادر الموقع.";
   }
   var aiNoSource = false;
   function aiCall(mode, message, context, kind, historyOverride, query, retry) {
     if (!AI_ENDPOINT || typeof fetch === "undefined") return Promise.resolve(null);
+    // استنفاد معروف: لا نعيد ضرب السحابة كل رسالة؛ نحوّل فورًا للنسخة
+    // الثانية (ذكاء الجهاز ثم المحلي) لين موعد تصفير الحصة.
+    if (quotaActive()) { aiFallbackReason = "quota"; return Promise.resolve(null); }
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 35000) : null;
     // المرحلة الثالثة: السياق المصدري ما يروح للخادم أبدًا؛ الاسترجاع
@@ -2555,21 +2560,26 @@
         query: query || message, subject_code: subjectCode(query || message),
         retry: !!retry }) })
       .then(function (r) { return r.json().catch(function () { return null; })
-        .then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (j) { return { ok: r.ok, status: r.status, j: j }; }); })
       .then(function (x) {
         if (timer) clearTimeout(timer);
         var j = x.j;
         if (!x.ok || !j || !j.answer) {
-          if (j && j.error === "no-source") aiNoSource = true;
-          if (j && (j.error === "quota" || j.error === "ai-unavailable"))
-            aiQuotaUntil = j.reset_utc ? Date.parse(j.reset_utc) : Date.now() + 3600e3;
+          if (j && j.error === "no-source") { aiNoSource = true; aiFallbackReason = "no-source"; }
+          else if ((j && (j.error === "quota" || j.error === "ai-unavailable")) ||
+                   x.status === 503 || x.status === 429) {
+            aiQuotaUntil = (j && j.reset_utc) ? Date.parse(j.reset_utc) : Date.now() + 3600e3;
+            aiFallbackReason = "quota";
+          } else aiFallbackReason = "unavailable";
           return null;
         }
+        aiFallbackReason = "";
         aiUsageLog.push({ mode: mode, model: j.model || "", usage: j.usage || null,
           cached: !!j.cached, budget: j.budget || null });
         return String(j.answer);
       })
-      .catch(function () { if (timer) clearTimeout(timer); return null; });
+      .catch(function () { if (timer) clearTimeout(timer);
+        if (!aiFallbackReason) aiFallbackReason = "unavailable"; return null; });
   }
   function understandReply(text) {
     return aiCall("understand", text, "", "edu").then(parseUnderstanding);
@@ -2589,6 +2599,7 @@
         if (!verify) return ans;
         var checked = verifyAiAnswer(effective, ans);
         if (checked || !ans) return checked;
+        if (quotaActive()) return null; // جواب جهاز ما تحقق: للمحلي، لا سحابة مستنفدة
         return aiCall("answer", standalone ? effective : original, ctx, kind || "edu",
           standalone ? [] : null, effective, true)
           .then(function (j) { return j ? verifyAiAnswer(effective, j) : null; });
@@ -2607,6 +2618,7 @@
         if (!cleanAi) return ans;
         var checked = verifyAiAnswer(text, ans);
         if (checked || !ans) return checked;
+        if (quotaActive()) return null;
         return aiCall("answer", text, ctx, "edu", null, text, true)
           .then(function (j) { return j ? verifyAiAnswer(text, j) : null; });
       });
@@ -2617,7 +2629,15 @@
   var deviceEngine = null, deviceLoading = null;
   function deviceAiReply(text, ctx, cleanAi) {
     if (typeof navigator === "undefined" || !navigator.gpu) return Promise.resolve(null);
-    var load = deviceLoading || (deviceLoading = import("https://esm.run/@mlc-ai/web-llm")
+    // رقم صاحب الموقع لا يدخل سياق الجهاز إلا عند سؤال التواصل معه صراحة.
+    if (!/(صاحب الموقع|مالك الموقع)/.test(norm(text || "")))
+      ctx = String(ctx || "").split(OFFICIAL_SITE_INFO.ownerPhone).join("");
+    var load = deviceLoading || (deviceLoading = Promise.resolve()
+      .then(function () { return navigator.gpu.requestAdapter(); })
+      .then(function (adapter) {
+        if (!adapter) throw new Error("no-webgpu-adapter");
+        return import("https://esm.run/@mlc-ai/web-llm");
+      })
       .then(function (webllm) {
         return webllm.CreateMLCEngine("Qwen3-0.6B-q4f16_1-MLC", {
           initProgressCallback: function (r) {
@@ -2992,7 +3012,7 @@
       if (/علمني|اشرح|درسني|اسالني|اختبرني|تدريب|اسئله عن|سوال عن/.test(norm(text)) &&
           !(hit && /^(study-kb|poem|files|catalog)$/.test(hit.intent || ""))) localFirst = false;
       if (hit && BLOCKED_GEN[hit.intent]) hit = sourceUnknown(text), localFirst = true;
-      if (AI_ENDPOINT && !localFirst && evidence.ok) {
+      if (AI_ENDPOINT && evidence.ok && (!localFirst || quotaActive())) {
         ensureChat(); if (!questionShown) appendQuestion(text);
         var typingAi = el("div", "wa-bubble wa-bubble-ai wa-typing");
         typingAi.innerHTML = "<span></span><span></span><span></span>";
@@ -3001,8 +3021,8 @@
           typingAi.remove();
           if (ans) { chatHistory.push({ role: "user", content: text }, { role: "assistant", content: ans });
             appendReply(ans, curriculumQ ? curriculumLinks(text) : ((hit && hit.links) || [])); }
-          else if (hit && !curriculumQ && !BLOCKED_GEN[hit.intent]) appendReply(hit.a, hit.links);
-          else { var unk = sourceUnknown(text); appendReply(unk.a, unk.links); }
+          else if (hit && !curriculumQ && !BLOCKED_GEN[hit.intent]) appendReply(hit.a + quotaNote(), hit.links);
+          else { var unk = sourceUnknown(text); appendReply(unk.a + quotaNote(), unk.links); }
         });
         return;
       }
@@ -3037,5 +3057,9 @@
       extractCurriculumTask: extractCurriculumTask, englishPastContinuousExpected: englishPastContinuousExpected, curriculumLinks: curriculumLinks, analyzeMessage: analyzeMessage, analyzeWords: analyzeWords,
       CHAT_DICTIONARY: CHAT_DICTIONARY, REPLY_LEARNING_LIST: REPLY_LEARNING_LIST,
       classifyConversation: classifyConversation, socialAnswer: socialAnswer, officialGuard: officialGuard, OFFICIAL_SITE_INFO: OFFICIAL_SITE_INFO, understandReply: understandReply, parseUnderstanding: parseUnderstanding, aiAnswerReply: aiAnswerReply, getAiUsage: function () { return aiUsageLog.slice(); }, setHistory: function (h) { chatHistory = (h || []).slice(-6); },
-      resetContext: function () { lastCtx = { code: "", intent: "", t: "" }; chatHistory = []; } };
+      deviceAiReply: deviceAiReply, aiReply: aiReply,
+      getFallbackState: function () { return { quotaUntil: aiQuotaUntil,
+        quotaActive: quotaActive(), reason: aiFallbackReason, noSource: aiNoSource }; },
+      resetContext: function () { lastCtx = { code: "", intent: "", t: "" }; chatHistory = [];
+        aiQuotaUntil = 0; aiFallbackReason = ""; aiNoSource = false; } };
 })();
