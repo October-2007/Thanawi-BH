@@ -3,7 +3,7 @@
   "short_name": "Thanawi BH",
   "lang": "ar",
   "dir": "rtl",
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#f4f4ef",
   "theme_color": "#f4f4ef",
@@ -11,19 +11,19 @@
     {
       "src": "favicon.svg?v=logo-full-4",
       "sizes": "192x192",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
       "src": "favicon.svg?v=logo-full-4",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "any"
     },
     {
       "src": "favicon.svg?v=logo-full-4",
       "sizes": "512x512",
-      "type": "image/svg+xml",
+      "type": "image/png",
       "purpose": "maskable"
     }
   ]

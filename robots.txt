@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://october-2007.github.io/thanawi-bh/sitemap.xml
+Sitemap: https://thanawi-bh.web.app/sitemap.xml

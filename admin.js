@@ -41,15 +41,15 @@
     ["period3", "جدول الامتحانات: الفترة الثالثة", "الفترة الثالثة"],
     ["noExtension", "شارة مادة بلا تمديد", "بدون تمديد"],
     ["noPeriodExams", "رسالة فترة بلا امتحان", "لا يوجد امتحان في هذه الفترة"],
-    ["subjectOfficialTitle", "بطاقة المادة: عنوان كتاب المادة", "🏫 كتاب المادة"],
-    ["subjectBookPortal", "بطاقة المادة: قبل عنوان كتاب المادة", "📖 كتاب المادة"],
+    ["subjectOfficialTitle", "بطاقة المادة: عنوان كتاب المادة", "كتاب المادة"],
+    ["subjectBookPortal", "بطاقة المادة: قبل عنوان كتاب المادة", "كتاب المادة"],
     ["subjectBookHint", "بطاقة المادة: تلميح فتح الكتاب من edunet", "يفتح من بوابة edunet: اختر المرحلة الثانوية وصفك ومادتك"],
-    ["subjectBookActivity", "بطاقة المادة: زر كتاب النشاط", "✏️ كتاب النشاط"],
-    ["subjectBookExercises", "بطاقة المادة: زر كتاب التمارين", "✏️ كتاب التمارين"],
-    ["subjectSummariesTitle", "بطاقة المادة: عنوان ملخصات المادة", "📚 ملخصات المادة"],
-    ["subjectPastExamsTitle", "بطاقة المادة: عنوان امتحاناتها السابقة", "📝 امتحاناتها السابقة"],
-    ["subjectRecordingsTitle", "بطاقة المادة: عنوان تسجيلات الدروس", "🎥 تسجيلات الدروس"],
-    ["subjectFolderBtn", "بطاقة المادة: زر مجلد المادة", "📁 مجلد المادة"],
+    ["subjectBookActivity", "بطاقة المادة: زر كتاب النشاط", "كتاب النشاط"],
+    ["subjectBookExercises", "بطاقة المادة: زر كتاب التمارين", "كتاب التمارين"],
+    ["subjectSummariesTitle", "بطاقة المادة: عنوان ملخصات المادة", "ملخصات المادة"],
+    ["subjectPastExamsTitle", "بطاقة المادة: عنوان امتحاناتها السابقة", "امتحاناتها السابقة"],
+    ["subjectRecordingsTitle", "بطاقة المادة: عنوان تسجيلات الدروس", "تسجيلات الدروس"],
+    ["subjectFolderBtn", "بطاقة المادة: زر مجلد المادة", "مجلد المادة"],
     ["subjectFilesSearch", "بطاقة المادة: بحث ملفات المادة", "ابحث في ملفات المادة…"],
     ["subjectNoSummaries", "بطاقة المادة: لا ملخصات للمادة", "لا توجد ملخصات مسجلة لهذه المادة بعد."],
     ["subjectNoPastExams", "بطاقة المادة: لا امتحانات سابقة للمادة", "لا توجد امتحانات سابقة مسجلة لهذه المادة بعد."],
@@ -87,22 +87,22 @@
     ["submitNoTitle", "تنبيه عنوان الملف", "اكتب عنوان الملف أولًا"],
     ["submitNoFile", "تنبيه رفع الملف أو رابطه", "ارفع الملف أو ضع رابطه أولًا"],
     ["submitBadUrl", "تنبيه رابط الملف", "رابط الملف لازم يبدأ بـ https://"],
-    ["submitDone", "رسالة وصول الملف", "وصل ملفك ✅ بيظهر في الموقع بعد مراجعة المشرف واعتماده."],
-    ["lessonsTitle", "بطاقة المادة: عنوان الدروس المطلوبة", "📖 الدروس المطلوبة"],
+    ["submitDone", "رسالة وصول الملف", "وصل ملفك ✓ بيظهر في الموقع بعد مراجعة المشرف واعتماده."],
+    ["lessonsTitle", "بطاقة المادة: عنوان الدروس المطلوبة", "الدروس المطلوبة"],
     ["lessonsLesson", "جدول الدروس: عمود الدرس", "الدرس"],
     ["lessonsPages", "جدول الدروس: عمود الصفحات", "الصفحات"],
     ["lessonsWeek", "جدول الدروس: عمود الأسبوع", "الأسبوع"],
     ["lessonsUpdated", "الدروس: آخر تحديث", "آخر تحديث"],
     ["lessonsSource", "الدروس: زر مصدر الخطة", "مصدر الخطة"],
     ["lessonsCopy", "الدروس: زر النسخ", "نسخ الدروس"],
-    ["lessonsCopied", "الدروس: تم النسخ", "تم النسخ ✅"],
+    ["lessonsCopied", "الدروس: تم النسخ", "تم النسخ ✓"],
     ["lessonsNone", "الدروس: مادة بلا جدول موثّق", "الدروس المطلوبة في الخطة الدراسية"],
     ["lessonsPlansBtn", "الدروس: زر خطط edunet", "خطط دروس المقررات (edunet)"],
     ["lessonsSlideHint", "الدروس: تلميح تكبير الشريحة", "اضغط الشريحة لتكبيرها"],
     ["lessonsTableFold", "الدروس: عنوان الجدول المطوي", "الجدول النصي للدروس"],
-    ["complaintReplyPrefix", "الشكاوى: قبل الرد التلقائي", "🤖 الرد التلقائي: "],
-    ["complaintReplySuffix", "الشكاوى: بعد الرد التلقائي", " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب تحت."],
-    ["complaintReplyUnknown", "الشكاوى: رد ما أعرف", "ما أعرف جواب ذا بالضبط 🙏 عشان ما أجاوبك غلط، كلم الأدمنز على واتساب تحت واذكر مشكلتك واسم المادة إن وجدت، وبيردون عليك بنفسهم."],
+    ["complaintReplyPrefix", "الشكاوى: قبل الرد التلقائي", "الرد التلقائي: "],
+    ["complaintReplySuffixV2", "الشكاوى: بعد الرد التلقائي", " — وإذا ما حلّت مشكلتك، تواصل مع الأدمنز على واتساب فوق."],
+    ["complaintReplyUnknownV2", "الشكاوى: رد ما أعرف", "ما أعرف جواب ذا بالضبط، عشان ما أجاوبك غلط، كلم الأدمنز على واتساب فوق واذكر مشكلتك واسم المادة إن وجدت، وبيردون عليك بنفسهم."],
     ["complaintReplyShort", "الشكاوى: تنبيه كتابة المشكلة", "اكتب مشكلتك أو سؤالك أول، واذكر اسم المادة إن وجدت، بعدين اضغط «اسأل»."]
   ];
 
@@ -151,6 +151,11 @@
       examEdits: {}, examExtra: [], examDeleted: [], goldenEdits: {}, subjectNames: {}, autoTexts: {}, sectionOrder: [], subjectFilesExtra: [], adminWhatsApp: null };
   }
 
+  var VOTE_KEY_RE = /^vote(-|Comments|Ratings|Done|Mine|Incomplete|NoExam|NoExams|NextExam|NoMore|Stats|Already|Like|Dislike|Emoji|Blocked)/;
+  function stripSavedEmoji(key, v) {
+    if (typeof v !== "string" || VOTE_KEY_RE.test(key)) return v;
+    return (typeof SiteIcons !== "undefined") ? SiteIcons.stripEmoji(v) : v;
+  }
   function sanitize(obj) {
     var out = emptyContent();
     if (!obj || typeof obj !== "object") return out;
@@ -158,7 +163,7 @@
       var src = obj[section];
       if (!src || typeof src !== "object") return;
       Object.keys(src).forEach(function (k) {
-        if (typeof src[k] === "string") out[section][k] = src[k];
+        if (typeof src[k] === "string") out[section][k] = section === "links" ? src[k] : stripSavedEmoji(k, src[k]);
       });
     });
     out.voteVersion = obj.voteVersion === 2 ? 2 : 1;
@@ -181,7 +186,10 @@
       var src = obj[section];
       if (!src || typeof src !== "object") return;
       Object.keys(src).forEach(function (k) {
-        if (typeof src[k] === "string" && k.length <= 300 && src[k].length <= 500) out[section][k] = src[k];
+        if (typeof src[k] === "string" && k.length <= 300 && src[k].length <= 500) {
+          out[section][k] = stripSavedEmoji(k, src[k]);
+          if (section === "autoTexts") out[section][stripSavedEmoji("", k)] = stripSavedEmoji(k, src[k]);
+        }
       });
     });
     if (Array.isArray(obj.sectionOrder)) {
@@ -477,7 +485,7 @@
     els.forEach(function (n) { byId[n.getAttribute("data-section")] = n; });
     // بداية الموقع مثبّتة دائمًا: بحث ← تبويبات ← قناة ← بطاقات القروبات،
     // وترتيب الأقسام المحفوظ من وضع المشرف لا يغيّرها.
-    var pinned = ["aisearch", "channel", "levels"];
+    var pinned = ["aisearch", "tabs", "channel", "levels"];
     var rest = content.sectionOrder.filter(function (id) { return pinned.indexOf(id) === -1; })
       .map(function (id) { return byId[id]; }).filter(Boolean);
     els.forEach(function (n) {
@@ -491,13 +499,13 @@
       var afterSubjects = [byId.lessons, byId.vote].filter(Boolean);
       rest.splice.apply(rest, [rest.indexOf(byId.subjects) + 1, 0].concat(afterSubjects));
     }
-    var nav = main.querySelector(".main-nav");
-    if (byId.aisearch && nav) main.insertBefore(byId.aisearch, nav);
-    var anchor = nav || byId.aisearch;
-    ["channel", "levels"].forEach(function (id) {
+    // التبويبات فوق دائمًا تحت البحث، مهما كان الترتيب المحفوظ أو العرض المختار.
+    var anchor = main.querySelector(".view-head");
+    pinned.forEach(function (id) {
       if (!byId[id]) return;
       if (anchor && anchor.nextSibling) main.insertBefore(byId[id], anchor.nextSibling);
-      else main.appendChild(byId[id]);
+      else if (anchor) main.appendChild(byId[id]);
+      else main.insertBefore(byId[id], main.firstChild);
       anchor = byId[id];
     });
     rest.forEach(function (n) { main.appendChild(n); });
@@ -598,7 +606,13 @@
   function el(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
-    if (text != null) n.textContent = text;
+    if (text != null) {
+      var lead = (typeof SiteIcons !== "undefined") ? SiteIcons.leadingIcon(text) : null;
+      if (lead) {
+        n.innerHTML = lead.icon;
+        if (lead.rest) n.appendChild(document.createTextNode(lead.rest));
+      } else n.textContent = text;
+    }
     return n;
   }
 
@@ -660,7 +674,7 @@
         ? ThanawiDB.currentUser() : null;
       if (user && !user.isAnonymous && ThanawiDB.isAdminUser(user)) {
         googleBtn.hidden = true;
-        accountLabel.textContent = "✅ مسجّل كمشرف: " + (user.email || "");
+        accountLabel.textContent = "✓ مسجّل كمشرف: " + (user.email || "");
         googleOutBtn.hidden = false;
       } else if (user && !user.isAnonymous) {
         googleBtn.hidden = true;
@@ -938,7 +952,7 @@
         var row = el("div", "admin-golden-row");
         var info = el("span", "admin-golden-info",
           sub.title + (sub.subjectCode ? " (" + sub.subjectCode + (sub.kind === "exam" ? " · امتحان سابق" : sub.kind === "summary" ? " · ملخص" : "") + ")" : "") +
-          " · " + (sub.status === "approved" ? "معتمد ✅" : sub.status === "rejected" ? "مرفوض ❌" : "بانتظار المراجعة ⏳") +
+          " · " + (sub.status === "approved" ? "معتمد ✓" : sub.status === "rejected" ? "مرفوض ✕" : "بانتظار المراجعة ◷") +
           (sub.teacherName ? " · المعلم: " + sub.teacherName : "") +
           (sub.uploaded ? " · ملف مرفوع" + (sub.fileName ? " (" + sub.fileName + ")" : "") : "") +
           (sub.senderName ? " · من: " + sub.senderName : "") +
@@ -1043,7 +1057,7 @@
       list.forEach(function (c) {
         var row = el("div", "admin-complaint-row");
         row.appendChild(el("p", "admin-note",
-          (c.status === "answered" ? "تم الرد ✅" : c.status === "closed" ? "مغلقة 🔒" : "بانتظار ردك ⏳") +
+          (c.status === "answered" ? "تم الرد ✓" : c.status === "closed" ? "مغلقة ◼" : "بانتظار ردك ◷") +
           " · " + (c.message || "")));
         var replyInput = el("textarea", "admin-complaint-reply");
         replyInput.rows = 2;
@@ -1057,7 +1071,7 @@
           b.type = "button";
           b.addEventListener("click", function () {
             ThanawiDB.replyComplaint(c.id, replyInput.value, pair[1]).then(function () {
-              toast(pair[1] === "closed" ? "أُغلقت الشكوى 🔒" : "وصل ردك للطالب ✅");
+              toast(pair[1] === "closed" ? "أُغلقت الشكوى ◼" : "وصل ردك للطالب ✓");
               loadComplaints();
             }).catch(function () { toast("ما تم — تأكد من دخول المشرف بحساب Google"); });
           });
@@ -1510,11 +1524,11 @@
 
     // ترتيب ساحة العمل في أقسام واضحة، وقسم واحد مفتوح في كل مرة
     var categories = [
-      ["admin-cat-content", "✏️ المحتوى", [labelsBox, linksBox, waBox]],
-      ["admin-cat-exams", "📅 الامتحانات والبثوث", [pageBox, goldenBox]],
-      ["admin-cat-vote", "⭐ التقييم", [voteBox, voteCommentsBox, voteBlacklistBox]],
-      ["admin-cat-students", "👥 الطلاب والنشر", [dbBox, complaintsBox]],
-      ["admin-cat-settings", "⚙️ الإعدادات", [passBox, extraBox]]
+      ["admin-cat-content", "المحتوى", [labelsBox, linksBox, waBox]],
+      ["admin-cat-exams", "الامتحانات والبثوث", [pageBox, goldenBox]],
+      ["admin-cat-vote", "التقييم", [voteBox, voteCommentsBox, voteBlacklistBox]],
+      ["admin-cat-students", "الطلاب والنشر", [dbBox, complaintsBox]],
+      ["admin-cat-settings", "الإعدادات", [passBox, extraBox]]
     ];
     var adminToolLabels = {
       "admin-cat-content": ["نصوص البطاقات والجداول", "روابط الأزرار والبطاقات", "أرقام الأدمنز على واتساب"],

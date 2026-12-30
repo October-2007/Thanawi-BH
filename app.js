@@ -71,8 +71,15 @@
     return (typeof SiteAdmin !== "undefined" && SiteAdmin.subjectName && SiteAdmin.subjectName(code)) || code;
   }
   // نص عنوان قابل للتعديل بالضغط عليه في وضع المشرف
-  function EL(key, fallback) {
-    return '<span data-edit-label="' + key + '">' + L(key, fallback) + "</span>";
+  function stripEmojiText(t) {
+    return (typeof SiteIcons !== "undefined") ? SiteIcons.stripEmoji(t) : String(t || "");
+  }
+  function ico(name, cls) {
+    return (typeof SiteIcons !== "undefined") ? SiteIcons.icon(name, cls) : "";
+  }
+  function EL(key, fallback, icon) {
+    return (icon ? ico(icon, "ic-inline") : "") +
+      '<span data-edit-label="' + key + '">' + L(key, fallback) + "</span>";
   }
   var state = { query: "", level: 0, sem: 0, expanded: false };
   var PER_LEVEL = 6; // مواد ظاهرة لكل مستوى في العرض المطوي
@@ -120,11 +127,29 @@
   }
   function codeText(code) { return "\u2067" + code + "\u2069"; }
 
-  // شارة الدقائق المضافة من بيانات الامتحان (التمديد في العمود السادس)
+  // شارة الدقائق المضافة: ساعة خطية صغيرة نظيفة، والقوس الذهبي يرسم مقدار
+  // التمديد (ربع ساعة للـ15 ونص ساعة للـ30). دون إيموجي.
+  function extClockSVG(mins) {
+    var cx = 12, cy = 12, r = 8.5;
+    var ang = (-90 + mins * 6) * Math.PI / 180;
+    var ex = (cx + r * Math.cos(ang)).toFixed(2), ey = (cy + r * Math.sin(ang)).toFixed(2);
+    var hx = (cx + 4.8 * Math.cos(ang)).toFixed(2), hy = (cy + 4.8 * Math.sin(ang)).toFixed(2);
+    var large = mins > 30 ? 1 : 0;
+    return '<svg class="ext-clock" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke-linecap="round">' +
+      '<circle cx="12" cy="12" r="8.5" stroke="#12263f" stroke-width="1.8"/>' +
+      '<path d="M12 3.5 A8.5 8.5 0 ' + large + ' 1 ' + ex + ' ' + ey + '" stroke="#e39a1f" stroke-width="2.8"/>' +
+      '<path d="M12 12V7.4M12 12L' + hx + ' ' + hy + '" stroke="#12263f" stroke-width="1.8"/></svg>';
+  }
   function extensionBadge(e) {
     var attrs = ' data-exam-field="ext" data-exam-index="' + e._idx + '" title="شارة الدقائق المضافة"';
-    if (e[5]) return '<span class="badge badge-ext"' + attrs + ">+" + esc(e[5]) + "</span>";
-    return '<span class="badge badge-noext"' + attrs + ">" + L("noExtension", "بدون تمديد") + "</span>";
+    if (!e[5]) return '<span class="badge badge-noext"' + attrs + ">" + L("noExtension", "بدون تمديد") + "</span>";
+    var m = String(e[5]).match(/(\d+)\s*(.*)/);
+    if (!m) return '<span class="badge badge-ext"' + attrs + ">+" + esc(e[5]) + "</span>";
+    var mins = parseInt(m[1], 10), unit = (m[2] || "دقيقة").trim() || "دقيقة";
+    return '<span class="badge badge-ext badge-ext-' + mins + '"' + attrs + '>' +
+      '<span class="ext-emblem" aria-hidden="true">' + extClockSVG(mins) + '</span>' +
+      '<span class="ext-num" dir="ltr">+' + mins + '</span> ' +
+      '<span class="ext-unit">' + esc(unit) + '</span></span>';
   }
 
   // أدوات المشرف على كل امتحان (لون/حذف): مخفية عن الزوار، تظهر في وضع المشرف بس
@@ -135,13 +160,13 @@
     var lvColors = { 1: "#e8761a", 2: "#0047ab", 3: "#00a651" };
     var current = e.color || lvColors[primaryLevel(e[2])] || "#c99700";
     return '<span class="exam-admin-tools">' +
-      '<label class="exam-color-label" title="لون المادة">🎨<input type="color" class="exam-color-input" data-exam-color="' + e._idx + '" value="' + current + '"></label>' +
-      '<button type="button" class="exam-delete-btn" data-exam-delete="' + e._idx + '" data-code="' + escAttr(e[2]) + '" data-date="' + fmtDate(e[0]) + '" title="حذف الاختبار">🗑️</button></span>';
+      '<label class="exam-color-label" title="لون المادة">' + ico("palette") + '<input type="color" class="exam-color-input" data-exam-color="' + e._idx + '" value="' + current + '"></label>' +
+      '<button type="button" class="exam-delete-btn" data-exam-delete="' + e._idx + '" data-code="' + escAttr(e[2]) + '" data-date="' + fmtDate(e[0]) + '" title="حذف الاختبار">' + ico("trash") + '</button></span>';
   }
   function examAddBtn(date, day, bus, start) {
     return '<button type="button" class="exam-admin-add" data-add-exam="1" data-date="' + escAttr(date || "") +
       '" data-day="' + escAttr(day || "") + '" data-bus="' + escAttr(bus || "") + '" data-start="' + escAttr(start || "") +
-      '">➕ إضافة اختبار</button>';
+      '">' + ico("plus") + ' إضافة اختبار</button>';
   }
 
   // تقسيم امتحانات اليوم إلى الفترات الثلاث الثابتة
@@ -291,25 +316,25 @@
       if(!items.length)return '<p class="subject-files-empty">'+L(emptyKey,emptyText)+"</p>";
       function fileKind(f){
         var s=((f.title||"")+" "+(f.url||"")).toLowerCase();
-        if(/\.pdf(\?|$|\s)|pdf/.test(s))return ["PDF","📕","pdf"];
-        if(/\.(zip|rar)(\?|$|\s)/.test(s))return ["ZIP","🗜️","zip"];
-        if(/\.(png|jpe?g|webp|gif)(\?|$|\s)/.test(s))return ["صورة","🖼️","img"];
-        if(/\.(mp4|mov|webm)(\?|$|\s)|تسجيل|فيديو/.test(s))return ["فيديو","🎥","vid"];
-        if(/\.(pptx?)(\?|$|\s)|بوربوينت|عرض/.test(s))return ["عرض","📙","ppt"];
-        if(/\.(xlsx?)(\?|$|\s)/.test(s))return ["جدول","📗","xls"];
-        if(/\.(docx?|txt)(\?|$|\s)/.test(s))return ["مستند","📘","doc"];
-        if(f.fileId)return ["ملف","📄","doc"];
-        return ["رابط","🔗","link"];
+        if(/\.pdf(\?|$|\s)|pdf/.test(s))return ["PDF","fileText","pdf"];
+        if(/\.(zip|rar)(\?|$|\s)/.test(s))return ["ZIP","archive","zip"];
+        if(/\.(png|jpe?g|webp|gif)(\?|$|\s)/.test(s))return ["صورة","image","img"];
+        if(/\.(mp4|mov|webm)(\?|$|\s)|تسجيل|فيديو/.test(s))return ["فيديو","video","vid"];
+        if(/\.(pptx?)(\?|$|\s)|بوربوينت|عرض/.test(s))return ["عرض","presentation","ppt"];
+        if(/\.(xlsx?)(\?|$|\s)/.test(s))return ["جدول","sheet","xls"];
+        if(/\.(docx?|txt)(\?|$|\s)/.test(s))return ["مستند","fileText","doc"];
+        if(f.fileId)return ["ملف","file","doc"];
+        return ["رابط","link","link"];
       }
       return '<div class="subject-files-scroll"><div class="subject-files-list">'+items.map(function(f){
         var kind=fileKind(f);
-        var inner='<span class="subject-file-icon subject-file-icon-'+kind[2]+'" aria-hidden="true">'+kind[1]+'</span>'+
-          '<span class="subject-file-main"><span class="subject-file-title">'+esc(f.title)+'</span>'+
+        var inner='<span class="subject-file-icon subject-file-icon-'+kind[2]+'" aria-hidden="true">'+ico(kind[1])+'</span>'+
+          '<span class="subject-file-main"><span class="subject-file-title">'+esc(stripEmojiText(f.title))+'</span>'+
           '<span class="subject-file-meta"><span class="subject-file-kind">'+kind[0]+'</span>'+
           (f.teacher?'<span class="subject-file-tag">'+esc(L("subjectTeacherTag","المعلم"))+": "+esc(f.teacher)+"</span>":"")+
-          (showTag&&f.tag?'<span class="subject-file-tag">'+esc(f.tag)+"</span>":"")+
+          (showTag&&f.tag?'<span class="subject-file-tag">'+esc(stripEmojiText(f.tag))+"</span>":"")+
           '</span></span>'+
-          '<span class="subject-file-open">'+(f.fileId?"تنزيل ⬇":"فتح ↗")+'</span>';
+          '<span class="subject-file-open">'+(f.fileId?ico("download")+" تنزيل":"فتح ↗")+'</span>';
         if(f.adminId){
           var link=f.fileId
             ? '<button type="button" class="subject-file-link subject-file-download" data-download-uploaded="'+escAttr(f.fileId)+'" data-title="'+escAttr(f.title)+'">'+inner+"</button>"
@@ -317,7 +342,7 @@
           return '<div class="subject-file subject-file-admin" data-search="'+escAttr(normalize(f.title+" "+f.tag+" "+(f.teacher||"")))+'">'+
             link+
             '<button type="button" class="file-admin-delete" data-delete-file="'+escAttr(f.adminId)+
-            '" data-title="'+escAttr(f.title)+'" title="حذف الملف">🗑️</button></div>';
+            '" data-title="'+escAttr(f.title)+'" title="حذف الملف">'+ico("trash")+'</button></div>';
         }
         return '<a class="subject-file" href="'+escAttr(f.url)+'" target="_blank" rel="noopener" data-search="'+escAttr(normalize(f.title+" "+f.tag))+'">'+inner+"</a>";
       }).join("")+"</div></div>";
@@ -327,42 +352,42 @@
     var h='<div class="subject-files">';
     var bookTitle=(typeof SUBJECT_BOOKS!=="undefined"&&SUBJECT_BOOKS[code])?SUBJECT_BOOKS[code]:null;
     var directBook=(typeof SUBJECT_BOOK_LINKS!=="undefined"&&SUBJECT_BOOK_LINKS[code]&&SUBJECT_BOOK_LINKS[code].book)?SUBJECT_BOOK_LINKS[code]:null;
-    var official=[{title:L("subjectBookPortal","📖 كتاب المادة")+(bookTitle?" — "+bookTitle:"")+" ("+code+")",url:(directBook?directBook.book:(typeof EDUNET_PORTAL!=="undefined"?EDUNET_PORTAL:"https://www.edunet.bh/Econtent/Eduecontent_P")),tag:"edunet"}];
+    var official=[{title:L("subjectBookPortal","كتاب المادة")+(bookTitle?" — "+bookTitle:"")+" ("+code+")",url:(directBook?directBook.book:(typeof EDUNET_PORTAL!=="undefined"?EDUNET_PORTAL:"https://www.edunet.bh/Econtent/Eduecontent_P")),tag:"edunet"}];
     if(directBook&&directBook.workbook){
-      official.push({title:(directBook.workbookKind==="exercises"?L("subjectBookExercises","✏️ كتاب التمارين"):L("subjectBookActivity","✏️ كتاب النشاط"))+" ("+code+")",url:directBook.workbook,tag:"edunet"});
+      official.push({title:(directBook.workbookKind==="exercises"?L("subjectBookExercises","كتاب التمارين"):L("subjectBookActivity","كتاب النشاط"))+" ("+code+")",url:directBook.workbook,tag:"edunet"});
     }
-    h+='<section class="subject-files-section"><h3>'+EL("subjectOfficialTitle","🏫 كتاب المادة")+
+    h+='<section class="subject-files-section"><h3>'+EL("subjectOfficialTitle","كتاب المادة","school")+
       "</h3>"+listHTML(official,"","","")+
       (directBook?"":'<p class="subject-files-empty">'+L("subjectBookHint","يفتح من بوابة edunet: اختر المرحلة الثانوية وصفك ومادتك")+"</p>")+"</section>";
     if(lessons)h+=lessons;
     if(total>8)h+='<input type="search" id="subject-files-search" class="subject-files-search" placeholder="'+escAttr(L("subjectFilesSearch","ابحث في ملفات المادة…"))+'" aria-label="'+escAttr(L("subjectFilesSearch","ابحث في ملفات المادة…"))+'">';
     function addFileBtn(kind,label){
       return '<button type="button" class="file-admin-add" data-add-file="1" data-code="'+escAttr(code)+
-        '" data-kind="'+kind+'">➕ '+label+"</button>";
+        '" data-kind="'+kind+'">'+ico("plus")+' '+label+"</button>";
     }
-    h+='<section class="subject-files-section"><h3>'+EL("subjectSummariesTitle","📚 ملخصات المادة")+
+    h+='<section class="subject-files-section"><h3>'+EL("subjectSummariesTitle","ملخصات المادة","books")+
       ' <span class="count">'+summaries.length+"</span></h3>"+
       listHTML(summaries,"subjectNoSummaries","لا توجد ملخصات مسجلة لهذه المادة بعد.",false)+
       addFileBtn("summary",L("subjectAddSummaryFile","إضافة ملف ملخص"))+"</section>";
-    h+='<section class="subject-files-section"><h3>'+EL("subjectPastExamsTitle","📝 امتحاناتها السابقة")+
+    h+='<section class="subject-files-section"><h3>'+EL("subjectPastExamsTitle","امتحاناتها السابقة","clipboard")+
       ' <span class="count">'+pastExams.length+"</span></h3>"+
       listHTML(pastExams,"subjectNoPastExams","لا توجد امتحانات سابقة مسجلة لهذه المادة بعد.",true)+
       addFileBtn("exam",L("subjectAddExamFile","إضافة ملف امتحان"))+"</section>";
     if(recordings.length){
-      h+='<section class="subject-files-section"><h3>'+EL("subjectRecordingsTitle","🎥 تسجيلات الدروس")+
+      h+='<section class="subject-files-section"><h3>'+EL("subjectRecordingsTitle","تسجيلات الدروس","video")+
         ' <span class="count">'+recordings.length+"</span></h3>"+
         listHTML(recordings,"subjectNoRecordings","لا توجد تسجيلات دروس مسجلة لهذه المادة بعد.",false)+"</section>";
     }
     if(folders.length){
       h+='<div class="subject-folders">'+folders.map(function(f){
         return '<a class="btn btn-outline" href="'+escAttr(f[3])+'" target="_blank" rel="noopener">'+
-          L("subjectFolderBtn","📁 مجلد المادة")+(folders.length>1?" — "+esc(f[2]):"")+
+          ico("folder")+" "+L("subjectFolderBtn","مجلد المادة")+(folders.length>1?" — "+esc(f[2]):"")+
           ' <span class="count">'+f[4]+"</span></a>";
       }).join("")+"</div>";
     }
     h+='<p class="subject-files-empty" id="subject-files-none" hidden>'+L("subjectFilesNone","لا توجد ملفات مطابقة لبحثك في هذه المادة.")+"</p>";
     // نموذج إضافة الملف مخفي، ويطلع بس لما يضغط الطالب «إضافة ملف للمادة»
-    h+='<section class="subject-files-section subject-submit"><details class="subject-submit-fold"><summary>'+EL("subjectSubmitTitle","➕ إضافة ملف للمادة")+"</summary>"+
+    h+='<section class="subject-files-section subject-submit"><details class="subject-submit-fold"><summary>'+EL("subjectSubmitTitle","إضافة ملف للمادة","plus")+"</summary>"+
       '<p class="subject-files-empty">'+L("subjectSubmitHint","عندك ملخص أو امتحان سابق لهذه المادة؟ ارفع الملف من جهازك أو حط رابطه، ويظهر للكل بعد موافقة الأدمن.")+"</p>"+
       '<form id="subject-submit-form" data-code="'+escAttr(code)+'">'+
       '<input type="text" id="subject-submit-title" maxlength="200" placeholder="'+escAttr(L("subjectSubmitName","اسم الملف"))+'" aria-label="'+escAttr(L("subjectSubmitName","اسم الملف"))+'">'+
@@ -379,7 +404,7 @@
   }
   function lessonsHTML(code){
     var plan=(typeof LESSON_PLANS!=="undefined")?LESSON_PLANS[code]:null;
-    var h='<div class="lessons"><h3>'+EL("lessonsTitle","📖 الدروس المطلوبة")+"</h3>";
+    var h='<div class="lessons"><h3>'+EL("lessonsTitle","الدروس المطلوبة","book")+"</h3>";
     if(plan&&plan.lessons&&plan.lessons.length){
       h+='<p class="lessons-meta">'+esc(plan.planLabel)+" · "+L("lessonsUpdated","آخر تحديث")+" "+fmtDate(LESSON_PLAN_SEED_DATE)+"</p>";
       var slides=(typeof PLAN_IMAGES!=="undefined")?PLAN_IMAGES[code]:null;
@@ -421,10 +446,10 @@
       '<span data-edit-label="level' + lv + '">' + levelName(lv) + "</span>";
     var html = "";
     if (exam) {
-      html += "<p>📝 <strong>" + EL("examDate", "موعد الامتحان") + ':</strong> <span data-exam-field="day" data-exam-index="' + exam._idx + '">' + esc(exam[1]) + '</span> <span data-exam-field="date" data-exam-index="' + exam._idx + '">' + fmtDate(exam[0]) + "</span>" +
+      html += "<p>" + ico("clipboard","ic-inline ic-blue") + " <strong>" + EL("examDate", "موعد الامتحان") + ':</strong> <span data-exam-field="day" data-exam-index="' + exam._idx + '">' + esc(exam[1]) + '</span> <span data-exam-field="date" data-exam-index="' + exam._idx + '">' + fmtDate(exam[0]) + "</span>" +
         "<br>" + EL("from", "من") + ' <span data-exam-field="start" data-exam-index="' + exam._idx + '">' + esc(exam[3]) + "</span> " + EL("to", "إلى") + ' <span data-exam-field="end" data-exam-index="' + exam._idx + '">' + esc(exam[4]) + "</span>" +
         " " + extensionBadge(exam) +
-        "<br>🚌 " + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + exam._idx + '">' + esc(exam[6]) + "</span></p>";
+        "<br>" + ico("bus","ic-inline ic-blue") + " " + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + exam._idx + '">' + esc(exam[6]) + "</span></p>";
     } else {
       html += "<p>" + EL("noExam", "لا يوجد موعد امتحان مسجل لهذه المادة حاليًا.") + "</p>";
     }
@@ -470,7 +495,7 @@
     if(copyBtn)copyBtn.addEventListener("click",function(){
       var plan=LESSON_PLANS[code];
       var text=code+" — "+L("lessonsTitle","الدروس المطلوبة")+"\n"+plan.lessons.map(function(r){return "- "+r.title+(r.pages?" (ص "+r.pages+")":"")+(r.week?" — أسبوع "+r.week:"");}).join("\n");
-      if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){copyBtn.textContent=L("lessonsCopied","تم النسخ ✅");});
+      if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){copyBtn.textContent=L("lessonsCopied","تم النسخ ✓");});
     });
     Array.prototype.forEach.call(document.querySelectorAll("[data-download-uploaded]"),function(btn){
       btn.addEventListener("click",function(){
@@ -505,7 +530,7 @@
       if(file&&file.size>5242880){msg.textContent=L("subjectSubmitTooBig","الملف أكبر من 5MB — ارفعه على Drive وحط رابطه هنا");return;}
       if(typeof ThanawiDB==="undefined"||!ThanawiDB.isConfigured()){msg.textContent=L("subjectSubmitOffline","التسليم غير متاح الحين — جرّب مرة ثانية بعد شوي");return;}
       var btn=subForm.querySelector("button[type=submit]");btn.disabled=true;
-      function done(){msg.textContent=L("subjectSubmitDone","وصل ملفك ✅ بيظهر في المادة بعد موافقة الأدمن.");subForm.reset();btn.disabled=false;}
+      function done(){msg.textContent=L("subjectSubmitDone","وصل ملفك ✓ بيظهر في المادة بعد موافقة الأدمن.");subForm.reset();btn.disabled=false;}
       function fail(){btn.disabled=false;msg.textContent=L("subjectSubmitOffline","ما وصل التسليم الحين — جرّب مرة ثانية بعد شوي");}
       if(file){
         var reader=new FileReader();
@@ -560,7 +585,7 @@
         '<summary class="exam-day-head"><span class="exam-day-title">' + (isPast ? '<span class="past-exams-badge">ماضية</span> ' : '') + '<span data-exam-field="day" data-exam-index="' + firstIdx + '">' + esc(d.day) + '</span> <span data-exam-field="date" data-exam-index="' + firstIdx + '">' + fmtDate(d.date) + '</span></span>' +
         '<span class="exam-day-chevron" aria-hidden="true">▾</span></summary>' +
         '<div class="exam-day-body">' + rows +
-        '<p class="bus-line">🚌 ' + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + firstIdx + '">' + esc(d.bus) + "</span></p></div></details>";
+        '<p class="bus-line">' + ico("bus","ic-inline ic-blue") + ' ' + EL("busReturn", "عودة الحافلات") + ': <span data-exam-field="bus" data-exam-index="' + firstIdx + '">' + esc(d.bus) + "</span></p></div></details>";
     }).join("");
   }
 
@@ -586,11 +611,14 @@
           '<div class="next-exams">' + items + "</div>" + examAddBtn(next[0], next[1], next[6], p.start) + "</div>";
       }).join("");
       document.getElementById("bus-card").innerHTML =
-        '<p class="next-head">📝 ' + EL("busNext", "أقرب امتحان") + ': <span data-exam-field="day" data-exam-index="' + next._idx + '">' + esc(next[1]) + '</span> <span data-exam-field="date" data-exam-index="' + next._idx + '">' + fmtDate(next[0]) + "</span></p>" +
-        '<p class="countdown exam-countdown" data-countdown data-kind="exam" data-start="' + examStartsAt(next) + '" data-end="' + examEndsAt(next) + '">' + countdownText(examStartsAt(next), examEndsAt(next), "exam") + "</p>" +
-        '<div class="next-periods">' + chips + "</div>" +
-        '<div class="times">🚌 <span data-exam-field="bus" data-exam-index="' + next._idx + '">' + esc(next[6]) + "</span></div>" +
-        "<p>" + EL("busReturn", "عودة الحافلات") + " — " + EL("busNote", "أوقات عودة الحافلات من المدرسة في ذلك اليوم") + "</p>";
+        '<div class="merged-exam"><aside class="merged-date-panel">' +
+        '<span class="merged-exam-badge">' + ico("clipboard","ic-inline") + ' ' + EL("busNext", "أقرب امتحان") + "</span>" +
+        '<span class="merged-exam-day" data-exam-field="day" data-exam-index="' + next._idx + '">' + esc(next[1]) + "</span>" +
+        '<span class="merged-exam-date" data-exam-field="date" data-exam-index="' + next._idx + '">' + fmtDate(next[0]) + "</span>" +
+        '<p class="countdown exam-countdown" data-countdown data-kind="exam" data-start="' + examStartsAt(next) + '" data-end="' + examEndsAt(next) + '">' + countdownHTML(examStartsAt(next), examEndsAt(next), "exam") + "</p>" +
+        '<div class="merged-bus">' + ico("bus","ic-inline") + '<span><small>' + EL("busReturn", "عودة الحافلات") + '</small><strong data-exam-field="bus" data-exam-index="' + next._idx + '">' + esc(next[6]) + "</strong></span></div>" +
+        "</aside>" +
+        '<div class="merged-periods-wrap"><div class="next-periods">' + chips + "</div></div></div>";
     } else {
       document.getElementById("bus-card").innerHTML =
         "<p>" + EL("noUpcoming", "لا توجد أيام امتحانات قادمة مسجلة حاليًا.") + "</p>" + examAddBtn("", "", "", "");
@@ -606,6 +634,31 @@
     var h = Number(m[1]);
     if (/ظهرًا|عصرًا|مساءً|ليلًا/.test(timeText) && h < 12) h += 12;
     return h * 60 + Number(m[2]);
+  }
+  /* وقت بدء البث بس بالإنجليزي (AM/PM) لزر البث الجاي العائم */
+  function goldenStartTimeEN(timeText) {
+    var text = String(timeText || "");
+    var m = text.match(/(\d{1,2}):(\d{2})/);
+    if (!m) return text;
+    var h = Number(m[1]), mins = m[2];
+    var pm = /ظهرًا|عصرًا|مساءً|ليلًا|\bPM\b/i.test(text);
+    var am = /صباحًا|\bAM\b/i.test(text);
+    if (pm && h < 12) h += 12;
+    if (!pm && am && h === 12) h = 0;
+    var suffix = h >= 12 ? "PM" : "AM";
+    var h12 = h % 12 || 12;
+    return h12 + ":" + mins + " " + suffix;
+  }
+  /* مدى وقت البث بالإنجليزي لنافذة البث القادم: 10:00–11:00 AM */
+  function goldenTimeRangeEN(g) {
+    var t = goldenTimes(g);
+    if (!t) return goldenStartTimeEN(g && g.time);
+    function fmt(ms) {
+      var d = new Date(ms + 3 * 3600000), h = d.getUTCHours();
+      return { text: (h % 12 || 12) + ":" + String(d.getUTCMinutes()).padStart(2, "0"), suffix: h >= 12 ? "PM" : "AM" };
+    }
+    var a = fmt(t.start), b = fmt(t.end);
+    return a.suffix === b.suffix ? a.text + "–" + b.text + " " + b.suffix : a.text + " " + a.suffix + "–" + b.text + " " + b.suffix;
   }
   // ---------- عد تنازلي حي (امتحانات وبثوث) بتوقيت البحرين ----------
   function fmtCountdown(ms) {
@@ -624,8 +677,8 @@
   }
   function countdownText(start, end, kind, now) {
     var t = now == null ? Date.now() : now, st = countdownState(start, end, t);
-    if (st === "before") return "⏳ يبدأ بعد " + fmtCountdown(start - t);
-    if (st === "live") return "🔴 جارٍ الآن · ينتهي بعد " + fmtCountdown(end - t);
+    if (st === "before") return fmtCountdown(start - t);
+    if (st === "live") return "جارٍ الآن · ينتهي بعد " + fmtCountdown(end - t);
     return kind === "exam" ? "انتهى الامتحان" : "انتهى البث";
   }
   function goldenTimes(g) {
@@ -646,11 +699,17 @@
     if (end <= start) end += 3600000;
     return { start: start, end: end };
   }
+  function countdownHTML(start, end, kind) {
+    var st = countdownState(start, end);
+    var sym = st === "live" ? '<span class="live-dot" aria-hidden="true"></span>'
+      : st === "before" ? ico("hourglass", "ic-inline") : ico("check", "ic-inline");
+    return sym + " " + countdownText(start, end, kind);
+  }
   function goldenCountdownHTML(g, cls, hideAfter) {
     var t = goldenTimes(g); if (!t) return "";
     return '<span class="countdown ' + (cls || "") + '" data-countdown data-kind="broadcast" data-start="' + t.start + '" data-end="' + t.end + '"' +
       (hideAfter ? ' data-hide-after="' + hideAfter + '"' : "") + ">" +
-      countdownText(t.start, t.end, "broadcast") + "</span>";
+      countdownHTML(t.start, t.end, "broadcast") + "</span>";
   }
   function joinBtnHTML(g, lv, style) {
     if (!g.url) return "";
@@ -669,7 +728,7 @@
       var start = Number(node.getAttribute("data-start")), end = Number(node.getAttribute("data-end"));
       var kind = node.getAttribute("data-kind") || "broadcast";
       var st = countdownState(start, end);
-      node.textContent = countdownText(start, end, kind);
+      node.innerHTML = countdownHTML(start, end, kind);
       node.classList.toggle("is-live", st === "live");
       node.classList.toggle("is-ended", st === "ended");
       if (node.getAttribute("data-state") && node.getAttribute("data-state") !== st) rerender = true;
@@ -686,6 +745,7 @@
   }
   // البثوث القادمة ظاهرة كما هي، وبس الماضية مخفية بسطر مسكّر والضغط يفتحها
   var openGoldenPast = false;
+  var nextCallWindowTimer = null;
   document.addEventListener("toggle", function (ev) {
     var t = ev.target;
     if (!t || !t.classList) return;
@@ -723,37 +783,156 @@
     var upcomingBroadcasts = all.filter(function (g) { return g.date > today; });
     var pastBroadcasts = all.filter(function (g) { return g.date < today; });
     var upcoming = active.length;
+    /* البث الجاي زر اتصال عائم على طرف الشاشة: الضغط يبين تفاصيله وزر انضم */
     var nextBox = document.getElementById("ad-next-broadcast");
-    if (nextBox) {
-      // بثوث اليوم تبين فوق حتى المنتهية منها (رمادية ومكتوب انتهى) حتى مرور 3 ساعات من بدء البث،
-      // وبعد مرور 3 ساعات من بدئه تختفي من فوق (وتبقى في قائمة البثوث).
-      // وإذا ما فيه بث يبين اليوم يبين أقرب بثين قادمين، مرتبين بالوقت.
-      var nowMs = Date.now();
-      var todayList = all.filter(function (g) {
-        if (g.date !== today) return false;
-        var gt = goldenTimes(g);
-        return !gt || nowMs < gt.start + 3 * 3600000;
+    if (nextBox) nextBox.innerHTML = "";
+    var callBox = document.getElementById("next-broadcast-call");
+    if (!callBox) {
+      callBox = document.createElement("div");
+      callBox.id = "next-broadcast-call";
+      callBox.className = "next-call";
+      document.body.appendChild(callBox);
+      var nextCallResizeTimer = null;
+      window.addEventListener("resize", function () {
+        if (!window.__nextCallOpen) return;
+        clearTimeout(nextCallResizeTimer);
+        nextCallResizeTimer = setTimeout(function () { renderGolden(); tickCountdowns(); }, 150);
       });
-      var shown = todayList.length ? todayList
-        : active.slice(0, 2);
-      if (shown.length) {
-        nextBox.innerHTML =
-          '<span class="ad-next-label">' + (todayList.length ? "📺 بثوث اليوم" : "📺 أقرب بثوث") + "</span>" +
-          shown.map(function (nxt) {
-            var nlv = primaryLevel(nxt.code);
-            var nxtEnded = isEnded(nxt);
-            var nxtT = goldenTimes(nxt), nxtLive = nxtT ? countdownState(nxtT.start, nxtT.end) === "live" : false;
-            return '<span class="ad-next-row' + (nxt.date === today ? " is-today" : "") + (nxtLive ? " is-live" : "") + (nxtEnded ? " is-ended" : "") + '">' +
-              '<span class="ad-next-code golden-code level-' + nlv + '">' + codeHTML(esc(nxt.code)) + '</span>' +
-              '<span class="ad-next-meta">' + (todayList.length ? "" : esc(nxt.day) + " " + fmtDate(nxt.date) + " · ") + esc(nxt.time) + '</span>' +
-              (nxtEnded ? '<span class="past-badge">انتهى</span>' : "") +
-              goldenCountdownHTML(nxt, "ad-countdown", (function () { var gt = goldenTimes(nxt); return gt ? gt.start + 3 * 3600000 : 0; })()) + joinBtnHTML(nxt, nlv) +
-              "</span>";
-          }).join("");
-      } else { nextBox.innerHTML = ""; }
+      callBox.addEventListener("click", function (ev) {
+        if (ev.target.closest(".next-call-shortcut")) {
+          window.__nextCallOpen = false;
+          callBox.classList.remove("open");
+          return;
+        }
+        var option = ev.target.closest(".next-call-option");
+        if (option) {
+          window.__nextCallSelectedKey = option.getAttribute("data-next-call-key") || "";
+          window.__nextCallShowOptions = false;
+          window.__nextCallOpen = true;
+          renderGolden();
+          tickCountdowns();
+        } else if (ev.target.closest(".next-call-back")) {
+          window.__nextCallShowOptions = true;
+          window.__nextCallOpen = true;
+          renderGolden();
+        } else if (ev.target.closest(".next-call-btn")) {
+          var btn = ev.target.closest(".next-call-btn");
+          var btnKey = btn.getAttribute("data-next-call-key") || "";
+          var onPhone = !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
+          if (!onPhone && btnKey) {
+            /* اللابتوب: كل زر اتصال لبثه، والضغط يطلع تفاصيل ذاك البث */
+            if (window.__nextCallOpen && window.__nextCallSelectedKey === btnKey) {
+              window.__nextCallOpen = false;
+            } else {
+              window.__nextCallSelectedKey = btnKey;
+              window.__nextCallShowOptions = false;
+              window.__nextCallOpen = true;
+            }
+            renderGolden();
+            tickCountdowns();
+          } else {
+            /* الجوال: أيقونة وحدة تطلع خيارات البثوث */
+            window.__nextCallOpen = !window.__nextCallOpen;
+            if (window.__nextCallOpen) window.__nextCallShowOptions = true;
+            renderGolden();
+            tickCountdowns();
+          }
+        } else if (ev.target.closest(".next-call-close")) {
+          window.__nextCallOpen = false;
+          renderGolden();
+        }
+      });
     }
+    /* أزرار/خيارات البث الجاي: بس البثوث اللي تبدأ خلال يومين من الآن
+       (goldenTimes بتوقيت البحرين)، والجارية تبقى ظاهرة لين تنتهي */
+    var callNow = Date.now(), callWindowEnd = callNow + 2 * 24 * 60 * 60 * 1000;
+    var callActive = active.filter(function (g) {
+      var t = goldenTimes(g);
+      return !!t && t.start <= callWindowEnd;
+    });
+    /* لما يدخل بث جديد نافذة اليومين يظهر زرّه دون تحديث الصفحة */
+    if (nextCallWindowTimer) { clearTimeout(nextCallWindowTimer); nextCallWindowTimer = null; }
+    var entering = active.filter(function (g) {
+      var t = goldenTimes(g);
+      return !!t && t.start > callWindowEnd;
+    })[0];
+    if (entering) {
+      var enterIn = goldenTimes(entering).start - 2 * 24 * 60 * 60 * 1000 - callNow + 1000;
+      if (enterIn > 0 && enterIn < 2147483647) {
+        nextCallWindowTimer = setTimeout(function () {
+          if (!document.body.classList.contains("admin-editing")) { renderGolden(); tickCountdowns(); }
+        }, enterIn);
+      }
+    }
+    var nxt = callActive[0] || null;
+    if (nxt) {
+      function nextCallKey(g) { return [g.date, g.code, g.time, g.url].join("|"); }
+      /* الجوال: خيارات البثوث. اللابتوب: زر اتصال لكل بث جاي */
+      var phoneOnlyOptions = !!(window.matchMedia && window.matchMedia("(max-width: 640px)").matches);
+      var selected = callActive.filter(function (g) { return nextCallKey(g) === window.__nextCallSelectedKey; })[0] || nxt;
+      var showOptions = phoneOnlyOptions && callActive.length > 1 && window.__nextCallShowOptions !== false;
+      var nlv = primaryLevel(selected.code);
+      var nxtT = goldenTimes(nxt), nxtLive = nxtT ? countdownState(nxtT.start, nxtT.end) === "live" : false;
+      var selectedT = goldenTimes(selected), selectedLive = selectedT ? countdownState(selectedT.start, selectedT.end) === "live" : false;
+      var panelHTML;
+      if (showOptions) {
+        panelHTML =
+          '<span class="next-broadcast-badge">' + ico("tv", "ic-inline") + "اختر البث</span>" +
+          '<div class="next-call-options" role="listbox" aria-label="خيارات البثوث الجاية">' +
+          callActive.map(function (g) {
+            var gt = goldenTimes(g), live = gt ? countdownState(gt.start, gt.end) === "live" : false;
+            var isSelected = nextCallKey(g) === nextCallKey(selected);
+            return '<button type="button" class="next-call-option' + (isSelected ? " is-selected" : "") + '" role="option" aria-selected="' + (isSelected ? "true" : "false") + '" data-next-call-key="' + escAttr(nextCallKey(g)) + '">' +
+              '<span class="next-call-option-main"><strong class="golden-code level-' + primaryLevel(g.code) + '">' + codeHTML(esc(g.code)) + "</strong>" +
+              (live ? '<span class="next-call-live">يُبث الآن</span>' : "") + "</span>" +
+              '<span class="next-call-option-when">' + esc(g.day) + " " + fmtDate(g.date) + ' · <span dir="ltr">' + esc(goldenStartTimeEN(g.time)) + "</span></span>" +
+              (g.teacher ? '<span class="next-call-option-teacher">' + esc(g.teacher) + "</span>" : "") +
+            "</button>";
+          }).join("") + "</div>" +
+          '<a class="next-call-shortcut" href="#golden">' + ico("clock", "ic-inline") + "كل البثوث</a>";
+      } else {
+        panelHTML =
+          (phoneOnlyOptions && callActive.length > 1 ? '<button type="button" class="next-call-back">' + ico("back", "ic-inline") + "كل البثوث</button>" : "") +
+          '<span class="next-broadcast-badge">' + ico("tv", "ic-inline") + (selectedLive ? "يُبث الآن" : "البث القادم") + "</span>" +
+          '<p class="next-call-code golden-code level-' + nlv + '">' + codeHTML(esc(selected.code)) + "</p>" +
+          '<p class="next-call-meta"><span>' + esc(selected.day) + " " + fmtDate(selected.date) + '</span><span class="next-call-time" dir="ltr">' + esc(goldenTimeRangeEN(selected)) + "</span></p>" +
+          (selected.teacher ? '<p class="next-call-teacher">' + esc(selected.teacher) + "</p>" : "") +
+          '<p class="next-call-count">' + goldenCountdownHTML(selected, "ad-countdown") + "</p>" +
+          joinBtnHTML(selected, nlv) +
+          '<a class="next-call-shortcut" href="#golden">' + ico("clock", "ic-inline") + "كل البثوث</a>";
+      }
+      function callBtnHTML(g, withKey) {
+        var gt = goldenTimes(g), live = gt ? countdownState(gt.start, gt.end) === "live" : false;
+        var isSel = nextCallKey(g) === nextCallKey(selected);
+        var expanded = !!(window.__nextCallOpen && (phoneOnlyOptions || isSel));
+        return '<button type="button" class="next-call-btn' + (live ? " is-live" : "") +
+          (isSel && window.__nextCallOpen ? " is-selected" : "") + '" aria-expanded="' + (expanded ? "true" : "false") + '"' +
+          (withKey ? ' data-next-call-key="' + escAttr(nextCallKey(g)) + '"' : "") +
+          ' aria-label="' + escAttr((phoneOnlyOptions && callActive.length > 1 ? "خيارات البثوث الجاية، أقربها: " : "بث ") + g.code + " " + g.day + " " + goldenStartTimeEN(g.time)) + '">' +
+          '<span class="next-call-ring" aria-hidden="true"></span>' +
+          '<span class="next-call-icon">' + ico("video") + "</span>" +
+          '<span class="next-call-label"><small>' + (live ? "يُبث الآن" : (g === nxt ? "البث الجاي" : "بث جاي")) + "</small><strong>" + codeHTML(esc(g.code)) + '</strong><span class="next-call-when">' + esc(g.day) + ' · <span dir="ltr">' + esc(goldenStartTimeEN(g.time)) + "</span></span></span>" +
+        "</button>";
+      }
+      /* اللابتوب: أزرار اتصال بعدد البثوث الجاية، أقرب بث تحت عند الطرف والباقي فوقه.
+         الجوال: أيقونة وحدة صوب السماعة تطلع الخيارات. */
+      var buttonsHTML = phoneOnlyOptions
+        ? callBtnHTML(nxt, false)
+        : callActive.slice().reverse().map(function (g) { return callBtnHTML(g, true); }).join("");
+      callBox.hidden = false;
+      callBox.className = "next-call" + (nxtLive ? " is-live" : "") + (window.__nextCallOpen ? " open" : "") +
+        (!phoneOnlyOptions && callActive.length > 1 ? " has-many" : "");
+      callBox.innerHTML =
+        '<div class="next-call-panel" role="dialog" aria-label="' + (showOptions ? "خيارات البثوث الجاية" : "تفاصيل البث الجاي") + '">' +
+          '<button type="button" class="next-call-close" aria-label="سكّر تفاصيل البث">' + ico("x", "ic-inline") + "</button>" +
+          panelHTML +
+        "</div>" +
+        '<div class="next-call-buttons">' + buttonsHTML + "</div>";
+    } else { callBox.hidden = true; callBox.innerHTML = ""; }
     document.getElementById("golden-count").innerHTML = "(" + upcoming + ")";
+    var nextBroadcast = active[0] || null;
     var cardHTML = function (g) {
+      var isNextBroadcast = !!nextBroadcast && g === nextBroadcast;
       var lv = primaryLevel(g.code);
       var gt = goldenTimes(g), gState = gt ? countdownState(gt.start, gt.end) : (g.date < today ? "ended" : "before");
       var past = gState === "ended", isToday = g.date === today, isLive = gState === "live", isUpcoming = gState === "before";
@@ -764,10 +943,11 @@
       var gf = function (field) {
         return g._idx != null ? ' data-golden-field="' + field + '" data-golden-index="' + g._idx + '"' : "";
       };
-      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + '"' + (past ? "" : cardStyle) + '>' +
+      return '<article class="golden-card' + (past ? " past" : "") + (isToday ? " today" : "") + (isLive ? " live" : "") + (isUpcoming ? " upcoming" : "") + (isNextBroadcast ? " is-next-broadcast" : "") + '"' + (past ? "" : cardStyle) + '>' +
+        (isNextBroadcast ? '<p class="next-broadcast-flag"><span class="next-broadcast-badge">' + ico("tv", "ic-inline") + (isLive ? "يُبث الآن" : "البث القادم") + "</span></p>" : "") +
         '<p class="golden-meta"><span' + gf("day") + ">" + esc(g.day) + '</span> · <span' + gf("date") + ">" + fmtDate(g.date) + '</span> · <span' + gf("time") + ">" + esc(g.time) + "</span>" +
         (isToday ? ' <span class="today-badge" data-edit-label="todayBadge">' + L("todayBadge", "اليوم") + "</span>" : "") +
-        (isLive ? ' <span class="live-badge">🔴 بدأ</span>' : "") +
+        (isLive ? ' <span class="live-badge"><span class="live-dot" aria-hidden="true"></span> بدأ</span>' : "") +
         (past ? ' <span class="past-badge" data-edit-label="pastBadge">' + L("pastBadge", "انتهى") + "</span>" : "") + "</p>" +
         '<div class="golden-row"><span class="golden-code level-' + lv + '"' + codeStyle + gf("code") + ">" + codeHTML(esc(g.code)) + "</span>" +
         joinBtnHTML(g, lv, past ? "" : btnStyle) + "</div>" +
@@ -782,7 +962,7 @@
       (pastBroadcasts.length
         ? '<details class="golden-past-fold"' + (openGoldenPast ? " open" : "") + ">" +
           '<summary class="golden-past-head"><span class="past-exams-title">' +
-          '<span class="past-exams-icon" aria-hidden="true">🕘</span>' +
+          '<span class="past-exams-icon ic-wrap ic-gold" aria-hidden="true">' + ico("clock") + "</span>" +
           '<span data-edit-label="pastBroadcasts">' + L("pastBroadcasts", "البثوث الماضية") + "</span>" +
           '<span class="past-exams-badge">ماضية</span></span>' +
           '<span class="golden-day-chevron" aria-hidden="true">▾</span></summary>' +
@@ -931,6 +1111,7 @@
       sel.value = key;
       fillVoteForm();
     }
+    if (window.ThanawiSideMenu) ThanawiSideMenu.show("vote");
     var section = document.getElementById("vote");
     if (section && !section.hidden) {
       section.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1021,12 +1202,14 @@
   }
   // شارة الاختصار: عدد امتحانات اليوم المفتوحة اللي ما قيّمها الطالب بعد
   function updateVoteShortcut() {
-    var badge = document.getElementById("nav-vote-badge");
-    if (!badge) return;
+    var badges = document.querySelectorAll(".nav-vote-badge");
+    if (!badges.length) return;
     var pending = votesClosed ? 0 : openVoteExams()
       .filter(function (e) { return !hasVotedExam(voteKey(e)); }).length;
-    badge.hidden = !pending;
-    badge.textContent = pending;
+    badges.forEach(function (badge) {
+      badge.hidden = !pending;
+      badge.textContent = pending;
+    });
   }
   function bindVoteShortcut() {
     var link = document.getElementById("nav-vote-shortcut");
@@ -2025,8 +2208,8 @@
                 return '<button type="button" class="emoji-item' + (myEm[e] ? " emoji-item-on" : "") +
                   '" data-emoji-pick="' + esc(e) + '" data-comment="' + esc(c.id) +
                   '" aria-label="' + esc(e) + '">' + esc(e) + "</button>";
-              }).join("") + "</div>";
-          }).join("") + "</div>";
+              }).join("") + "</div>" ;
+          }).join("") + "</div>" ;
       }
       return '<article class="vote-comment">' +
         '<div class="vote-comment-head"><span class="vote-comment-avatar" aria-hidden="true">🎓</span>' +
@@ -2511,7 +2694,7 @@
         try { localStorage.setItem("thanawi-submissions", JSON.stringify(subs)); } catch (e) {}
         bumpStat("submissions");
         document.getElementById("submit-result").innerHTML =
-          '<p class="ok">' + L("submitDone", "وصل ملفك ✅ بيظهر في الموقع بعد مراجعة المشرف واعتماده.") + "</p>" +
+          '<p class="ok">' + L("submitDone", "وصل ملفك ✓ بيظهر في الموقع بعد مراجعة المشرف واعتماده.") + "</p>" +
           (dbReady && !remoteOk ? "<p>انحفظ على جهازك بس، ما وصل المشرف الحين — جرّب مرة ثانية بعد شوي</p>" : "");
         ev.target.reset();
       }
@@ -2534,13 +2717,6 @@
   }
 
   function initLevels() {
-    [1, 2, 3].forEach(function (lv) {
-      var el = document.getElementById("count-level-" + lv);
-      // عدّ موحّد مع أقسام المواد: كل مواد الموقع بمستواها الأساسي من المرجع
-      // (وغير الموجودة في المرجع بمئات رمزها)، فيطابق مجموعها عدد مواد الموقع كاملًا.
-      if (el) el.innerHTML = SUBJECT_CODES.filter(function (c) { return primaryLevel(c) === lv; }).length +
-        " " + EL("statSubjects", "مادة");
-    });
     Array.prototype.forEach.call(document.querySelectorAll("[data-pick-level]"), function (btn) {
       btn.addEventListener("click", function () {
         var lv = Number(btn.getAttribute("data-pick-level"));
@@ -2550,7 +2726,8 @@
           c.classList.toggle("active", Number(c.getAttribute("data-level")) === lv);
         });
         renderSubjects();
-        document.getElementById("subjects").scrollIntoView({ behavior: "smooth" });
+        if (window.ThanawiSideMenu) ThanawiSideMenu.show("subjects");
+        else document.getElementById("subjects").scrollIntoView({ behavior: "smooth" });
       });
     });
   }

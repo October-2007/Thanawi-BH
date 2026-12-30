@@ -13,11 +13,13 @@
 <meta property="og:title" content="الشكاوى والمساعدة | Thanawi BH">
 <meta property="og:description" content="أسئلة شائعة ورد تلقائي فوري، وإذا ما انحلت مشكلتك تواصل مع الأدمنز على واتساب.">
 <meta property="og:url" content="https://thanawi-bh.web.app/complaints.html">
-<meta property="og:image" content="https://thanawi-bh.web.app/og.png?v=logo-full-4">
+<meta property="og:image" content="https://thanawi-bh.web.app/og.svg?v=logo-full-4">
 <meta name="theme-color" content="#c4c4c4">
-<link rel="icon" href="favicon.svg?v=logo-full-4" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=logo-full-4" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" href="favicon.svg?v=logo-full-4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="favicon.svg?v=logo-full-4" sizes="180x180">
 <link rel="manifest" href="site.webmanifest?v=logo-full-4">
-<link rel="stylesheet" href="styles.css?v=1799322000">
+<link rel="stylesheet" href="styles.css?v=1799722800">
 </head>
 <body>
 <header class="site-header">
@@ -25,21 +27,30 @@
     <img class="logo-img" src="logo-transparent.svg?v=logo-full-4" alt="ملخصات الثانوي" width="1151" height="509">
     <span class="logo-name" dir="ltr" data-edit="site-name">Thanawi BH</span>
   </a>
-  <nav class="main-nav" aria-label="أقسام الموقع">
-    <a href="index.html#subjects" data-edit="nav-subjects">المواد</a>
-    <a href="index.html#exams" data-edit="nav-exams">الامتحانات القادمة</a>
-    <a href="gpa.html" data-edit="nav-gpa">حاسبة المعدل</a>
-    <a href="complaints.html" data-edit="nav-complaints" aria-current="page">الشكاوى والمساعدة</a>
-  </nav>
 </header>
 
 <main id="top">
   <section class="section complaints-page" id="complaints" aria-label="الشكاوى والمساعدة">
-    <a class="gpa-back" href="index.html" data-edit="complaints-back">→ رجوع للرئيسية</a>
-    <h2 data-edit="complaints-title">🛎️ الشكاوى والمساعدة</h2>
-    <p class="section-sub" data-edit="complaints-sub-ask">عندك مشكلة أو سؤال؟ اكتبه تحت واضغط «اسأل» وبيطلع لك الرد، وإذا ما انحلت تواصل مع الأدمنز على واتساب تحت 😄</p>
+    <a class="gpa-back" href="index.html" aria-label="عودة للصفحة الرئيسية"><span class="back-arrow" data-icon="back" aria-hidden="true"></span><span data-edit="complaints-back-v2">عودة للرئيسية</span></a>
+    <div class="support-welcome">
+      <span class="support-welcome-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13a8 8 0 0 1 16 0"/><rect x="2.6" y="13" width="4.4" height="6.4" rx="2.2" fill="currentColor" stroke="none"/><rect x="17" y="13" width="4.4" height="6.4" rx="2.2" fill="currentColor" stroke="none"/><path d="M19.4 19.4v.6a2.6 2.6 0 0 1-2.6 2.6h-2.2"/></svg></span>
+      <div class="support-welcome-text">
+        <h2><span data-edit="complaints-title">مرحبًا بكم في دعم Thanawi BH</span></h2>
+        <p class="section-sub" data-edit="complaints-sub-ask">يمكنكم التواصل معنا مباشرة عبر واتساب أو تصفّح الأسئلة الشائعة، أو اكتب سؤالك تحت واضغط «اسأل» وبيطلع لك الرد</p>
+      </div>
+    </div>
 
-    <h3 class="complaints-step" data-edit="faq-title">❓ الأسئلة الشائعة</h3>
+
+
+
+    <h3 class="complaints-step"><span class="ic-wrap ic-green" data-icon="chat" aria-hidden="true"></span><span data-edit="admin-whatsapp-title">تواصل مباشر عبر واتساب</span></h3>
+    <p class="complaints-empty" id="admin-whatsapp-empty" data-edit="admin-whatsapp-empty-wa" hidden>الأدمن بيضيف أرقام الواتساب هنا قريبًا.</p>
+    <div class="admin-whatsapp-list" id="admin-whatsapp-list">
+      <a class="admin-wa-card" href="https://wa.me/97339190923" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3919 0923</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
+      <a class="admin-wa-card" href="https://wa.me/97332110068" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3211 0068</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
+      <a class="admin-wa-card" href="https://wa.me/97336938747" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3693 8747</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
+    </div>
+    <h3 class="complaints-step"><span class="ic-wrap ic-gold" data-icon="help" aria-hidden="true"></span><span data-edit="faq-title">الأسئلة الشائعة (FAQ)</span></h3>
     <div id="faq-list">
       <details class="faq-item"><summary data-edit="faq-q1">وين ألقى ملخصات مادتي؟</summary>
         <p data-edit="faq-a1">من قسم «المواد» في الرئيسية اختر مادتك، وبتطلع لك ملخصاتها قائمة وحدة داخل بطاقتها، مع امتحاناتها السابقة والدروس المطلوبة وكتابها.</p></details>
@@ -54,28 +65,18 @@
       <details class="faq-item"><summary data-edit="faq-q6">وين قروبات الواتساب وقناة ملخصات الثانوي؟</summary>
         <p data-edit="faq-a6">زر قناة الواتساب في لافتة الإعلانات فوق الرئيسية، وقروب مستواك يطلع في بطاقة كل مستوى وداخل بطاقة المادة بعد.</p></details>
       <details class="faq-item"><summary data-edit="faq-q7">رابط ملف ما يشتغل أو مادة ناقصة، شنو أسوي؟</summary>
-        <p data-edit="faq-a7-wa">اكتب مشكلتك تحت واذكر اسم المادة والملف، وإذا الرد ما حلّها تواصل مع الأدمنز على واتساب تحت واذكر اسم المادة والملف عشان يصلحونه.</p></details>
+        <p data-edit="faq-a7-v2">اكتب مشكلتك تحت واذكر اسم المادة والملف، وإذا الرد ما حلّها تواصل مع الأدمنز على واتساب فوق واذكر اسم المادة والملف عشان يصلحونه.</p></details>
       <details class="faq-item"><summary data-edit="faq-q8-wa">شلون أتواصل مع الأدمن؟</summary>
-        <p data-edit="faq-a8-wa">تواصل مع الأدمنز على واتساب من الأزرار تحت، واذكر مشكلتك واسم المادة إن وجدت.</p></details>
+        <p data-edit="faq-a8-v2">تواصل مع الأدمنز على واتساب من الأزرار فوق، واذكر مشكلتك واسم المادة إن وجدت.</p></details>
     </div>
-
-    <h3 class="complaints-step" data-edit="complaints-write-title">✍️ اكتب شكواك أو سؤالك</h3>
-    <label class="complaints-label" for="complaint-text" data-edit="complaints-label">شنو المشكلة؟ اكتبها باختصار واذكر المادة إن وجدت</label>
-    <textarea id="complaint-text" rows="4" maxlength="2000" data-edit-placeholder="complaints-placeholder" placeholder="مثال: مادتي ما فيها ملخص متاح في الموقع"></textarea>
-    <div class="complaints-actions">
-      <button type="button" id="complaint-ask" class="btn btn-green complaint-ask-btn" data-edit="complaints-ask-btn">🤖 اسأل</button>
-    </div>
+    <h3 class="complaints-step"><span class="ic-wrap ic-blue" data-icon="pencil" aria-hidden="true"></span><span data-edit="complaints-write-title">هل عندك استفسار ثاني؟ اكتب سؤالك هنا</span></h3>
     <div id="complaint-auto-reply" class="complaint-reply" aria-live="polite" hidden></div>
-    <p class="complaints-note" data-edit="complaints-admin-note-wa">إذا ما انحلت مشكلتك، تواصل مع الأدمنز على واتساب من الأزرار تحت.</p>
-
-
-    <h3 class="complaints-step" data-edit="admin-whatsapp-title">📱 أرقام الأدمنز على واتساب</h3>
-    <p class="complaints-empty" id="admin-whatsapp-empty" data-edit="admin-whatsapp-empty-wa" hidden>الأدمن بيضيف أرقام الواتساب هنا قريبًا.</p>
-    <div class="admin-whatsapp-list" id="admin-whatsapp-list">
-      <a class="admin-wa-card" href="https://wa.me/97339190923" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3919 0923</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
-      <a class="admin-wa-card" href="https://wa.me/97332110068" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3211 0068</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
-      <a class="admin-wa-card" href="https://wa.me/97336938747" target="_blank" rel="noopener"><span class="admin-wa-icon"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2Zm5.2 14.2c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.4-.7-2.9-1.2-4.7-4.1-4.9-4.3-.1-.2-1.1-1.5-1.1-2.9s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.1-.3.3-.1.6.2.3.8 1.4 1.8 2.2 1.2 1.1 2.3 1.5 2.6 1.6.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.3Z"/></svg></span><span class="admin-wa-text"><span class="admin-wa-name">أدمن واتساب</span><span class="admin-wa-number" dir="ltr">+973 3693 8747</span></span><span class="admin-wa-arrow" aria-hidden="true">↗</span></a>
+    <div class="wa-composer" id="wa-composer">
+      <label class="complaints-label wa-composer-label" for="complaint-text" data-edit="complaints-label">كتابة السؤال أو الاستفسار هنا… اذكر المادة إن وجدت</label>
+      <textarea id="complaint-text" rows="1" maxlength="2000" data-edit-placeholder="complaints-placeholder" placeholder="اكتب رسالتك هنا…"></textarea>
+      <button type="button" id="complaint-ask" class="wa-send-btn" aria-label="إرسال"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="currentColor"><path d="M3.4 20.4 21.8 12 3.4 3.6l-.01 6.53L14 12 3.39 13.87z"/></svg><span class="wa-send-text" data-edit="complaints-ask-btn">اسأل</span></button>
     </div>
+    <p class="complaints-note" data-edit="complaints-admin-note-v2">إذا ما انحلت مشكلتك، تواصل مع الأدمنز على واتساب من الأزرار فوق.</p>
   </section>
 </main>
 
@@ -83,10 +84,21 @@
   <p><span dir="ltr">Thanawi BH</span> — <a href="index.html" data-edit="complaints-footer-home">رجوع للرئيسية</a></p>
 </footer>
 
-<script src="data.js?v=1799322000"></script>
-<script src="firebase-config.js?v=1799322000"></script>
-<script src="db.js?v=1799322000"></script>
-<script src="admin.js?v=1799322000"></script>
-<script src="complaints.js?v=1799322000"></script>
+
+
+<script src="data.js?v=1799560800"></script>
+<script src="files.js?v=1799809200"></script>
+<script src="books.js?v=1799560800"></script>
+<script src="lessons.js?v=1799560800"></script>
+<script src="plan-images.js?v=1799560800"></script>
+<script src="division.js?v=1799560800"></script>
+<script src="study-kb.js?v=1799560800"></script>
+<script src="firebase-config.js?v=1799560800"></script>
+<script src="db.js?v=1799560800"></script>
+<script src="icons.js?v=1799560800"></script>
+<script src="admin.js?v=1799560800"></script>
+<script src="reply-learning-list.js?v=1799643600"></script>
+<script src="complaints.js?v=1799722800"></script>
+<script src="pages.js?v=1799560800"></script>
 </body>
 </html>

@@ -287,7 +287,7 @@
       var f = x.file;
       var kindLabel = f.kind === "exam" ? "امتحان سابق" :
                       f.kind === "recording" ? "تسجيل درس" : "ملخص";
-      add(300 + x.score, f.kind === "exam" ? "📝" : f.kind === "recording" ? "🎥" : "📄",
+      add(300 + x.score, f.kind === "exam" ? "clipboard" : f.kind === "recording" ? "video" : "file",
         f.title.replace(/\.(pdf|mp4)$/i, ""),
         (f.code || "عام") + " · " + kindLabel +
           (f.group && fileNorm(f.group) !== fileNorm(kindLabel) &&
@@ -315,7 +315,7 @@
       var c = m.code, ex = examOf(c), n = fileCount(c);
       var base = m.score;
       if (wantExam || wantBus) {
-        add(base + 30, wantBus ? "🚌" : "📝",
+        add(base + 30, wantBus ? "bus" : "clipboard",
           (wantBus ? "حافلات امتحان " : "امتحان ") + c,
           ex ? ex[1] + " " + ex[0] + " · " + ex[3] + "–" + ex[4] + (ex[5] ? " · +" + ex[5] : "") + " · الحافلات: " + ex[6]
              : "موعد الامتحان والحافلات داخل بطاقة المادة",
@@ -327,21 +327,21 @@
         var g = upcomingGolden(c, now)[0] || null;
         if (target && dayList.length) {
           dayList.forEach(function (dg) {
-            add(base + 34, "⭐", "مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
+            add(base + 34, "star", "مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
               describeGolden(dg), dg.url || "#golden", !!dg.url);
           });
         } else if (target) {
-          add(base + 34, "⭐", "ما فيه مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
+          add(base + 34, "star", "ما فيه مراجعة " + c + (wantTomorrow ? " باجر" : " اليوم"),
             g ? "أقرب بث قادم: " + describeGolden(g) : "ما فيه بث قادم مسجل لهذه المادة",
             g && g.url ? g.url : "#golden", !!(g && g.url));
         } else {
-          add(base + 28, "⭐", "بث الساعة الذهبية " + c,
+          add(base + 28, "star", "بث الساعة الذهبية " + c,
             g ? describeGolden(g) : "ما فيه بث قادم مسجل لهذه المادة",
             g && g.url ? g.url : "#golden", !!(g && g.url));
         }
       }
       add(base + (wantSummary || wantPast || wantBook || wantLessons ? 26 : 20),
-        wantBook ? "🏫" : wantLessons ? "📖" : wantPast ? "📝" : "📚",
+        wantBook ? "school" : wantLessons ? "book" : wantPast ? "clipboard" : "books",
         c + (wantBook ? " — كتاب المادة" : wantLessons ? " — الدروس المطلوبة" :
              wantPast ? " — امتحاناتها السابقة" : wantSummary ? " — ملخصات المادة" : " — بطاقة المادة"),
         (n ? n + " ملف · " : "") + "ملخصات وامتحانات سابقة ودروس مطلوبة وكتاب" +
@@ -350,52 +350,52 @@
     });
 
     if (wantBus && !top.length)
-      add(30, "🚌", "أقرب امتحان وأوقات الحافلات", "فترات أقرب امتحان وأوقات عودة الحافلات", "#buses");
+      add(30, "bus", "أقرب امتحان وأوقات الحافلات", "فترات أقرب امتحان وأوقات عودة الحافلات", "#buses");
     if (wantExam && !top.length)
-      add(29, "📝", "جدول الامتحانات القادمة", "كل الأيام بالفترات الثلاث والدقائق المضافة والحافلات", "#exams");
+      add(29, "clipboard", "جدول الامتحانات القادمة", "كل الأيام بالفترات الثلاث والدقائق المضافة والحافلات", "#exams");
     if (wantGolden && !top.length) {
       var gTarget = wantTomorrow ? addDaysISO(now.date, 1) : wantToday ? now.date : null;
       var gDay = gTarget ? goldenOn(gTarget, "", now) : [];
       var g2 = upcomingGolden("", now)[0] || null;
       if (gTarget && gDay.length) {
         gDay.forEach(function (dg) {
-          add(34, "⭐", "مراجعة " + dg.code + (wantTomorrow ? " باجر" : " اليوم"),
+          add(34, "star", "مراجعة " + dg.code + (wantTomorrow ? " باجر" : " اليوم"),
             describeGolden(dg), dg.url || "#golden", !!dg.url);
         });
       } else if (gTarget) {
-        add(34, "⭐", "ما فيه مراجعة " + (wantTomorrow ? "باجر" : "اليوم"),
+        add(34, "star", "ما فيه مراجعة " + (wantTomorrow ? "باجر" : "اليوم"),
           g2 ? "أقرب بث قادم: " + g2.code + " · " + describeGolden(g2)
              : "ما فيه بثوث قادمة مسجلة في الموقع",
           g2 && g2.url ? g2.url : "#golden", !!(g2 && g2.url));
       } else {
-        add(28, "⭐", "بثوث الساعة الذهبية",
+        add(28, "star", "بثوث الساعة الذهبية",
           g2 ? "أقرب بث: " + g2.code + " · " + describeGolden(g2) : "حصص مراجعة أونلاين على Teams",
           g2 && g2.url ? g2.url : "#golden", !!(g2 && g2.url));
       }
     }
     if (wantGpa)
-      add(27, "🧮", "حاسبة المعدل", "احسب معدلك الفصلي والتراكمي بساعات موادك الصحيحة", "gpa.html");
+      add(27, "calc", "حاسبة المعدل", "احسب معدلك الفصلي والتراكمي بساعات موادك الصحيحة", "gpa.html");
     if (wantComplaint)
-      add(27, "🛎️", "الشكاوى والمساعدة", "أسئلة شائعة ورد فوري وأرقام الأدمنز على واتساب", "complaints.html");
+      add(27, "bell", "الشكاوى والمساعدة", "أسئلة شائعة ورد فوري وأرقام الأدمنز على واتساب", "complaints.html");
     if (wantRating)
-      add(24, "⭐", "تقييم الامتحان", "يفتح في نص وقت الامتحان — نجوم وخيارات بحرينية", "#vote");
+      add(24, "star", "تقييم الامتحان", "يفتح في نص وقت الامتحان — نجوم وخيارات بحرينية", "#vote");
     if (wantGroup && typeof LINKS !== "undefined") {
       if (has(toks, ["قناه"]))
-        add(26, "📣", "قناة الواتساب", "قناة ملخصات الثانوي على واتساب", LINKS.channel, true);
+        add(26, "megaphone", "قناة الواتساب", "قناة ملخصات الثانوي على واتساب", LINKS.channel, true);
       else {
         var lv = has(toks, ["اول", "الاول", "1"]) ? 1 : has(toks, ["ثاني", "الثاني", "2"]) ? 2 :
                  has(toks, ["ثالث", "الثالث", "3"]) ? 3 : 0;
         [[1, "أول"], [2, "ثاني"], [3, "ثالث"]].forEach(function (g) {
-          add(g[0] === lv ? 32 : 25, "💬", "قروب " + g[1] + " ثانوي",
+          add(g[0] === lv ? 32 : 25, "chat", "قروب " + g[1] + " ثانوي",
             "قروب الواتساب ل" + g[1] + " ثانوي", LINKS.groups[g[0]], true);
         });
-        add(24, "📣", "قناة الواتساب", "قناة ملخصات الثانوي على واتساب", LINKS.channel, true);
+        add(24, "megaphone", "قناة الواتساب", "قناة ملخصات الثانوي على واتساب", LINKS.channel, true);
       }
     }
     if (wantLessons && !top.length)
-      add(23, "📖", "الدروس المطلوبة", "اختر مادتك وشوف دروسها المطلوبة", "#subjects");
+      add(23, "book", "الدروس المطلوبة", "اختر مادتك وشوف دروسها المطلوبة", "#subjects");
     if ((wantSummary || wantPast || wantBook) && !top.length)
-      add(22, "📚", "المواد وملخصاتها", "اختر مادتك وبتطلع ملفاتها داخل بطاقتها", "#subjects");
+      add(22, "books", "المواد وملخصاتها", "اختر مادتك وبتطلع ملفاتها داخل بطاقتها", "#subjects");
 
     results.sort(function (a, b) { return b.score - a.score; });
     var seen = {}, out = [];
@@ -420,18 +420,18 @@
       if (!list.length) {
         var none = document.createElement("p");
         none.className = "ai-search-none";
-        none.textContent = "ما لقيت نتيجة أكيدة 🙏 جرّب رمز المادة مثل انج101، أو اكتب مشكلتك في الشكاوى والمساعدة.";
+        none.innerHTML = ((typeof SiteIcons !== "undefined") ? SiteIcons.icon("heart","ic-inline") + " " : "") + "ما لقيت نتيجة أكيدة، جرّب رمز المادة مثل انج101، أو اكتب مشكلتك في الشكاوى والمساعدة.";
         box.appendChild(none);
         var a = document.createElement("a");
         a.className = "ai-search-result"; a.href = "complaints.html";
-        a.innerHTML = "<span class=\"ai-search-icon\">🛎️</span><span class=\"ai-search-text\"><b>الشكاوى والمساعدة</b><small>رد فوري وأرقام الأدمنز على واتساب</small></span><span class=\"ai-search-arrow\">←</span>";
+        a.innerHTML = "<span class=\"ai-search-icon\">" + ((typeof SiteIcons !== "undefined") ? SiteIcons.icon("bell") : "") + "</span><span class=\"ai-search-text\"><b>الشكاوى والمساعدة</b><small>رد فوري وأرقام الأدمنز على واتساب</small></span><span class=\"ai-search-arrow\">←</span>";
         box.appendChild(a);
       }
       list.forEach(function (r) {
         var a = document.createElement("a");
         a.className = "ai-search-result"; a.href = r.href;
         if (r.external) { a.target = "_blank"; a.rel = "noopener"; }
-        var icon = document.createElement("span"); icon.className = "ai-search-icon"; icon.textContent = r.icon;
+        var icon = document.createElement("span"); icon.className = "ai-search-icon"; icon.innerHTML = (typeof SiteIcons !== "undefined") ? SiteIcons.icon(r.icon) : "";
         var text = document.createElement("span"); text.className = "ai-search-text";
         var b = document.createElement("b"); b.textContent = r.title;
         var small = document.createElement("small"); small.textContent = r.sub;

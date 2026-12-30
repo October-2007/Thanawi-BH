@@ -13,11 +13,13 @@
 <meta property="og:title" content="حاسبة المعدل | Thanawi BH">
 <meta property="og:description" content="اختر موادك بساعاتها وحط درجاتك ويطلع معدلك الفصلي والتراكمي فورًا.">
 <meta property="og:url" content="https://thanawi-bh.web.app/gpa.html">
-<meta property="og:image" content="https://thanawi-bh.web.app/og.png?v=logo-full-4">
+<meta property="og:image" content="https://thanawi-bh.web.app/og.svg?v=logo-full-4">
 <meta name="theme-color" content="#c4c4c4">
-<link rel="icon" href="favicon.svg?v=logo-full-4" type="image/svg+xml">
+<link rel="icon" href="favicon.svg?v=logo-full-4" sizes="16x16 32x32 48x48 64x64">
+<link rel="icon" href="favicon.svg?v=logo-full-4" type="image/png" sizes="32x32">
+<link rel="apple-touch-icon" href="favicon.svg?v=logo-full-4" sizes="180x180">
 <link rel="manifest" href="site.webmanifest?v=logo-full-4">
-<link rel="stylesheet" href="styles.css?v=1799322000">
+<link rel="stylesheet" href="styles.css?v=1799722800">
 </head>
 <body>
 <header class="site-header">
@@ -25,36 +27,29 @@
     <img class="logo-img" src="logo-transparent.svg?v=logo-full-4" alt="ملخصات الثانوي" width="1151" height="509">
     <span class="logo-name" dir="ltr" data-edit="site-name">Thanawi BH</span>
   </a>
-  <nav class="main-nav" aria-label="أقسام الموقع">
-    <a href="index.html#subjects" data-edit="nav-subjects">المواد</a>
-    <a href="index.html#exams" data-edit="nav-exams">الامتحانات القادمة</a>
-    <a href="index.html#vote" data-edit="nav-vote">تقييم الامتحان</a>
-    <a href="gpa.html" data-edit="nav-gpa" aria-current="page">حاسبة المعدل</a>
-    <a href="complaints.html" data-edit="nav-complaints">الشكاوى والمساعدة</a>
-  </nav>
 </header>
 
 <main id="top">
   <section class="section gpa-section gpa-page" id="gpa" aria-label="حاسبة المعدل">
-    <a class="gpa-back" href="index.html" data-edit="gpa-back">→ رجوع للرئيسية</a>
-    <h2 data-edit="gpa-title">🧮 حاسبة المعدل</h2>
+    <a class="gpa-back" href="index.html" aria-label="عودة للصفحة الرئيسية"><span class="back-arrow" data-icon="back" aria-hidden="true"></span><span data-edit="gpa-back-v2">عودة للرئيسية</span></a>
+    <h2><span class="ic-wrap ic-blue" data-icon="calc" aria-hidden="true"></span><span data-edit="gpa-title">حاسبة المعدل</span></h2>
     <p class="section-sub" data-edit="gpa-sub-v2">اختر مستواك وفصلك، وحط درجاتك.</p>
 
-    <h3 class="gpa-step" data-edit="gpa-step1">1️⃣ اختر مستواك</h3>
+    <h3 class="gpa-step"><span class="step-num" aria-hidden="true">1</span><span data-edit="gpa-step1">اختر مستواك</span></h3>
     <div class="gpa-levels" role="group" aria-label="اختر مستواك الدراسي">
       <button type="button" class="gpa-level" data-level="1" data-edit="gpa-level-1">أول ثانوي</button>
       <button type="button" class="gpa-level" data-level="2" data-edit="gpa-level-2">ثاني ثانوي</button>
       <button type="button" class="gpa-level" data-level="3" data-edit="gpa-level-3">ثالث ثانوي</button>
     </div>
 
-    <h3 class="gpa-step" data-edit="gpa-step-sem">2️⃣ اختر فصلك وتخصصك</h3>
+    <h3 class="gpa-step"><span class="step-num" aria-hidden="true">2</span><span data-edit="gpa-step-sem">اختر فصلك وتخصصك</span></h3>
     <div class="gpa-levels" role="group" aria-label="اختر فصلك الدراسي">
       <button type="button" class="gpa-level gpa-sem" data-sem="1" data-edit="gpa-sem-1">الفصل الأول</button>
       <button type="button" class="gpa-level gpa-sem" data-sem="2" data-edit="gpa-sem-2">الفصل الثاني</button>
     </div>
     <div class="gpa-levels" id="gpa-tracks" role="group" aria-label="اختر تخصصك"></div>
 
-    <h3 class="gpa-step" data-edit="gpa-step3">3️⃣ حط درجتك في كل مادة</h3>
+    <h3 class="gpa-step"><span class="step-num" aria-hidden="true">3</span><span data-edit="gpa-step3">حط درجتك في كل مادة</span></h3>
     <p class="gpa-hint" data-edit="gpa-hint-v2">المادة اللي ما تاخذها خلّ درجتها فاضية.</p>
     <div id="gpa-rows"></div>
     <p id="gpa-empty" class="gpa-empty" data-edit="gpa-empty">ما فيه مواد في ذا التقسيم للحين.</p>
@@ -63,7 +58,7 @@
       <div class="gpa-custom-row">
         <input id="gpa-custom-name" type="text" data-edit-placeholder="gpa-custom-name-placeholder" placeholder="اسم المادة / الرمز" aria-label="اسم المادة">
         <input id="gpa-custom-hours" type="number" inputmode="decimal" min="0" step="0.5" data-edit-placeholder="gpa-custom-hours-placeholder" placeholder="ساعاتها" aria-label="ساعات المادة">
-        <button type="button" id="gpa-add" class="btn btn-blue" data-edit="gpa-add-btn">➕ زيدها</button>
+        <button type="button" id="gpa-add" class="btn btn-blue"><span class="ic-wrap" data-icon="plus" aria-hidden="true"></span><span data-edit="gpa-add-btn">زيدها</span></button>
       </div>
     </details>
     <div class="gpa-actions">
@@ -75,11 +70,11 @@
       <div class="gpa-result"><span data-edit="gpa-hours-label">ساعات ذا الفصل</span><b id="gpa-hours-total" dir="ltr">—</b></div>
     </div>
 
-    <h3 class="gpa-step" data-edit="gpa-step4-v3">4️⃣ فصول سابقة</h3>
+    <h3 class="gpa-step"><span class="step-num" aria-hidden="true">4</span><span data-edit="gpa-step4-v3">فصول سابقة</span></h3>
     <p class="gpa-hint" data-edit="gpa-old-hint-v3">حط معدل كل فصل سابق وساعاته عشان يطلع التراكمي.</p>
     <div id="gpa-old-list"></div>
     <div class="gpa-actions">
-      <button type="button" id="gpa-add-old" class="btn btn-blue" data-edit="gpa-add-old-btn-v3">➕ زيد فصل سابق</button>
+      <button type="button" id="gpa-add-old" class="btn btn-blue"><span class="ic-wrap" data-icon="plus" aria-hidden="true"></span><span data-edit="gpa-add-old-btn-v3">زيد فصل سابق</span></button>
     </div>
 
     <div class="gpa-results" id="gpa-cum-results" aria-live="polite" hidden>
@@ -94,11 +89,15 @@
   <p><span dir="ltr">Thanawi BH</span> — <a href="index.html" data-edit="gpa-footer-home">رجوع للرئيسية</a></p>
 </footer>
 
-<script src="data.js?v=1799322000"></script>
-<script src="firebase-config.js?v=1799322000"></script>
-<script src="db.js?v=1799322000"></script>
-<script src="admin.js?v=1799322000"></script>
-<script src="division.js?v=1799322000"></script>
-<script src="gpa.js?v=1799322000"></script>
+
+
+<script src="data.js?v=1799514000"></script>
+<script src="firebase-config.js?v=1799514000"></script>
+<script src="db.js?v=1799514000"></script>
+<script src="icons.js?v=1799514000"></script>
+<script src="admin.js?v=1799514000"></script>
+<script src="division.js?v=1799514000"></script>
+<script src="gpa.js?v=1799514000"></script>
+<script src="pages.js?v=1799514000"></script>
 </body>
 </html>
