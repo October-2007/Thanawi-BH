@@ -4231,3 +4231,37 @@ html[data-theme="dark"] body>.top-bar.has-search #ai-search-input::placeholder{c
   body>.top-bar.has-search>.ai-search .ai-search-box{
     height:42px!important;min-height:42px!important}
 }
+
+/* ===== نتائج البحث فوق كل المحتوى (2026-12-30) =====
+   النتائج كانت تختفي ورا جدول أقرب امتحان: حاوية البحث داخل
+   الشريط العلوي بلا طبقة، فالمحتوى اللي بعدها يرسم فوقها.
+   الشريط العلوي صار سياق طبقة عاليًا، والنتائج أعلى ما فيه،
+   فوق الجدول وأزرار البث والدعم والشريط السفلي، مع تمرير
+   داخلي عند كثرة النتائج حتى لا تطلع عن الشاشة. */
+body>.top-bar.has-search{
+  position:relative!important;z-index:200!important}
+body>.top-bar.has-search>.ai-search{
+  position:relative!important;overflow:visible!important}
+body>.top-bar.has-search>.ai-search .ai-search-results,
+body.home>.ai-search .ai-search-results{
+  position:absolute!important;top:calc(100% + .35rem)!important;
+  inset-inline:0!important;width:100%!important;max-width:none!important;
+  margin:0!important;z-index:202!important;
+  max-height:calc(100dvh - 4.75rem - var(--bottom-tabs-h,4.6rem))!important;
+  overflow-y:auto!important;overflow-x:hidden!important;
+  overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  padding:.15rem .15rem .55rem!important;box-sizing:border-box!important;
+  scrollbar-width:thin}
+body>.top-bar.has-search>.ai-search .ai-search-results[hidden],
+body.home>.ai-search .ai-search-results[hidden]{display:none!important}
+body>.top-bar.has-search>.ai-search .ai-search-result,
+body.home>.ai-search .ai-search-result{
+  box-shadow:0 6px 18px rgba(0,40,70,.14)!important}
+html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-result,
+html[data-theme="dark"] body.home>.ai-search .ai-search-result{
+  box-shadow:0 6px 18px rgba(0,0,0,.4)!important}
+@media (max-width:640px){
+  body>.top-bar.has-search>.ai-search .ai-search-results,
+  body.home>.ai-search .ai-search-results{
+    max-height:calc(100dvh - 4.5rem - var(--bottom-tabs-h,4.45rem))!important}
+}
