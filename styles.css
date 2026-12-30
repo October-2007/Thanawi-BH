@@ -3913,3 +3913,65 @@ html[data-theme="dark"] body>.main-nav.bottom-tabs>a[aria-current="page"]{color:
   body>.main-nav.bottom-tabs>a{min-height:3.42rem!important;border-radius:16px!important}
   body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.32rem;height:1.32rem}
 }
+
+/* ===== شريط سفلي مقسم بالتساوي وكل تبويب بالنص (2026-12-30) =====
+   شريط كامل العرض نهاية الشاشة مثل طريقة Sadaf، بطابع Thanawi BH:
+   5 أقسام متساوية تمامًا، الأيقونة فوق والاسم تحتها في نص قسمه. */
+:root{--bottom-tabs-h:calc(4.45rem + env(safe-area-inset-bottom,0px))}
+body>.main-nav.bottom-tabs{
+  left:0!important;right:0!important;
+  bottom:0!important;transform:none!important;
+  width:100%!important;height:var(--bottom-tabs-h)!important;
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-auto-flow:row!important;gap:0!important;
+  padding:0 0 env(safe-area-inset-bottom,0px)!important;
+  border:0!important;border-top:1px solid var(--border)!important;border-radius:0!important;
+  background:rgba(255,255,255,.98)!important;
+  box-shadow:0 -6px 20px rgba(17,17,17,.07)!important;
+  backdrop-filter:blur(14px) saturate(1.2);-webkit-backdrop-filter:blur(14px) saturate(1.2)}
+body>.main-nav.bottom-tabs>a{
+  width:100%!important;height:100%!important;min-width:0!important;min-height:0!important;
+  display:flex!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;
+  gap:.22rem!important;padding:.45rem .1rem .4rem!important;margin:0!important;
+  border:0!important;border-radius:0!important;background:transparent!important;
+  color:#7a8794!important;box-shadow:none!important;text-align:center!important;
+  position:relative!important;overflow:hidden}
+body>.main-nav.bottom-tabs>a:hover{background:var(--paper-soft)!important;color:var(--ink)!important}
+body>.main-nav.bottom-tabs>a:active{transform:none!important;background:var(--paper-soft)!important}
+body>.main-nav.bottom-tabs>a[aria-current="page"]{
+  color:#007a3d!important;background:transparent!important;box-shadow:none!important}
+body>.main-nav.bottom-tabs>a[aria-current="page"]::before{
+  content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:2.2rem;height:3px;border-radius:0 0 999px 999px;
+  background:linear-gradient(90deg,#007a3d,#0047ab)}
+body>.main-nav.bottom-tabs .bottom-tab-icon{
+  display:grid!important;place-items:center!important;line-height:0!important;
+  width:100%!important;text-align:center!important}
+body>.main-nav.bottom-tabs .bottom-tab-icon svg{
+  width:1.45rem;height:1.45rem;display:block;margin-inline:auto}
+body>.main-nav.bottom-tabs .bottom-tab-label{
+  display:block!important;width:100%!important;max-width:100%!important;
+  text-align:center!important;line-height:1.15!important;
+  font-size:clamp(.7rem,2.8vw,.86rem);font-weight:800;letter-spacing:0;
+  white-space:nowrap!important;overflow:hidden;text-overflow:clip}
+body>.main-nav.bottom-tabs .nav-vote-badge{
+  top:.3rem;inset-inline-end:calc(50% - 1.35rem)}
+html[data-theme="dark"] body>.main-nav.bottom-tabs{
+  background:rgba(16,28,41,.98)!important;border-top-color:var(--border)!important;
+  box-shadow:0 -6px 20px rgba(0,0,0,.35)!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a{color:#8fa3b8!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a:hover,
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a:active{background:#1c2f42!important;color:#fff!important}
+html[data-theme="dark"] body>.main-nav.bottom-tabs>a[aria-current="page"]{color:#3ddc97!important;background:transparent!important}
+@media (max-width:640px){
+  :root{--bottom-tabs-h:calc(4.3rem + env(safe-area-inset-bottom,0px))}
+  body>.main-nav.bottom-tabs{width:100%!important;height:var(--bottom-tabs-h)!important;
+    bottom:0!important;gap:0!important;padding:0 0 env(safe-area-inset-bottom,0px)!important;
+    border-radius:0!important}
+  body>.main-nav.bottom-tabs>a{min-height:0!important;border-radius:0!important;padding:.4rem .05rem .35rem!important}
+  body>.main-nav.bottom-tabs .bottom-tab-icon svg{width:1.38rem;height:1.38rem}
+}
+@media (min-width:1024px){
+  body>.main-nav.bottom-tabs{padding-inline:max(0px,calc((100vw - 72rem)/2))!important}
+}
