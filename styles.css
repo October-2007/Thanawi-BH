@@ -3654,3 +3654,47 @@ body[data-view] main>.view-head .view-home-link span{white-space:nowrap}
   .main-nav:has(>.nav-vote-shortcut[hidden])>a[data-edit="nav-gpa"]{
     grid-column:1/-1;justify-self:center;width:calc(50% - .175rem)}
 }
+
+/* ===== التبويبات شريط ثابت تحت الشاشة (2026-12-30) =====
+   شيلت التبويبات من الصفحة وصارت شريطًا ثابتًا تحت الشاشة
+   في كل الصفحات والعروض، جوال ولابتوب. أزرار البث والدعم
+   العائمة فوق الشريط حتى لا تتداخل معه. */
+:root{--bottom-tabs-h:calc(4.55rem + env(safe-area-inset-bottom,0px))}
+body{padding-bottom:var(--bottom-tabs-h)}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs,html body .main-nav.bottom-tabs{
+  position:fixed;inset-inline:0;bottom:0;z-index:60;
+  display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);
+  align-items:stretch;gap:.3rem;overflow:visible;
+  width:100%;max-width:none;height:var(--bottom-tabs-h);
+  margin:0;padding:.38rem max(.55rem,calc((100vw - 56rem)/2)) calc(.38rem + env(safe-area-inset-bottom,0px));
+  background:rgba(255,255,255,.96);border-top:1.5px solid var(--border);
+  box-shadow:0 -8px 24px rgba(17,17,17,.12);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a,html body .main-nav.bottom-tabs>a{
+  position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:.14rem;min-width:0;min-height:0;margin:0;padding:.32rem .25rem;
+  border:1.5px solid transparent;border-radius:14px;background:transparent;
+  color:var(--ink);font-size:.86rem;font-weight:850;line-height:1.2;
+  text-align:center;text-decoration:none;white-space:normal}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a:hover,html body .main-nav.bottom-tabs>a:hover{border-color:var(--gold);background:var(--paper-soft)}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a[aria-current="page"],html body .main-nav.bottom-tabs>a[aria-current="page"]{
+  background:linear-gradient(90deg,var(--green-light),var(--blue-light));
+  border-color:var(--green);color:var(--ink)}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a[hidden],html body .main-nav.bottom-tabs>a[hidden]{display:none}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs .bottom-tab-icon,html body .main-nav.bottom-tabs .bottom-tab-icon{display:grid;place-items:center;line-height:0}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs .bottom-tab-icon svg,html body .main-nav.bottom-tabs .bottom-tab-icon svg{width:1.35rem;height:1.35rem}
+html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs .nav-vote-badge,html body .main-nav.bottom-tabs .nav-vote-badge{
+  position:absolute;top:.22rem;inset-inline-end:.35rem;margin:0}
+body .support-fab{bottom:calc(var(--bottom-tabs-h) + .85rem)}
+body .next-call{bottom:calc(var(--bottom-tabs-h) + 1rem)}
+body .admin-fab{bottom:calc(var(--bottom-tabs-h) + .85rem)}
+@media (max-width:640px){
+  :root{--bottom-tabs-h:calc(4.35rem + env(safe-area-inset-bottom,0px))}
+  html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs,html body .main-nav.bottom-tabs{gap:.18rem;padding-inline:.4rem}
+  html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a,html body .main-nav.bottom-tabs>a{padding:.28rem .12rem;border-radius:12px;font-size:.74rem}
+  html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs .bottom-tab-icon svg,html body .main-nav.bottom-tabs .bottom-tab-icon svg{width:1.22rem;height:1.22rem}
+  body .support-fab{bottom:calc(var(--bottom-tabs-h) + .8rem)}
+  body .next-call{bottom:calc(var(--bottom-tabs-h) + .8rem + 3.5rem + .75rem)}
+  main{padding-bottom:9.5rem}
+  html body[data-view]:not(.admin-editing):not(.admin-panel-open) main>.main-nav.bottom-tabs>a[data-edit="nav-gpa"]{grid-column:auto;justify-self:stretch;width:auto}
+}

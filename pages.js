@@ -84,10 +84,51 @@
     "<rect x=\"17\" y=\"13\" width=\"4.4\" height=\"6.4\" rx=\"2.2\" fill=\"currentColor\" stroke=\"none\"/>" +
     "<path d=\"M19.4 19.4v.6a2.6 2.6 0 0 1-2.6 2.6h-2.2\"/></svg>";
 
+  /* شريط التبويبات الثابت تحت الشاشة في كل الصفحات (2026-12-30):
+     تبويبات الرئيسية نفسها تنتقل من الصفحة للشريط،
+     والحاسبة والمساعدة ياخذان نفس الشريط. */
+  var BOTTOM_TABS = [
+    { id: "subjects", icon: ICONS.subjects, label: "المواد", href: home + "#subjects" },
+    { id: "exams", icon: ICONS.exams, label: "الامتحانات القادمة", href: home + "#exams" },
+    { id: "vote", icon: ICONS.vote, label: "تقييم امتحانات اليوم", href: home + "#vote" },
+    { id: "gpa", icon: ICONS.gpa, label: "حاسبة المعدل", href: "gpa.html" }
+  ];
+  var bottomTabs = document.querySelector(".main-nav");
+  if (bottomTabs) {
+    bottomTabs.classList.add("bottom-tabs");
+    bottomTabs.querySelectorAll("a").forEach(function (a) {
+      var key = a.getAttribute("data-edit") || "";
+      var id = key === "nav-subjects" ? "subjects"
+        : key === "nav-exams" ? "exams"
+        : key === "nav-gpa" ? "gpa"
+        : a.id === "nav-vote-shortcut" ? "vote" : "";
+      if (!id) return;
+      a.setAttribute("data-tab-link", id);
+      var tab = BOTTOM_TABS.filter(function (x) { return x.id === id; })[0];
+      if (tab && !a.querySelector(".bottom-tab-icon")) {
+        var icon = document.createElement("span");
+        icon.className = "bottom-tab-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.innerHTML = tab.icon;
+        a.insertBefore(icon, a.firstChild);
+      }
+    });
+  } else {
+    bottomTabs = document.createElement("nav");
+    bottomTabs.className = "main-nav bottom-tabs";
+    bottomTabs.setAttribute("aria-label", "أقسام الموقع");
+    bottomTabs.innerHTML = BOTTOM_TABS.map(function (t) {
+      return "<a data-tab-link=\"" + t.id + "\" href=\"" + t.href + "\">" +
+        "<span class=\"bottom-tab-icon\" aria-hidden=\"true\">" + t.icon + "</span>" +
+        "<span class=\"bottom-tab-label\">" + t.label + "</span></a>";
+    }).join("");
+  }
+
   document.body.appendChild(btn);
   document.body.appendChild(overlay);
   document.body.appendChild(drawer);
   document.body.appendChild(support);
+  if (!bottomTabs.parentNode) document.body.appendChild(bottomTabs);
 
   function setDrawer(open) {
     drawer.classList.toggle("open", open);
@@ -187,7 +228,7 @@
 
   function markActive() {
     var active = isHome ? currentView : here;
-    drawer.querySelectorAll("[data-tab-link]").forEach(function (a) {
+    document.querySelectorAll(".side-menu [data-tab-link], .bottom-tabs [data-tab-link]").forEach(function (a) {
       var on = a.getAttribute("data-tab-link") === active;
       a.classList.toggle("active", on);
       if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
