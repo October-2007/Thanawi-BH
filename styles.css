@@ -3578,3 +3578,31 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
   .next-call-btn .next-call-ring{inset:0;width:auto;height:auto;transform:none}
   .next-call-count-badge{top:-.4rem;inset-inline-start:-.4rem}
 }
+
+/* أيقونة البث: كاميرا بيضاء واضحة وإضاءة متوازنة (2026-12-30) */
+.next-call-btn:not(.is-live){background:linear-gradient(145deg,#007a3d,#0047ab)}
+.next-call-btn .next-call-icon{position:relative;z-index:2;color:#fff;opacity:1;filter:none}
+.next-call-btn .next-call-icon .ic{color:#fff;opacity:1;stroke-width:2.4;
+  filter:drop-shadow(0 1px 2px rgba(0,40,60,.35))}
+.next-call-btn .next-call-ring{z-index:0;border:1.5px solid rgba(255,255,255,.5);
+  box-shadow:none;animation:next-call-notification-ring-soft 1.8s ease-out infinite}
+@keyframes next-call-notification-ring-soft{
+  0%{opacity:.55;scale:1}
+  70%,100%{opacity:0;scale:1.16}}
+.next-call-count-badge{top:-.32rem;inset-inline-start:-.32rem;z-index:3;
+  min-width:1.4rem;height:1.4rem;padding:0 .3rem;border-width:2px;
+  font-size:.84rem;box-shadow:0 3px 9px rgba(185,28,28,.42);
+  animation:next-call-badge-pulse-soft 1.8s ease-in-out infinite}
+@keyframes next-call-badge-pulse-soft{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.07)}}
+.next-call.open .next-call-count-badge{animation:none}
+@media (max-width:640px){
+  .next-call-btn{box-sizing:border-box;border:2.5px solid #fff;
+    box-shadow:0 8px 22px rgba(0,71,171,.35)}
+  .next-call-btn .next-call-icon .ic{width:1.6rem;height:1.6rem}
+  .next-call-count-badge{top:-.3rem;inset-inline-start:-.3rem;
+    min-width:1.32rem;height:1.32rem;font-size:.8rem;border-width:2px}
+}
+@media (prefers-reduced-motion:reduce){
+  .next-call-count-badge,.next-call-btn .next-call-ring{animation:none}}
