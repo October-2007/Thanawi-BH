@@ -2548,6 +2548,8 @@
     if (!AI_ENDPOINT || typeof fetch === "undefined") return Promise.resolve(null);
     // استنفاد معروف: لا نعيد ضرب السحابة كل رسالة؛ نحوّل فورًا للنسخة
     // الثانية (ذكاء الجهاز ثم المحلي) لين موعد تصفير الحصة.
+    // بعد موعد التصفير quotaActive تصير false فيرجع للسحابة تلقائيًا
+    // في أول رسالة، دون تدخل يدوي أو تحديث صفحة.
     if (quotaActive()) { aiFallbackReason = "quota"; return Promise.resolve(null); }
     var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
     var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 35000) : null;
@@ -2568,12 +2570,13 @@
           if (j && j.error === "no-source") { aiNoSource = true; aiFallbackReason = "no-source"; }
           else if ((j && (j.error === "quota" || j.error === "ai-unavailable")) ||
                    x.status === 503 || x.status === 429) {
-            aiQuotaUntil = (j && j.reset_utc) ? Date.parse(j.reset_utc) : Date.now() + 3600e3;
+            var resetAt = (j && j.reset_utc) ? Date.parse(j.reset_utc) : NaN;
+            aiQuotaUntil = (resetAt && resetAt > Date.now()) ? resetAt : Date.now() + 3600e3;
             aiFallbackReason = "quota";
           } else aiFallbackReason = "unavailable";
           return null;
         }
-        aiFallbackReason = "";
+        aiFallbackReason = ""; aiQuotaUntil = 0; // نجاح السحابة = رجوع كامل للأساسية
         aiUsageLog.push({ mode: mode, model: j.model || "", usage: j.usage || null,
           cached: !!j.cached, budget: j.budget || null });
         return String(j.answer);
