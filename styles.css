@@ -4116,3 +4116,48 @@ body>.main-nav.bottom-tabs>a[hidden]{display:flex!important}
     line-height:1.15!important;white-space:nowrap!important;
     overflow:visible!important;text-overflow:clip!important}
 }
+
+/* ===== القائمة في الزاوية وترتيب اللابتوب (2026-12-30) =====
+   زر القائمة ثابت في زاوية الشاشة كما كان، والبحث فوق اللوقو
+   طويل نحيف مع مساحة محجوزة لجهة القائمة حتى لا يغطيه الزر.
+   الصفحات بلا بحث ما فيها شريط علوي فاضي يدفع اللوقو. */
+body>.top-bar .side-menu-btn{
+  position:fixed!important;top:.6rem!important;inset-inline-start:.6rem!important;
+  z-index:130!important;height:44px!important;margin:0!important;
+  padding:.3rem .85rem!important;white-space:nowrap!important}
+body>.top-bar:not(.has-search){
+  height:0!important;min-height:0!important;padding:0!important;margin:0!important}
+body>.top-bar.has-search{
+  width:100%!important;max-width:none!important;margin:0!important;
+  padding:.6rem .6rem 0!important;padding-inline-start:8.2rem!important;
+  box-sizing:border-box!important}
+body>.top-bar.has-search>.ai-search{
+  flex:1 1 auto!important;min-width:0!important;width:100%!important;max-width:none!important}
+body>.top-bar.has-search>.ai-search .ai-search-box{
+  width:100%!important;max-width:none!important;height:44px!important;min-height:44px!important}
+/* الشريط السفلي موزع بالتساوي في كل العروض، لا امتداد للحاسبة */
+body>.main-nav.bottom-tabs{
+  display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;
+  grid-template-rows:1fr!important;grid-auto-flow:column!important;gap:0!important}
+body>.main-nav.bottom-tabs>a,
+body>.main-nav.bottom-tabs>a:last-child,
+body>.main-nav.bottom-tabs>a[data-edit="nav-gpa"],
+body>.main-nav.bottom-tabs:has(>.nav-vote-shortcut:not([hidden]))>a:last-child,
+body>.main-nav.bottom-tabs:has(>.nav-vote-shortcut[hidden])>a[data-edit="nav-gpa"]{
+  grid-column:auto!important;grid-row:1!important;
+  justify-self:stretch!important;align-self:stretch!important;
+  width:100%!important;max-width:none!important;min-width:0!important;margin:0!important}
+@media (max-width:640px){
+  body>.top-bar .side-menu-btn{
+    top:.5rem!important;inset-inline-start:.5rem!important;height:42px!important;
+    padding:.25rem .7rem!important;font-size:.92rem!important}
+  body>.top-bar.has-search{
+    padding:.5rem .5rem 0!important;padding-inline-start:7.6rem!important}
+  body>.top-bar.has-search>.ai-search .ai-search-box{
+    height:42px!important;min-height:42px!important}
+}
+@media (min-width:1024px){
+  body>.top-bar.has-search{padding-inline-end:.6rem!important}
+  body>.main-nav.bottom-tabs{
+    padding-inline:max(0px,calc((100vw - 72rem)/2))!important}
+}
