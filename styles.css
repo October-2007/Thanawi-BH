@@ -4305,3 +4305,11 @@ html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
 .admin-dragging{z-index:305!important}
 .admin-login-backdrop{z-index:310!important}
 .admin-toast{z-index:320!important}
+
+/* ===== البحث تحت الصفحات والنوافذ (2026-12-30) =====
+   شريط البحث نفسه ونتائجه في طبقة منخفضة: النتائج فوق
+   محتوى الصفحة الرئيسية فقط، وتحت نوافذ المواد والتقييم
+   والقائمة والإعدادات ووضع المشرف وكل الصفحات المنبثقة. */
+body>.top-bar.has-search{z-index:30!important}
+body>.top-bar.has-search>.ai-search .ai-search-results,
+body.home>.ai-search .ai-search-results{z-index:31!important}
