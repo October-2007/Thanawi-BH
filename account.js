@@ -97,14 +97,9 @@
     '<button type="button" id="account-tab-signup" role="tab"></button>' +
     '<button type="button" id="account-tab-login" role="tab"></button></div>' +
     '<form id="account-form" novalidate>' +
-    '<div id="account-name-field">' +
-    '<label class="account-field"><span id="account-first-label"></span>' +
-    '<span class="account-input"><input id="account-first" type="text" autocomplete="given-name" maxlength="30">' +
+    '<label class="account-field" id="account-name-field"><span id="account-name-label"></span>' +
+    '<span class="account-input"><input id="account-name" type="text" autocomplete="name" maxlength="60">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span></label>' +
-    '<label class="account-field"><span id="account-second-label"></span>' +
-    '<span class="account-input"><input id="account-second" type="text" autocomplete="additional-name" maxlength="30"></span></label>' +
-    '<label class="account-field"><span id="account-last-label"></span>' +
-    '<span class="account-input"><input id="account-last" type="text" autocomplete="family-name" maxlength="30"></span></label></div>' +
     '<label class="account-field" id="account-username-field"><span id="account-username-label"></span>' +
     '<span class="account-input account-input-ltr"><input id="account-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" maxlength="20" placeholder="username">' +
     '<span class="account-at" aria-hidden="true">@</span></span></label>' +
@@ -200,7 +195,7 @@
     el("account-title").textContent = notifyStep
       ? L("الإشعارات", "Notifications")
       : prefsStep
-      ? L("تفضيلاتك", "Your preferences")
+      ? L("بياناتك وتفضيلاتك", "Your details and preferences")
       : signup
         ? L("أنشئ حسابك في Thanawi BH", "Create your Thanawi BH account")
         : L("سجّل دخولك", "Sign in");
@@ -208,8 +203,8 @@
       ? L("اسمح بالإشعارات عشان يوصلك تنبيه قبل البثوث والامتحانات اللي تخصك، حتى والتطبيق مسكّر.",
           "Allow notifications so you get alerts before your broadcasts and exams, even when the app is closed.")
       : prefsStep
-      ? L("اختر مستوياتك وتخصصاتك عشان توصلك بس الإشعارات اللي تخصك.",
-          "Pick your levels and tracks so you only get alerts that matter to you.")
+      ? L("اكتب اسمك واسم المستخدم ورقم تلفونك، واختر مستوياتك وتخصصاتك.",
+          "Enter your name, username and phone number, then pick your levels and tracks.")
       : L("سجّل حسابك أولًا، وبعدها تختار تفضيلاتك.",
           "Register your account first, then pick your preferences.");
     el("account-back").hidden = !prefsStep || editingPrefs || pendingRegisteredUser || notifyStep;
@@ -219,13 +214,14 @@
     el("account-tab-login").textContent = L("تسجيل الدخول", "Sign in");
     el("account-tab-signup").classList.toggle("active", signup);
     el("account-tab-login").classList.toggle("active", !signup);
-    var identityStep = signup && !editingPrefs && (step === 1 || pendingGoogleUser);
+    var identityStep = signup && !editingPrefs && step === 2 && !!(pendingGoogleUser || pendingRegisteredUser);
     el("account-name-field").style.display = identityStep ? "" : "none";
     el("account-username-field").style.display = identityStep ? "" : "none";
     el("account-phone-field").style.display = identityStep ? "" : "none";
     // أول شي تسجيل الحساب، بعدين التفضيلات. حساب الأدمن ما له تفضيلات.
     el("account-levels-wrap").style.display =
-      signup && step !== 3 && (step === 2 || pendingGoogleUser || pendingRegisteredUser || editingPrefs) ? "" : "none";
+      signup && step !== 3 && (step === 2 || pendingGoogleUser || pendingRegisteredUser || editingPrefs) &&
+      !isAdmin(pendingGoogleUser || pendingRegisteredUser) ? "" : "none";
     el("account-email").closest(".account-field").style.display =
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
     el("account-pass").closest(".account-field").style.display =
@@ -234,13 +230,9 @@
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
     el("account-or").style.display =
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
-    el("account-first-label").textContent = L("الاسم الأول", "First name");
-    el("account-second-label").textContent = L("الاسم الثاني", "Second name");
-    el("account-last-label").textContent = L("الاسم الأخير", "Last name");
-    el("account-first").placeholder = L("الاسم الأول", "First name");
-    el("account-second").placeholder = L("الاسم الثاني", "Second name");
-    el("account-last").placeholder = L("الاسم الأخير", "Last name");
-    el("account-username-label").textContent = L("اليوزر نيم", "Username");
+    el("account-name-label").textContent = L("الاسم", "Name");
+    el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
+    el("account-username-label").textContent = L("اسم المستخدم", "Username");
     el("account-phone-label").textContent = L("رقم التلفون (اختياري)", "Phone number (optional)");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
     el("account-pass-label").textContent = L("كلمة المرور", "Password");
@@ -278,7 +270,7 @@
     render();
     backdrop.hidden = false;
     document.body.classList.add("account-open");
-    setTimeout(function () { el(mode === "signup" ? "account-first" : "account-email").focus(); }, 60);
+    setTimeout(function () { el(step === 2 ? "account-name" : "account-email").focus(); }, 60);
   }
   function close() {
     backdrop.hidden = true;
@@ -312,19 +304,16 @@
   }
 
   function fullNameFromForm() {
-    return [el("account-first").value, el("account-second").value, el("account-last").value]
-      .map(function (x) { return x.trim(); }).filter(Boolean).join(" ");
+    return el("account-name").value.trim().replace(/\s+/g, " ");
   }
   function validIdentity() {
-    var first = el("account-first").value.trim();
-    var second = el("account-second").value.trim();
-    var last = el("account-last").value.trim();
+    var name = fullNameFromForm();
     var username = el("account-username").value.trim().replace(/^@+/, "");
     var phone = el("account-phone").value.trim();
-    if (!first || !second || !last) return { error: L("اكتب الاسم الأول والثاني والأخير.", "Enter your first, second and last name.") };
-    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) return { error: L("اليوزر نيم 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
+    if (name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
+    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
-    return { name: [first, second, last].join(" "), username: username, phone: phone };
+    return { name: name, username: username, phone: phone };
   }
   function saveProfile(user, name) {
     return window.ThanawiDB.init().then(function (ctx) {
@@ -442,28 +431,24 @@
     var email = el("account-email").value.trim();
     var pass = el("account-pass").value;
     if (mode === "signup" && step === 1 && !pendingGoogleUser && !editingPrefs) {
-      if (identity.error) return showError(identity.error);
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError(L("اكتب بريدك الإلكتروني صح، مثل name@example.com.", "Enter a valid email, like name@example.com."));
       if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $.", "Password must be at least 6 characters — letters, numbers and symbols like ! @ # $ are allowed."));
-      pendingUsername = identity.username; pendingPhone = identity.phone;
-      if (!isAdminEmail(email)) {
-        busy = true; showError(""); render();
-        return createEmailAccount(name, email, pass).then(function (user) {
-          pendingRegisteredUser = user; pendingName = name; currentUser = user;
-          step = 2; busy = false; showError(""); render();
-          renderSettingsSection(); renderMenuEntry();
-        }).catch(function (err) {
-          busy = false; showError(friendlyError(err)); render();
-        });
-      }
-      // حساب الأدمن: تسجيل مباشر بلا خطوة تفضيلات
+      busy = true; showError(""); render();
+      return createEmailAccount("", email, pass).then(function (user) {
+        pendingRegisteredUser = user; pendingName = ""; pendingUsername = ""; pendingPhone = ""; currentUser = user;
+        step = 2; busy = false; showError(""); render();
+        renderSettingsSection(); renderMenuEntry();
+        setTimeout(function () { el("account-name").focus(); }, 60);
+      }).catch(function (err) {
+        busy = false; showError(friendlyError(err)); render();
+      });
     }
     if (pendingGoogleUser || pendingRegisteredUser || editingPrefs) {
-      if (pendingGoogleUser && !editingPrefs) {
+      if ((pendingGoogleUser || pendingRegisteredUser) && !editingPrefs) {
         if (identity.error) return showError(identity.error);
         pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone;
       }
-      if (!sel.levels.length) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
+      if (!sel.levels.length && !isAdmin(pendingGoogleUser || pendingRegisteredUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
       busy = true; showError(""); render();
       var pending = pendingGoogleUser || pendingRegisteredUser || currentUser;
       if (pendingGoogleUser || pendingRegisteredUser) afterSignup = true;
@@ -472,11 +457,6 @@
       }).catch(function (err) {
         busy = false; showError(friendlyError(err)); render();
       });
-    }
-    if (mode === "signup") {
-      if (identity.error) return showError(identity.error);
-      pendingUsername = identity.username; pendingPhone = identity.phone;
-      if (!sel.levels.length && !isAdminEmail(email)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError(L("اكتب بريدك الإلكتروني صح، مثل name@example.com.", "Enter a valid email, like name@example.com."));
     if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $.", "Password must be at least 6 characters — letters, numbers and symbols like ! @ # $ are allowed."));
@@ -515,15 +495,10 @@
 
   function handleGoogleUser(user, forMode) {
     currentUser = user;
-    if (!isAdmin(user) && forMode === "signup") {
-      // طالب سجّل بـGoogle: الحساب بدا، والحين يختار تفضيلاته
+    if (forMode === "signup") {
+      // سجّل بـGoogle: الحساب بدا، والحين يكتب بياناته ويختار تفضيلاته
       pendingGoogleUser = user; step = 2; busy = false;
-      var parts = String(user.displayName || "").trim().split(/\s+/).filter(Boolean);
-      if (parts.length) {
-        el("account-first").value = parts[0] || "";
-        el("account-last").value = parts.length > 1 ? parts[parts.length - 1] : "";
-        el("account-second").value = parts.length > 2 ? parts.slice(1, -1).join(" ") : "";
-      }
+      el("account-name").value = String(user.displayName || "").trim();
       showError(""); render(); renderSettingsSection(); renderMenuEntry();
       return Promise.resolve();
     }
