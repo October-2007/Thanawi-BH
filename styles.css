@@ -4357,3 +4357,12 @@ body>.main-nav.bottom-tabs.has-tech{
     grid-template-columns:repeat(5,minmax(0,1fr))!important}
   body>.main-nav.bottom-tabs>a[data-tab-link="exams"]{display:none!important}
 }
+
+/* اختيار المستوى والتخصص لإشعارات الطالب (2026-12-31) */
+.notify-prefs{margin-top:.35rem}
+.notify-prefs-label{display:block;font-weight:850;color:var(--muted);margin:.65rem 0 .4rem}
+.notify-chips{display:flex;flex-wrap:wrap;gap:.45rem}
+.notify-chip{font:inherit;font-weight:850;cursor:pointer;border-radius:999px;
+  padding:.42rem .85rem;border:1.5px solid var(--border);background:var(--card);color:var(--ink)}
+.notify-chip:hover{border-color:var(--gold)}
+.notify-chip.active{background:linear-gradient(90deg,var(--green),var(--blue));color:#fff;border-color:transparent}

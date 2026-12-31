@@ -43,10 +43,42 @@
       ar: "إشعارات التطبيق تنبيهات محلية من تلفونك قبل البثوث والامتحانات. فعّلها واسمح بالإشعارات إذا طلبها التطبيق.",
       en: "App notifications are local alerts from your phone before broadcasts and exams. Enable them and allow notifications if the app asks."
     },
+    levelLabel: { ar: "مستواك الدراسي", en: "Your level" },
+    trackLabel: { ar: "تخصصك", en: "Your track" },
+    all: { ar: "الكل", en: "All" },
+    prefsNote: {
+      ar: "اختر مستواك وتخصصك عشان توصلك بس إشعارات البثوث والامتحانات اللي تهمك. «الكل» يعني كل الإشعارات.",
+      en: "Pick your level and track so you only get broadcast and exam alerts that matter to you. \u201cAll\u201d means every alert."
+    },
+    saved: { ar: "انحفظ اختيارك، والإشعارات الجاية على مستواك وتخصصك بس.", en: "Saved — upcoming alerts will match your level and track only." },
     working: { ar: "جارٍ التفعيل…", en: "Enabling…" },
     failed: { ar: "ما ضبط التفعيل، جرّب مرة ثانية.", en: "Enabling failed, please try again." }
   };
   function t(k) { return TEXT[k][lang()]; }
+
+  /* اختيار المستوى والتخصص (2026-12-31 بطلب Sayed): توصله بس اللي يهمه */
+  var TRACKS = {
+    1: [["a", { ar: "المستوى الأول أ", en: "Level 1 A" }], ["b", { ar: "المستوى الأول ب", en: "Level 1 B" }]],
+    2: [["lit", { ar: "الأدبي", en: "Literary" }], ["chem", { ar: "كيم - حيا", en: "Chem-Bio" }],
+        ["phys", { ar: "فيز - ريض", en: "Phys-Math" }], ["com", { ar: "التجاري", en: "Commercial" }]],
+    3: [["lit", { ar: "الأدبي", en: "Literary" }], ["chem", { ar: "كيم - حيا", en: "Chem-Bio" }],
+        ["phys", { ar: "فيز - ريض", en: "Phys-Math" }], ["com", { ar: "التجاري", en: "Commercial" }]]
+  };
+  var LEVELS = [[0, { ar: "الكل", en: "All" }], [1, { ar: "أول ثانوي", en: "Grade 10" }],
+    [2, { ar: "ثاني ثانوي", en: "Grade 11" }], [3, { ar: "ثالث ثانوي", en: "Grade 12" }]];
+  function loadPrefs() {
+    try {
+      var raw = JSON.parse(localStorage.getItem("thanawi-notify-prefs") || "{}");
+      var level = [0, 1, 2, 3].indexOf(raw.level) !== -1 ? raw.level : 0;
+      var track = typeof raw.track === "string" ? raw.track : "";
+      if (!level || !(TRACKS[level] || []).some(function (x) { return x[0] === track; })) track = "";
+      return { level: level, track: track };
+    } catch (e) { return { level: 0, track: "" }; }
+  }
+  var prefs = loadPrefs();
+  function savePrefs() {
+    localStorage.setItem("thanawi-notify-prefs", JSON.stringify(prefs));
+  }
 
   var panel = document.querySelector(".settings-panel");
   if (!panel) return;
@@ -66,7 +98,13 @@
     "<span class=\"settings-row-text\"><strong id=\"notify-title\"></strong>" +
     "<small id=\"notify-status\"></small></span>" +
     "<span class=\"settings-switch\" aria-hidden=\"true\"></span></button>" +
-    "<p class=\"settings-note\" id=\"notify-note\"></p>";
+    "<p class=\"settings-note\" id=\"notify-note\"></p>" +
+    "<div class=\"notify-prefs\">" +
+    "<span class=\"notify-prefs-label\" id=\"notify-level-label\"></span>" +
+    "<div class=\"notify-chips\" id=\"notify-levels\" role=\"group\"></div>" +
+    "<span class=\"notify-prefs-label\" id=\"notify-track-label\"></span>" +
+    "<div class=\"notify-chips\" id=\"notify-tracks\" role=\"group\"></div>" +
+    "<p class=\"settings-note\" id=\"notify-prefs-note\"></p></div>";
   var firstSection = panel.querySelector(".settings-section");
   if (firstSection && firstSection.nextSibling) {
     panel.insertBefore(section, firstSection.nextSibling);
@@ -79,6 +117,12 @@
   var titleEl = section.querySelector("#notify-title");
   var statusEl = section.querySelector("#notify-status");
   var noteEl = section.querySelector("#notify-note");
+  var levelsEl = section.querySelector("#notify-levels");
+  var tracksEl = section.querySelector("#notify-tracks");
+  var levelLabelEl = section.querySelector("#notify-level-label");
+  var trackLabelEl = section.querySelector("#notify-track-label");
+  var prefsNoteEl = section.querySelector("#notify-prefs-note");
+  var prefsSaved = false;
   var isOn = false;
   var busy = false;
   var noteOverride = "";
@@ -103,6 +147,67 @@
     toggle.classList.toggle("is-on", isOn);
     toggle.setAttribute("aria-pressed", isOn ? "true" : "false");
     toggle.disabled = busy || blocked();
+    renderPrefs();
+  }
+  function chip(label, active, onClick) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "notify-chip" + (active ? " active" : "");
+    b.textContent = label;
+    b.setAttribute("aria-pressed", active ? "true" : "false");
+    b.addEventListener("click", onClick);
+    return b;
+  }
+  function renderPrefs() {
+    levelLabelEl.textContent = t("levelLabel");
+    trackLabelEl.textContent = t("trackLabel");
+    prefsNoteEl.textContent = prefsSaved ? t("saved") : t("prefsNote");
+    levelsEl.innerHTML = "";
+    LEVELS.forEach(function (lv) {
+      levelsEl.appendChild(chip(lv[1][lang()], prefs.level === lv[0], function () {
+        prefs.level = lv[0];
+        if (!prefs.level || !(TRACKS[prefs.level] || []).some(function (x) { return x[0] === prefs.track; })) prefs.track = "";
+        prefsChanged();
+      }));
+    });
+    tracksEl.innerHTML = "";
+    tracksEl.appendChild(chip(t("all"), !prefs.track, function () {
+      prefs.track = "";
+      prefsChanged();
+    }));
+    (TRACKS[prefs.level] || []).forEach(function (tr) {
+      tracksEl.appendChild(chip(tr[1][lang()], prefs.track === tr[0], function () {
+        prefs.track = tr[0];
+        prefsChanged();
+      }));
+    });
+    trackLabelEl.style.display = prefs.level ? "" : "none";
+    tracksEl.style.display = prefs.level ? "" : "none";
+  }
+  function prefsChanged() {
+    savePrefs();
+    prefsSaved = true;
+    render(isOn);
+    syncPrefs();
+  }
+  function syncPrefs() {
+    if (inAndroidApp) {
+      if (window.ThanawiApp && window.ThanawiApp.setNotificationPrefs) {
+        window.ThanawiApp.setNotificationPrefs(prefs.level, prefs.track);
+      }
+      return;
+    }
+    if (!pushSupported || Notification.permission !== "granted") return;
+    navigator.serviceWorker.ready.then(function (reg) {
+      return reg.pushManager.getSubscription();
+    }).then(function (sub) {
+      if (!sub) return;
+      return fetch(WORKER + "/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: sub.endpoint, prefs: prefs })
+      });
+    }).catch(function () {});
   }
   render(localStorage.getItem("thanawi-notify") === "on");
   new MutationObserver(function () { render(isOn); })
@@ -150,7 +255,7 @@
       return fetch(WORKER + "/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: sub.toJSON() })
+        body: JSON.stringify({ subscription: sub.toJSON(), prefs: prefs })
       });
     }).then(function (res) {
       if (!res.ok) throw new Error("subscribe " + res.status);
@@ -179,6 +284,7 @@
     noteOverride = "";
     if (inAndroidApp) {
       if (window.ThanawiApp && window.ThanawiApp.enableNotifications) window.ThanawiApp.enableNotifications();
+      syncPrefs();
       localStorage.setItem("thanawi-notify", "on");
       render(true);
       return;
@@ -211,7 +317,7 @@
       return fetch(WORKER + "/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ subscription: sub.toJSON() })
+        body: JSON.stringify({ subscription: sub.toJSON(), prefs: prefs })
       });
     }).catch(function () {});
   }
