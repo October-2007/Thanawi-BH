@@ -460,12 +460,71 @@
     });
   });
 
+  function handleGoogleUser(user, forMode) {
+    currentUser = user;
+    if (!isAdmin(user) && forMode === "signup") {
+      // طالب سجّل بـGoogle: الحساب بدا، والحين يختار تفضيلاته
+      pendingGoogleUser = user; step = 2; busy = false;
+      showError(""); render(); renderSettingsSection(); renderMenuEntry();
+      return Promise.resolve();
+    }
+    afterSignup = forMode === "signup";
+    return finish(user, "").then(function () { busy = false; render(); });
+  }
+  function googleFail(err) {
+    busy = false; afterSignup = false;
+    if (!err || err.code !== "auth/cancelled-popup-request") showError(friendlyError(err));
+    render();
+  }
+  var googleBridgePending = false;
+  document.addEventListener("thanawi-google-id-token", function (ev) {
+    var detail = ev.detail || {};
+    if (!detail.idToken) return;
+    googleBridgePending = false;
+    mode = detail.mode === "login" ? "login" : "signup";
+    open(mode);
+    busy = true; showError(""); render();
+    window.ThanawiDB.init().then(function (ctx) {
+      var cred = window.firebase.auth.GoogleAuthProvider.credential(detail.idToken);
+      var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous ? ctx.auth.currentUser : null;
+      var job = anon
+        ? anon.linkWithCredential(cred).catch(function (err) {
+            if (err && (err.code === "auth/credential-already-in-use" ||
+                        err.code === "auth/email-already-in-use" ||
+                        err.code === "auth/account-exists-with-different-credential")) {
+              return ctx.auth.signInWithCredential(cred);
+            }
+            throw err;
+          })
+        : ctx.auth.signInWithCredential(cred);
+      return job.then(function (res) { return handleGoogleUser(res.user, mode); });
+    }).catch(googleFail);
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState !== "visible" || !googleBridgePending) return;
+    setTimeout(function () {
+      if (!googleBridgePending) return;
+      googleBridgePending = false; busy = false;
+      showError(L("ما كمل تسجيل Google، جرّب مرة ثانية.", "Google sign-in did not finish — try again."));
+      render();
+    }, 2500);
+  });
+
   el("account-google").addEventListener("click", function () {
     if (busy) return;
-    busy = true; showError(""); render();
-    if (mode === "signup") afterSignup = true;
+    showError("");
+    /* داخل التطبيق: نافذة Google المنبثقة ما تشتغل في WebView،
+       فالتسجيل يصير في Chrome ويرجع للتطبيق بروحه. */
+    if (window.ThanawiApp && typeof ThanawiApp.openGoogleAuth === "function") {
+      busy = true; googleBridgePending = true; render();
+      try { ThanawiApp.openGoogleAuth(mode); }
+      catch (e) { googleBridgePending = false; googleFail(e); }
+      return;
+    }
+    busy = true; render();
     window.ThanawiDB.init().then(function (ctx) {
       var provider = new window.firebase.auth.GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
       var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous ? ctx.auth.currentUser : null;
       var job = anon
         ? anon.linkWithPopup(provider).catch(function (err) {
@@ -475,24 +534,36 @@
             throw err;
           })
         : ctx.auth.signInWithPopup(provider);
-      return job.then(function (res) {
-        if (!isAdmin(res.user) && mode === "signup") {
-          // طالب دخل بـGoogle قبل اختيار مستواه: يختاره الحين ثم ينحفظ
-          pendingGoogleUser = res.user; currentUser = res.user; step = 2;
-          render();
-          throw { code: "thanawi/pick-level" };
-        }
-        return finish(res.user, "");
-      });
-    }).then(function () {
-      busy = false; render();
-    }).catch(function (err) {
-      busy = false;
-      if (err && err.code === "thanawi/pick-level") { render(); return; }
-      if (!err || err.code !== "auth/cancelled-popup-request") showError(friendlyError(err));
-      render();
-    });
+      return job.then(function (res) { return handleGoogleUser(res.user, mode); })
+        .catch(function (err) {
+          if (err && (err.code === "auth/popup-blocked" ||
+                      err.code === "auth/cancelled-popup-request" ||
+                      err.code === "auth/operation-not-supported-in-this-environment")) {
+            try { localStorage.setItem("thanawi-google-mode", mode); } catch (e) {}
+            return anon ? anon.linkWithRedirect(provider) : ctx.auth.signInWithRedirect(provider);
+          }
+          throw err;
+        });
+    }).catch(googleFail);
   });
+
+  /* رجوع من تسجيل Google بالتحويل (redirect) */
+  try {
+    var googleMode = localStorage.getItem("thanawi-google-mode");
+    if (googleMode && window.ThanawiDB && ThanawiDB.googleRedirectResult) {
+      localStorage.removeItem("thanawi-google-mode");
+      mode = googleMode === "login" ? "login" : "signup";
+      open(mode); busy = true; render();
+      ThanawiDB.googleRedirectResult().then(function (result) {
+        if (result && result.user) return handleGoogleUser(result.user, mode);
+        busy = false;
+        var code = "";
+        try { code = sessionStorage.getItem("thanawi-google-auth-error") || ""; } catch (e) {}
+        if (code) showError(friendlyError({ code: code }));
+        render();
+      }).catch(googleFail);
+    }
+  } catch (e) {}
 
   /* ---------- قسم الحساب في الإعدادات + القائمة الجانبية ---------- */
   var USER_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>';

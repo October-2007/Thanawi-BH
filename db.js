@@ -18,6 +18,7 @@
 
   var app = null, auth = null, db = null;
   var initPromise = null;
+  var redirectPromise = null;
   var authListeners = [];
 
   function loadScript(src) {
@@ -46,8 +47,9 @@
           authListeners.forEach(function (cb) { try { cb(user); } catch (e) {} });
         });
         // إكمال دخول Google إذا رجعنا من صفحة اختيار الحساب (redirect على الجوال)
-        auth.getRedirectResult().catch(function (err) {
+        redirectPromise = auth.getRedirectResult().catch(function (err) {
           try { sessionStorage.setItem("thanawi-google-auth-error", (err && err.code) || "unknown"); } catch (e) {}
+          return null;
         });
         return { app: app, auth: auth, db: db };
       })
@@ -983,6 +985,7 @@
     loadContent: loadContent,
     saveContent: saveContent,
     adminSignIn: adminSignIn,
+    googleRedirectResult: function () { return init().then(function () { return redirectPromise; }); },
     adminStats: adminStats,
     signOut: signOut,
     onAuth: onAuth,

@@ -1,0 +1,1 @@
+[{"relation": ["delegate_permission/common.handle_all_urls"], "target": {"namespace": "android_app", "package_name": "bh.thanawi.app", "sha256_cert_fingerprints": ["BE:18:98:13:CC:E1:77:A0:C9:CB:EA:9A:48:61:64:BE:AE:7C:F8:74:FD:E0:F3:30:10:07:55:ED:BD:6B:D1:76"]}}]
