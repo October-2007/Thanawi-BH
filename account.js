@@ -351,6 +351,10 @@
       "auth/invalid-credential": L("البريد أو كلمة المرور غلط.", "Email or password is incorrect."),
       "auth/too-many-requests": L("محاولات واجد، انتظر شوي وجرّب مرة ثانية.", "Too many attempts — wait a bit and try again."),
       "auth/network-request-failed": L("ما فيه اتصال، تأكد من الإنترنت وجرّب مرة ثانية.", "No connection — check your internet and retry."),
+      "auth/missing-or-invalid-nonce": L("انتهت جلسة تسجيل Google، جرّب مرة ثانية.", "The Google session expired — try again."),
+      "auth/unauthorized-domain": L("تسجيل Google مو مصرّح من ذا النطاق، جرّب من الموقع الأساسي.", "Google sign-in is not authorized from this domain."),
+      "auth/account-exists-with-different-credential": L("ذا البريد عنده حساب بطريقة ثانية، سجّل دخولك بالبريد وكلمة المرور.", "This email already has an account with another method — sign in with email and password."),
+      "auth/credential-already-in-use": L("حساب Google ذا مربوط بحساب ثاني، سجّل دخولك فيه.", "This Google account is linked to another account — sign in with it."),
       "auth/popup-closed-by-user": L("سكّرت نافذة Google قبل ما تكمل.", "The Google window was closed before finishing."),
       "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
       "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates.")
@@ -485,7 +489,10 @@
     open(mode);
     busy = true; showError(""); render();
     window.ThanawiDB.init().then(function (ctx) {
-      var cred = window.firebase.auth.GoogleAuthProvider.credential(detail.idToken);
+      var parts = String(detail.idToken).split("~");
+      var cred = window.firebase.auth.GoogleAuthProvider.credential(parts[0]);
+      var nonce = detail.nonce || parts[1] || "";
+      if (nonce) cred.nonce = nonce;
       var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous ? ctx.auth.currentUser : null;
       var job = anon
         ? anon.linkWithCredential(cred).catch(function (err) {

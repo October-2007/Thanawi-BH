@@ -17,6 +17,10 @@
     }
     var idToken = cred && cred.idToken;
     if (!idToken) throw new Error("no-id-token");
+    /* رمز Google من نافذة Firebase مربوط بـnonce؛ بدونه يرفض Firebase
+       الدخول في التطبيق (auth/missing-or-invalid-nonce). نلصقه بالرمز
+       بعد ~ عشان التطبيق المثبّت يمرره كما هو ونفصله هناك. */
+    if (cred.nonce) idToken = idToken + "~" + cred.nonce;
     status.className = "";
     status.textContent = "تم، نرجّعك للتطبيق…";
     location.replace("https://thanawi-bh.pages.dev/google-auth-done.html" +
