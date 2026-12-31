@@ -39,7 +39,7 @@
     status.className = "error";
     status.textContent = err && err.code === "auth/popup-closed-by-user"
       ? "سكّرت نافذة Google قبل ما تكمل، جرّب مرة ثانية."
-      : "ما ضبط تسجيل Google، جرّب مرة ثانية.";
+      : "ما ضبط تسجيل Google (" + ((err && err.code) || "unknown") + ")، جرّب مرة ثانية.";
   }
 
   auth.getRedirectResult().then(function (result) {

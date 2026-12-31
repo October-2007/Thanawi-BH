@@ -4415,6 +4415,7 @@ html[dir="ltr"] .account-input input{padding:.78rem 1rem .78rem 2.9rem}
 html[dir="ltr"] .account-input-ltr input{padding:.78rem 2.9rem .78rem 1rem}
 .account-input-ltr>svg{inset-inline-end:auto;right:1rem}
 .account-input-ltr .account-eye{inset-inline-end:auto;right:.55rem}
+.account-at{position:absolute;top:50%;transform:translateY(-50%);right:1rem;color:var(--muted);font-weight:900;pointer-events:none}
 .account-field-hint{display:block;margin-top:.4rem;color:var(--muted);
   font-weight:650;font-size:.9rem;line-height:1.55}
 .account-levels-wrap{text-align:start;margin:.2rem 0 .4rem}
