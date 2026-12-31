@@ -48,18 +48,23 @@
   var ICON_SHARE = ico("<path d=\"M12 15V4\"/><path d=\"m7.5 8 4.5-4.5L16.5 8\"/>" +
     "<path d=\"M5 12v7a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-7\"/>");
 
+  /* أزرار التحميل أيقونات عائمة فوق الكاميرا (زر البث) بطلب Sayed 2026-12-31،
+     بنفس حجم الكاميرا وسماعة الدعم ومحاذاتها، دون أزرار عريضة تحت القناة. */
   var style = document.createElement("style");
   style.textContent =
-    ".channel-strip{flex-wrap:wrap;gap:.55rem}" +
-    ".install-row{flex:1 1 100%;display:flex;gap:.55rem}" +
-    ".install-btn{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:.45rem;" +
-    "min-height:48px;padding:.55rem .7rem;border-radius:18px;border:1.5px solid var(--border);" +
-    "background:var(--card);color:var(--ink);font:inherit;font-weight:800;font-size:.92rem;" +
-    "text-decoration:none;cursor:pointer;box-sizing:border-box;text-align:center}" +
-    ".install-btn svg{width:1.25rem;height:1.25rem;flex:none}" +
+    ".install-row{position:fixed;z-index:119;display:flex;flex-direction:column;gap:.75rem;" +
+    "inset-inline-start:1rem;bottom:calc(var(--bottom-tabs-h,4.35rem) + 5.45rem)}" +
+    ".install-row.no-camera{bottom:calc(var(--bottom-tabs-h,4.35rem) + 1rem)}" +
+    ".install-row.camera-open{visibility:hidden;pointer-events:none}" +
+    ".install-btn{width:3.5rem;height:3.5rem;display:grid;place-items:center;padding:0;" +
+    "border-radius:50%;border:2.5px solid var(--border);background:var(--card);" +
+    "font:inherit;text-decoration:none;cursor:pointer;box-sizing:border-box;" +
+    "box-shadow:0 8px 22px rgba(0,71,171,.28);transition:transform .18s ease}" +
+    ".install-btn svg{width:1.65rem;height:1.65rem;flex:none}" +
     ".install-btn-android{border-color:var(--green);color:var(--green)}" +
     ".install-btn-ios{border-color:var(--blue);color:var(--blue)}" +
-    ".install-btn:active{transform:scale(.985)}" +
+    ".install-btn:hover{transform:translateY(-3px)}" +
+    ".install-btn:active{transform:scale(.96)}" +
     ".install-btn:focus-visible{outline:3px solid var(--gold);outline-offset:2px}" +
     ".install-dialog-backdrop{position:fixed;inset:0;z-index:400;background:rgba(10,18,28,.55);" +
     "display:grid;place-items:center;padding:1rem;box-sizing:border-box}" +
@@ -75,7 +80,10 @@
     ".install-close{margin-top:1rem;width:100%;min-height:46px;border:0;border-radius:14px;cursor:pointer;" +
     "background:linear-gradient(135deg,var(--green),var(--blue));color:#fff;font:inherit;font-weight:900}" +
     "body.admin-editing .install-row,body.admin-panel-open .install-row{display:none}" +
-    "@media (max-width:640px){.install-btn{min-height:46px;font-size:.86rem;border-radius:16px}}";
+    "@media (max-width:640px){.install-row{inset-inline-start:auto;inset-inline-end:1rem;" +
+    "bottom:calc(var(--bottom-tabs-h,4.35rem) + .8rem + 3.5rem + .75rem + 3.5rem + .75rem)}" +
+    ".install-row.no-camera{bottom:calc(var(--bottom-tabs-h,4.35rem) + .8rem + 3.5rem + .75rem)}}" +
+    "@media (prefers-reduced-motion:reduce){.install-btn{transition:none}}";
   document.head.appendChild(style);
 
   var row = document.createElement("div");
@@ -86,16 +94,33 @@
   androidBtn.className = "install-btn install-btn-android";
   androidBtn.href = APK_URL;
   androidBtn.setAttribute("download", "ThanawiBH.apk");
-  androidBtn.innerHTML = ICON_DOWNLOAD + "<span></span>";
+  androidBtn.innerHTML = ICON_DOWNLOAD;
 
   var iosBtn = document.createElement("button");
   iosBtn.type = "button";
   iosBtn.className = "install-btn install-btn-ios";
-  iosBtn.innerHTML = ICON_SHARE + "<span></span>";
+  iosBtn.innerHTML = ICON_SHARE;
 
-  row.appendChild(androidBtn);
+  /* الآيفون فوق، والأندرويد تحتها أقرب للكاميرا */
   row.appendChild(iosBtn);
-  stripHost.appendChild(row);
+  row.appendChild(androidBtn);
+  document.body.appendChild(row);
+
+  /* مكانها يتبع الكاميرا: فوقها إذا ظاهرة، وفوق سماعة الدعم إذا ما فيه بث،
+     وتختفي مؤقتًا إذا انفتحت نافذة البث حتى لا تغطيها */
+  function syncCamera() {
+    var call = document.getElementById("next-broadcast-call");
+    var hasCamera = !!call && !call.hidden && call.innerHTML !== "";
+    row.classList.toggle("no-camera", !hasCamera);
+    row.classList.toggle("camera-open", hasCamera && call.classList.contains("open"));
+  }
+  syncCamera();
+  var callEl = document.getElementById("next-broadcast-call");
+  if (callEl) {
+    new MutationObserver(syncCamera).observe(callEl, {
+      attributes: true, attributeFilter: ["hidden", "class"], childList: true
+    });
+  }
 
   /* ===== نافذة خطوات Safari ===== */
   var backdrop = null;
@@ -127,8 +152,10 @@
   iosBtn.addEventListener("click", openDialog);
 
   function renderText() {
-    androidBtn.querySelector("span").textContent = t("android");
-    iosBtn.querySelector("span").textContent = t("ios");
+    androidBtn.setAttribute("aria-label", t("android"));
+    androidBtn.title = t("android");
+    iosBtn.setAttribute("aria-label", t("ios"));
+    iosBtn.title = t("ios");
     row.setAttribute("aria-label", lang() === "en" ? "Download the app" : "تحميل التطبيق");
   }
   renderText();
