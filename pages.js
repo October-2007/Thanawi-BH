@@ -362,7 +362,7 @@
     "البث الجاي":"Next live session","كل البثوث":"All live sessions","انضم للقاء":"Join session","يُبث الآن":"Live now",
     "البث القادم":"Upcoming live session","البثوث الماضية":"Past live sessions","لا توجد بثوث قادمة":"No upcoming live sessions",
     "ملخصات":"Summaries","امتحانات سابقة":"Past exams","تسجيلات الدروس":"Lesson recordings","الكتاب":"Textbook",
-    "فتح":"Open","مشاركة":"Share","نسخ الرابط":"Copy link","مشاركة واتساب":"Share on WhatsApp","مشاركة أخرى":"More sharing options",
+    "فتح":"Open","مشاركة":"Share","نسخ الرابط":"Copy link","مشاركة واتساب":"Share on WhatsApp","مشاركة أخرى":"More sharing options","تلقرام":"Telegram","إكس":"X","فيسبوك":"Facebook","البريد":"Email","رسالة نصية":"Text message",
     "إضافة ملف للمادة":"Add a file to this subject","سلّم ملفًا للمشرف":"Submit a file to the admin","سلّم الملف للمشرف":"Submit file to admin",
     "عنوان الملف":"File title","اسمك (اختياري)":"Your name (optional)","ملاحظة للمشرف (اختياري)":"Note for the admin (optional)",
     "الملف (PDF أو صورة)":"File (PDF or image)","أو رابط الملف":"Or file link","ضيف":"Add","زيدها":"Add it",

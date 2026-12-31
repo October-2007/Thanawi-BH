@@ -3530,6 +3530,11 @@ body[data-view="golden"]:not(.admin-editing):not(.admin-panel-open) .next-call-b
 .share-sheet-actions{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center;margin-top:.8rem}
 .share-whatsapp{background:#00a651;color:#fff;text-decoration:none}
 .share-sheet-msg{min-height:1.2em;color:#007a3d;font-weight:700;margin:.55rem 0 0}
+.share-more{display:flex;flex-wrap:wrap;gap:.55rem;justify-content:center;margin-top:.55rem}
+.share-more[hidden]{display:none}
+.share-more-btn{flex:1 1 5.5rem;text-decoration:none;color:#fff}
+.share-telegram{background:#229ed9}.share-x{background:#111}.share-facebook{background:#1877f2}
+.share-email{background:#5b6b76}.share-sms{background:#007a3d}
 .deep-link-highlight{outline:3px solid #f5a300!important;outline-offset:3px;box-shadow:0 0 0 6px rgba(245,163,0,.22)!important}
 @media (min-width:700px){.share-sheet-backdrop{align-items:center}}
 @media (max-width:560px){.share-btn{width:2.15rem;height:2.15rem}.share-sheet-actions .btn{flex:1 1 10rem}}

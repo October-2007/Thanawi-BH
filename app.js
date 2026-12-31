@@ -308,8 +308,20 @@
       '<button type="button" class="btn btn-blue share-copy">' + ico("copy", "ic-inline") + " نسخ الرابط</button>" +
       '<a class="btn share-whatsapp" target="_blank" rel="noopener" href="https://wa.me/?text=' +
         encodeURIComponent(text) + '">' + ico("chat", "ic-inline") + " مشاركة واتساب</a>" +
-      (navigator.share ? '<button type="button" class="btn btn-outline share-native">' + ico("share", "ic-inline") + " مشاركة أخرى</button>" : "") +
-      "</div><p class=\"share-sheet-msg\" role=\"status\"></p></div>";
+      '<button type="button" class="btn btn-outline share-native" aria-expanded="false">' + ico("share", "ic-inline") + " مشاركة أخرى</button>" +
+      "</div>" +
+      '<div class="share-more" hidden>' +
+      '<a class="btn share-more-btn share-telegram" target="_blank" rel="noopener" href="https://t.me/share/url?url=' +
+        encodeURIComponent(url) + "&text=" + encodeURIComponent(title) + '">تلقرام</a>' +
+      '<a class="btn share-more-btn share-x" target="_blank" rel="noopener" href="https://twitter.com/intent/tweet?text=' +
+        encodeURIComponent(text) + '">إكس</a>' +
+      '<a class="btn share-more-btn share-facebook" target="_blank" rel="noopener" href="https://www.facebook.com/sharer/sharer.php?u=' +
+        encodeURIComponent(url) + '">فيسبوك</a>' +
+      '<a class="btn share-more-btn share-email" href="mailto:?subject=' + encodeURIComponent(title) +
+        "&body=" + encodeURIComponent(text) + '">البريد</a>' +
+      '<a class="btn share-more-btn share-sms" href="sms:?&body=' + encodeURIComponent(text) + '">رسالة نصية</a>' +
+      "</div>" +
+      '<p class="share-sheet-msg" role="status"></p></div>';
     document.body.appendChild(sheet);
     sheet.addEventListener("click", function(ev){
       if (ev.target === sheet || ev.target.closest(".share-sheet-close")) closeShareSheet();
@@ -328,8 +340,18 @@
       else fallback();
     });
     var nativeBtn = sheet.querySelector(".share-native");
-    if (nativeBtn) nativeBtn.addEventListener("click", function(){
-      navigator.share({title: title, text: title, url: url}).catch(function(){});
+    var moreBox = sheet.querySelector(".share-more");
+    function toggleMore(){
+      var open = moreBox.hidden;
+      moreBox.hidden = !open;
+      nativeBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    nativeBtn.addEventListener("click", function(){
+      if (navigator.share) {
+        navigator.share({title: title, text: title, url: url}).catch(function(err){
+          if (!err || err.name !== "AbortError") toggleMore();
+        });
+      } else toggleMore();
     });
     var first = sheet.querySelector(".share-copy"); if (first) first.focus();
   }
