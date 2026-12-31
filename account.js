@@ -233,9 +233,10 @@
     el("account-submit").textContent = busy
       ? L("جارٍ…", "Working…")
       : step === 3 ? L("تفعيل الإشعارات", "Enable notifications")
-      : pendingGoogleUser || pendingRegisteredUser || editingPrefs ? L("حفظ التفضيلات", "Save preferences")
+      : editingPrefs ? L("حفظ التفضيلات", "Save preferences")
+      : pendingGoogleUser || pendingRegisteredUser ? L("بدا الحساب", "Start account")
       : signup && step === 1 && !typedAdminEmail() ? L("تسجيل", "Register")
-      : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل الدخول", "Sign in"));
+      : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل", "Sign in"));
     el("account-submit").disabled = busy;
     el("account-google").disabled = busy;
     el("account-or").textContent = L("أو", "or");
