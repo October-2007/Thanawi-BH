@@ -9,19 +9,16 @@
   "theme_color": "#f4f4ef",
   "icons": [
     {
-      "src": "favicon.svg?v=1799845200",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "src": "/apple-touch-icon.png?v=202612311230",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "favicon.svg?v=1799845200",
       "sizes": "any",
-      "type": "image/svg+xml"
-    },
-    {
-      "src": "favicon.svg?v=1799845200",
-      "sizes": "any",
-      "type": "image/svg+xml"
+      "type": "image/svg+xml",
+      "purpose": "any"
     }
   ]
 }
