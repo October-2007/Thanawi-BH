@@ -232,7 +232,7 @@
       ? L("جارٍ…", "Working…")
       : step === 3 ? L("تفعيل الإشعارات", "Enable notifications")
       : pendingGoogleUser || editingPrefs ? L("حفظ التفضيلات", "Save preferences")
-      : signup && step === 1 && !typedAdminEmail() ? L("التالي: التفضيلات", "Next: preferences")
+      : signup && step === 1 && !typedAdminEmail() ? L("تسجيل", "Register")
       : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل الدخول", "Sign in"));
     el("account-submit").disabled = busy;
     el("account-google").disabled = busy;
