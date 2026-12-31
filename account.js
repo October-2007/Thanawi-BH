@@ -63,8 +63,9 @@
   var currentUser = null;
   var profile = null;
   var pendingGoogleUser = null; // دخل بـGoogle ولسا ما اختار مستواه (طالب)
-  var step = 1; // 1 تسجيل الحساب، 2 التفضيلات
+  var step = 1; // 1 تسجيل الحساب، 2 التفضيلات، 3 استئذان الإشعارات
   var editingPrefs = false;
+  var afterSignup = false;
   function isAdminEmail(email) {
     return !!(window.ThanawiDB && ThanawiDB.isAdminEmailAddress &&
       ThanawiDB.isAdminEmailAddress(email));
@@ -180,19 +181,25 @@
   function render() {
     var signup = mode === "signup";
     var prefsStep = signup && (step === 2 || pendingGoogleUser || editingPrefs);
-    el("account-title").textContent = prefsStep
+    var notifyStep = step === 3;
+    el("account-title").textContent = notifyStep
+      ? L("الإشعارات", "Notifications")
+      : prefsStep
       ? L("تفضيلاتك", "Your preferences")
       : signup
         ? L("أنشئ حسابك في Thanawi BH", "Create your Thanawi BH account")
         : L("سجّل دخولك", "Sign in");
-    el("account-sub").textContent = prefsStep
+    el("account-sub").textContent = notifyStep
+      ? L("اسمح بالإشعارات عشان يوصلك تنبيه قبل البثوث والامتحانات اللي تخصك، حتى والتطبيق مسكّر.",
+          "Allow notifications so you get alerts before your broadcasts and exams, even when the app is closed.")
+      : prefsStep
       ? L("اختر مستوياتك وتخصصاتك عشان توصلك بس الإشعارات اللي تخصك.",
           "Pick your levels and tracks so you only get alerts that matter to you.")
       : L("سجّل حسابك أولًا، وبعدها تختار تفضيلاتك.",
           "Register your account first, then pick your preferences.");
-    el("account-back").hidden = !prefsStep || editingPrefs;
+    el("account-back").hidden = !prefsStep || editingPrefs || notifyStep;
     el("account-back").textContent = L("رجوع لتسجيل الحساب", "Back to registration");
-    backdrop.querySelector(".account-tabs").style.display = prefsStep ? "none" : "";
+    backdrop.querySelector(".account-tabs").style.display = prefsStep || notifyStep ? "none" : "";
     el("account-tab-signup").textContent = L("إنشاء حساب جديد", "Create account");
     el("account-tab-login").textContent = L("تسجيل الدخول", "Sign in");
     el("account-tab-signup").classList.toggle("active", signup);
@@ -200,15 +207,15 @@
     el("account-name-field").style.display = signup && step === 1 && !pendingGoogleUser ? "" : "none";
     // أول شي تسجيل الحساب، بعدين التفضيلات. حساب الأدمن ما له تفضيلات.
     el("account-levels-wrap").style.display =
-      signup && (step === 2 || pendingGoogleUser || editingPrefs) ? "" : "none";
+      signup && step !== 3 && (step === 2 || pendingGoogleUser || editingPrefs) ? "" : "none";
     el("account-email").closest(".account-field").style.display =
-      step === 2 || pendingGoogleUser || editingPrefs ? "none" : "";
+      step !== 1 || pendingGoogleUser || editingPrefs ? "none" : "";
     el("account-pass").closest(".account-field").style.display =
-      step === 2 || pendingGoogleUser || editingPrefs ? "none" : "";
+      step !== 1 || pendingGoogleUser || editingPrefs ? "none" : "";
     el("account-google").style.display =
-      step === 2 || pendingGoogleUser || editingPrefs ? "none" : "";
+      step !== 1 || pendingGoogleUser || editingPrefs ? "none" : "";
     el("account-or").style.display =
-      step === 2 || pendingGoogleUser || editingPrefs ? "none" : "";
+      step !== 1 || pendingGoogleUser || editingPrefs ? "none" : "";
     el("account-name-label").textContent = L("الاسم الكامل", "Full name");
     el("account-name").placeholder = L("مثال: سارة أحمد", "e.g. Sara Ahmed");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
@@ -217,6 +224,7 @@
     el("account-pass").autocomplete = signup ? "new-password" : "current-password";
     el("account-submit").textContent = busy
       ? L("جارٍ…", "Working…")
+      : step === 3 ? L("تفعيل الإشعارات", "Enable notifications")
       : pendingGoogleUser || editingPrefs ? L("حفظ التفضيلات", "Save preferences")
       : signup && step === 1 && !typedAdminEmail() ? L("التالي: التفضيلات", "Next: preferences")
       : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل الدخول", "Sign in"));
@@ -314,7 +322,11 @@
     return saveProfile(user, name).then(function (data) {
       profile = data;
       applyPrefs(data.levels, data.tracks);
-      close();
+      if (afterSignup) {
+        afterSignup = false; step = 3; showError(""); render();
+      } else {
+        close();
+      }
       renderSettingsSection();
     });
   }
@@ -340,6 +352,15 @@
   el("account-form").addEventListener("submit", function (ev) {
     ev.preventDefault();
     if (busy) return;
+    if (step === 3) {
+      // استئذان الإشعارات في التطبيق بس
+      try { localStorage.setItem("thanawi-notify", "on"); } catch (e) {}
+      if (window.ThanawiApp && ThanawiApp.enableNotifications) ThanawiApp.enableNotifications();
+      var prefs = loadPrefs();
+      document.dispatchEvent(new CustomEvent("thanawi-prefs-changed", { detail: prefs }));
+      step = 1; close(); renderSettingsSection(); renderMenuEntry();
+      return;
+    }
     var name = el("account-name").value.trim();
     var email = el("account-email").value.trim();
     var pass = el("account-pass").value;
@@ -354,6 +375,7 @@
       if (!sel.levels.length) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
       busy = true; showError(""); render();
       var pending = pendingGoogleUser || currentUser;
+      if (pendingGoogleUser) afterSignup = true;
       return finish(pending, "").then(function () {
         pendingGoogleUser = null; editingPrefs = false; step = 1; busy = false; render();
       }).catch(function (err) {
@@ -367,6 +389,7 @@
     if (!email || email.indexOf("@") === -1) return showError(L("اكتب بريدك الإلكتروني.", "Enter your email."));
     if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل.", "Password must be at least 6 characters."));
     busy = true; showError(""); render();
+    if (mode === "signup") afterSignup = true;
     window.ThanawiDB.init().then(function (ctx) {
       var auth = ctx.auth;
       if (mode === "login") {
@@ -392,7 +415,7 @@
     }).then(function () {
       busy = false; render();
     }).catch(function (err) {
-      busy = false;
+      busy = false; afterSignup = false;
       showError(friendlyError(err));
       render();
     });
@@ -401,6 +424,7 @@
   el("account-google").addEventListener("click", function () {
     if (busy) return;
     busy = true; showError(""); render();
+    if (mode === "signup") afterSignup = true;
     window.ThanawiDB.init().then(function (ctx) {
       var provider = new window.firebase.auth.GoogleAuthProvider();
       var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous ? ctx.auth.currentUser : null;
