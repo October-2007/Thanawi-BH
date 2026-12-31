@@ -359,7 +359,11 @@
       "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
       "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates.")
     };
-    return map[code] || L("ما ضبط، جرّب مرة ثانية.", "Something went wrong, please try again.");
+    if (map[code]) return map[code];
+    return code
+      ? L("ما ضبط (" + code + ")، جرّب مرة ثانية.",
+          "Something went wrong (" + code + "), please try again.")
+      : L("ما ضبط، جرّب مرة ثانية.", "Something went wrong, please try again.");
   }
 
   function createEmailAccount(name, email, pass) {
@@ -489,21 +493,52 @@
     open(mode);
     busy = true; showError(""); render();
     window.ThanawiDB.init().then(function (ctx) {
+      /* الراجع من Chrome: idToken~nonce~accessToken. الـnonce لازم يوصل
+         كـrawNonce عبر OAuthProvider، وGoogleAuthProvider.credential
+         ما يقبله. رمز الوصول احتياط ثانٍ: دخوله ما يحتاج nonce. */
       var parts = String(detail.idToken).split("~");
-      var cred = window.firebase.auth.GoogleAuthProvider.credential(parts[0]);
+      var idToken = parts[0] || "";
       var nonce = detail.nonce || parts[1] || "";
-      if (nonce) cred.nonce = nonce;
-      var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous ? ctx.auth.currentUser : null;
-      var job = anon
-        ? anon.linkWithCredential(cred).catch(function (err) {
-            if (err && (err.code === "auth/credential-already-in-use" ||
-                        err.code === "auth/email-already-in-use" ||
-                        err.code === "auth/account-exists-with-different-credential")) {
-              return ctx.auth.signInWithCredential(cred);
-            }
-            throw err;
-          })
-        : ctx.auth.signInWithCredential(cred);
+      var accessToken = detail.accessToken || parts[2] || "";
+      var creds = [];
+      if (idToken && nonce) {
+        creds.push(new window.firebase.auth.OAuthProvider("google.com")
+          .credential({ idToken: idToken, rawNonce: nonce }));
+      }
+      if (accessToken) {
+        creds.push(window.firebase.auth.GoogleAuthProvider
+          .credential(null, accessToken));
+      }
+      if (idToken && !nonce) {
+        creds.push(window.firebase.auth.GoogleAuthProvider.credential(idToken));
+      }
+      if (!creds.length) throw { code: "auth/invalid-credential" };
+      function attempt(cred) {
+        var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous
+          ? ctx.auth.currentUser : null;
+        return anon
+          ? anon.linkWithCredential(cred).catch(function (err) {
+              if (err && (err.code === "auth/credential-already-in-use" ||
+                          err.code === "auth/email-already-in-use" ||
+                          err.code === "auth/account-exists-with-different-credential")) {
+                return ctx.auth.signInWithCredential(cred);
+              }
+              throw err;
+            })
+          : ctx.auth.signInWithCredential(cred);
+      }
+      var job = attempt(creds[0]);
+      creds.slice(1).forEach(function (cred) {
+        job = job.catch(function (err) {
+          if (err && (err.code === "auth/missing-or-invalid-nonce" ||
+                      err.code === "auth/invalid-credential" ||
+                      err.code === "auth/invalid-oauth-response" ||
+                      err.code === "auth/internal-error")) {
+            return attempt(cred);
+          }
+          throw err;
+        });
+      });
       return job.then(function (res) { return handleGoogleUser(res.user, mode); });
     }).catch(googleFail);
   });

@@ -12,15 +12,23 @@
 
   function done(result) {
     var cred = result && result.credential;
-    if (!cred && result && firebase.auth.GoogleAuthProvider.credentialFromResult) {
-      cred = firebase.auth.GoogleAuthProvider.credentialFromResult(result);
-    }
-    var idToken = cred && cred.idToken;
-    if (!idToken) throw new Error("no-id-token");
-    /* رمز Google من نافذة Firebase مربوط بـnonce؛ بدونه يرفض Firebase
-       الدخول في التطبيق (auth/missing-or-invalid-nonce). نلصقه بالرمز
-       بعد ~ عشان التطبيق المثبّت يمرره كما هو ونفصله هناك. */
-    if (cred.nonce) idToken = idToken + "~" + cred.nonce;
+    /* GoogleAuthProvider.credentialFromResult يحذف الـnonce من النتيجة،
+       وOAuthProvider.credentialFromResult يبقيه. رمز Google مربوط بـnonce
+       وبدونه يرفض Firebase الدخول في التطبيق
+       (auth/missing-or-invalid-nonce)، فنجيب الاعتماد منه هو. */
+    var oauthCred = null;
+    try {
+      oauthCred = firebase.auth.OAuthProvider.credentialFromResult(result);
+    } catch (e) {}
+    var idToken = (oauthCred && oauthCred.idToken) || (cred && cred.idToken);
+    var accessToken = (oauthCred && oauthCred.accessToken) ||
+      (cred && cred.accessToken) || "";
+    var nonce = (oauthCred && oauthCred.nonce) || (cred && cred.nonce) || "";
+    if (!idToken && !accessToken) throw new Error("no-id-token");
+    /* نلصق الـnonce ورمز الوصول بالرمز بعد ~ عشان التطبيق المثبّت
+       يمرره كما هو ونفصله هناك: idToken~nonce~accessToken.
+       رمز الوصول احتياط: دخول Google فيه ما يحتاج nonce. */
+    idToken = (idToken || "") + "~" + nonce + "~" + accessToken;
     status.className = "";
     status.textContent = "تم، نرجّعك للتطبيق…";
     location.replace("https://thanawi-bh.pages.dev/google-auth-done.html" +
