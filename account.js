@@ -42,9 +42,9 @@
     try {
       var raw = JSON.parse(localStorage.getItem("thanawi-notify-prefs") || "{}");
       var levels = cleanLevels(raw.levels);
-      if (!levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
+      if (!Array.isArray(raw.levels) && !levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
       var tracks = cleanTracks(raw.tracks);
-      if (!tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
+      if (!Array.isArray(raw.tracks) && !tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
       return { levels: levels, tracks: tracks };
     } catch (e) { return { levels: [], tracks: [] }; }
   }
@@ -410,7 +410,11 @@
       profile = data;
       applyPrefs(data.levels, data.tracks);
       if (afterSignup) {
-        afterSignup = false; step = 3; showError(""); render();
+        afterSignup = false;
+        try { localStorage.setItem("thanawi-notify", "on"); } catch (e) {}
+        if (window.ThanawiApp && ThanawiApp.enableNotifications) ThanawiApp.enableNotifications();
+        document.dispatchEvent(new CustomEvent("thanawi-prefs-changed", { detail: loadPrefs() }));
+        close();
       } else {
         close();
       }

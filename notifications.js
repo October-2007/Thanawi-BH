@@ -84,9 +84,9 @@
   function normalizePrefs(raw) {
     raw = raw || {};
     var levels = cleanLevels(raw.levels);
-    if (!levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
+    if (!Array.isArray(raw.levels) && !levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
     var tracks = cleanTracks(raw.tracks);
-    if (!tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
+    if (!Array.isArray(raw.tracks) && !tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
     return { levels: levels, tracks: tracks,
              level: levels[0] || 0, track: tracks[0] || "" };
   }
@@ -195,7 +195,7 @@
     LEVELS.forEach(function (lv) {
       var active = lv[0] === 0 ? !prefs.levels.length : prefs.levels.indexOf(lv[0]) !== -1;
       levelsEl.appendChild(chip(lv[1][lang()], active, function () {
-        if (lv[0] === 0) prefs.levels = [];
+        if (lv[0] === 0) { prefs.levels = []; prefs.tracks = []; }
         else {
           var i = prefs.levels.indexOf(lv[0]);
           if (i === -1) prefs.levels.push(lv[0]); else prefs.levels.splice(i, 1);
@@ -317,7 +317,7 @@
   }
 
   function disable() {
-    localStorage.removeItem("thanawi-notify");
+    localStorage.setItem("thanawi-notify", "off");
     if (!pushSupported) return Promise.resolve();
     return navigator.serviceWorker.ready.then(function (reg) {
       return reg.pushManager.getSubscription();
@@ -358,6 +358,34 @@
   function refreshStateSoon() {
     setTimeout(function () { noteOverride = ""; refreshState(); }, 4000);
   }
+
+  /* الإشعارات تتفعل تلقائيًا (بطلب Sayed): في التطبيق على طول،
+     وفي المتصفح إذا الإذن موجود أو عند أول ضغطة. إطفاؤها يدويًا يبقى محترمًا. */
+  function autoEnable() {
+    if (localStorage.getItem("thanawi-notify") === "off") return;
+    if (inAndroidApp) {
+      localStorage.setItem("thanawi-notify", "on");
+      if (window.ThanawiApp && window.ThanawiApp.enableNotifications) window.ThanawiApp.enableNotifications();
+      syncPrefs();
+      render(true);
+      return;
+    }
+    if (!pushSupported || Notification.permission === "denied") return;
+    if (Notification.permission === "granted") {
+      enable().then(function () { render(true); }).catch(function () {});
+      return;
+    }
+    if (localStorage.getItem("thanawi-notify-prompt") === "seen") return;
+    document.addEventListener("pointerdown", function once() {
+      document.removeEventListener("pointerdown", once);
+      localStorage.setItem("thanawi-notify-prompt", "seen");
+      if (localStorage.getItem("thanawi-notify") !== "off") {
+        enable().then(function () { render(true); }).catch(function () {});
+      }
+    });
+  }
+  document.addEventListener("thanawi-prefs-changed", function () { autoEnable(); });
+  autoEnable();
 
   /* إذا الاشتراك تغيّر من المتصفح، نحدّثه عند الخادم دون إزعاج الطالب */
   if (pushSupported && Notification.permission === "granted" &&
