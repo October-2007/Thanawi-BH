@@ -4373,7 +4373,7 @@ body>.main-nav.bottom-tabs.has-tech{
 .notify-chip.active{background:linear-gradient(90deg,var(--green),var(--blue));color:#fff;border-color:transparent}
 
 /* إنشاء حساب Thanawi BH بطابع الموقع (2026-12-31) */
-.account-backdrop{position:fixed;inset:0;z-index:130;background:rgba(10,25,35,.52);
+.account-backdrop{position:fixed;inset:0;z-index:260;background:rgba(10,25,35,.52);
   backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
   display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
 .account-backdrop[hidden]{display:none}

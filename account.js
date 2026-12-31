@@ -283,7 +283,6 @@
     render();
     backdrop.hidden = false;
     document.body.classList.add("account-open");
-    setTimeout(function () { el(step === 2 ? "account-name" : "account-email").focus(); }, 60);
   }
   function close() {
     backdrop.hidden = true;
@@ -303,7 +302,6 @@
   el("account-eye").addEventListener("click", function () {
     var p = el("account-pass");
     p.type = p.type === "password" ? "text" : "password";
-    p.focus();
   });
 
   el("account-avatar").addEventListener("change", function () {
@@ -491,7 +489,6 @@
         pendingRegisteredUser = user; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; currentUser = user;
         step = 2; busy = false; showError(""); render();
         renderSettingsSection(); renderMenuEntry();
-        setTimeout(function () { el("account-name").focus(); }, 60);
       }).catch(function (err) {
         busy = false; showError(friendlyError(err)); render();
       });
