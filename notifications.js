@@ -43,14 +43,14 @@
       ar: "إشعارات التطبيق تنبيهات محلية من تلفونك قبل البثوث والامتحانات. فعّلها واسمح بالإشعارات إذا طلبها التطبيق.",
       en: "App notifications are local alerts from your phone before broadcasts and exams. Enable them and allow notifications if the app asks."
     },
-    levelLabel: { ar: "مستواك الدراسي", en: "Your level" },
-    trackLabel: { ar: "تخصصك", en: "Your track" },
+    levelLabel: { ar: "مستوياتك الدراسية (تقدر تختار أكثر من مستوى)", en: "Your levels (pick more than one)" },
+    trackLabel: { ar: "تخصصاتك (تقدر تختار أكثر من تخصص)", en: "Your tracks (pick more than one)" },
     all: { ar: "الكل", en: "All" },
     prefsNote: {
-      ar: "اختر مستواك وتخصصك عشان توصلك بس إشعارات البثوث والامتحانات اللي تهمك. «الكل» يعني كل الإشعارات.",
-      en: "Pick your level and track so you only get broadcast and exam alerts that matter to you. \u201cAll\u201d means every alert."
+      ar: "اختر مستوياتك وتخصصاتك عشان توصلك بس إشعارات البثوث والامتحانات اللي تهمك. «الكل» يعني كل الإشعارات. أول ثانوي: الخياران نفس المواد الأساسية، والفرق المواد الشاذة المكتوبة في كل خيار، وتتبدل في الفصل اللي بعده.",
+      en: "Pick your levels and tracks so you only get broadcast and exam alerts that matter to you. \u201cAll\u201d means every alert. Grade 10: both options share the core subjects; they differ in the subjects written on each option, which swap next semester."
     },
-    saved: { ar: "انحفظ اختيارك، والإشعارات الجاية على مستواك وتخصصك بس.", en: "Saved — upcoming alerts will match your level and track only." },
+    saved: { ar: "انحفظ اختيارك، والإشعارات الجاية على مستوياتك وتخصصاتك بس.", en: "Saved — upcoming alerts will match your levels and tracks only." },
     working: { ar: "جارٍ التفعيل…", en: "Enabling…" },
     failed: { ar: "ما ضبط التفعيل، جرّب مرة ثانية.", en: "Enabling failed, please try again." }
   };
@@ -58,7 +58,7 @@
 
   /* اختيار المستوى والتخصص (2026-12-31 بطلب Sayed): توصله بس اللي يهمه */
   var TRACKS = {
-    1: [["a", { ar: "المستوى الأول أ", en: "Level 1 A" }], ["b", { ar: "المستوى الأول ب", en: "Level 1 B" }]],
+    1: [["a", { ar: "فيز102 · حيا102 · قصد101 · اجا102", en: "فيز102 · حيا102 · قصد101 · اجا102" }], ["b", { ar: "كيم102 · تقن106 · اسر102 · وطن101", en: "كيم102 · تقن106 · اسر102 · وطن101" }]],
     2: [["lit", { ar: "الأدبي", en: "Literary" }], ["chem", { ar: "كيم - حيا", en: "Chem-Bio" }],
         ["phys", { ar: "فيز - ريض", en: "Phys-Math" }], ["com", { ar: "التجاري", en: "Commercial" }]],
     3: [["lit", { ar: "الأدبي", en: "Literary" }], ["chem", { ar: "كيم - حيا", en: "Chem-Bio" }],
@@ -66,14 +66,43 @@
   };
   var LEVELS = [[0, { ar: "الكل", en: "All" }], [1, { ar: "أول ثانوي", en: "Grade 10" }],
     [2, { ar: "ثاني ثانوي", en: "Grade 11" }], [3, { ar: "ثالث ثانوي", en: "Grade 12" }]];
+  var ALL_TRACKS = ["a", "b", "lit", "chem", "phys", "com"];
+  function cleanLevels(v) {
+    var out = [];
+    (Array.isArray(v) ? v : []).forEach(function (x) {
+      if ([1, 2, 3].indexOf(x) !== -1 && out.indexOf(x) === -1) out.push(x);
+    });
+    return out.sort();
+  }
+  function cleanTracks(v) {
+    var out = [];
+    (Array.isArray(v) ? v : []).forEach(function (x) {
+      if (ALL_TRACKS.indexOf(x) !== -1 && out.indexOf(x) === -1) out.push(x);
+    });
+    return out;
+  }
+  function normalizePrefs(raw) {
+    raw = raw || {};
+    var levels = cleanLevels(raw.levels);
+    if (!levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
+    var tracks = cleanTracks(raw.tracks);
+    if (!tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
+    return { levels: levels, tracks: tracks,
+             level: levels[0] || 0, track: tracks[0] || "" };
+  }
+  function availableTracks(levels) {
+    var seen = {}, out = [];
+    (levels.length ? levels : [1, 2, 3]).forEach(function (lv) {
+      (TRACKS[lv] || []).forEach(function (tr) {
+        if (!seen[tr[0]]) { seen[tr[0]] = 1; out.push(tr); }
+      });
+    });
+    return out;
+  }
   function loadPrefs() {
     try {
-      var raw = JSON.parse(localStorage.getItem("thanawi-notify-prefs") || "{}");
-      var level = [0, 1, 2, 3].indexOf(raw.level) !== -1 ? raw.level : 0;
-      var track = typeof raw.track === "string" ? raw.track : "";
-      if (!level || !(TRACKS[level] || []).some(function (x) { return x[0] === track; })) track = "";
-      return { level: level, track: track };
-    } catch (e) { return { level: 0, track: "" }; }
+      return normalizePrefs(JSON.parse(localStorage.getItem("thanawi-notify-prefs") || "{}"));
+    } catch (e) { return normalizePrefs(null); }
   }
   var prefs = loadPrefs();
   function savePrefs() {
@@ -164,25 +193,36 @@
     prefsNoteEl.textContent = prefsSaved ? t("saved") : t("prefsNote");
     levelsEl.innerHTML = "";
     LEVELS.forEach(function (lv) {
-      levelsEl.appendChild(chip(lv[1][lang()], prefs.level === lv[0], function () {
-        prefs.level = lv[0];
-        if (!prefs.level || !(TRACKS[prefs.level] || []).some(function (x) { return x[0] === prefs.track; })) prefs.track = "";
+      var active = lv[0] === 0 ? !prefs.levels.length : prefs.levels.indexOf(lv[0]) !== -1;
+      levelsEl.appendChild(chip(lv[1][lang()], active, function () {
+        if (lv[0] === 0) prefs.levels = [];
+        else {
+          var i = prefs.levels.indexOf(lv[0]);
+          if (i === -1) prefs.levels.push(lv[0]); else prefs.levels.splice(i, 1);
+          prefs.levels.sort();
+        }
+        var avail = availableTracks(prefs.levels).map(function (x) { return x[0]; });
+        prefs.tracks = prefs.tracks.filter(function (x) { return avail.indexOf(x) !== -1; });
+        prefs = normalizePrefs(prefs);
         prefsChanged();
       }));
     });
     tracksEl.innerHTML = "";
-    tracksEl.appendChild(chip(t("all"), !prefs.track, function () {
-      prefs.track = "";
+    tracksEl.appendChild(chip(t("all"), !prefs.tracks.length, function () {
+      prefs.tracks = [];
+      prefs = normalizePrefs(prefs);
       prefsChanged();
     }));
-    (TRACKS[prefs.level] || []).forEach(function (tr) {
-      tracksEl.appendChild(chip(tr[1][lang()], prefs.track === tr[0], function () {
-        prefs.track = tr[0];
+    availableTracks(prefs.levels).forEach(function (tr) {
+      tracksEl.appendChild(chip(tr[1][lang()], prefs.tracks.indexOf(tr[0]) !== -1, function () {
+        var i = prefs.tracks.indexOf(tr[0]);
+        if (i === -1) prefs.tracks.push(tr[0]); else prefs.tracks.splice(i, 1);
+        prefs = normalizePrefs(prefs);
         prefsChanged();
       }));
     });
-    trackLabelEl.style.display = prefs.level ? "" : "none";
-    tracksEl.style.display = prefs.level ? "" : "none";
+    trackLabelEl.style.display = "";
+    tracksEl.style.display = "";
   }
   function prefsChanged() {
     savePrefs();
@@ -192,7 +232,10 @@
   }
   function syncPrefs() {
     if (inAndroidApp) {
-      if (window.ThanawiApp && window.ThanawiApp.setNotificationPrefs) {
+      if (window.ThanawiApp && window.ThanawiApp.setNotificationPrefsMulti) {
+        window.ThanawiApp.setNotificationPrefsMulti(
+          prefs.levels.join(","), prefs.tracks.join(","));
+      } else if (window.ThanawiApp && window.ThanawiApp.setNotificationPrefs) {
         window.ThanawiApp.setNotificationPrefs(prefs.level, prefs.track);
       }
       return;
@@ -211,8 +254,8 @@
   }
   /* حساب الطالب يحدّث المستوى والتخصص، فتنربط الإشعارات به فورًا */
   document.addEventListener("thanawi-prefs-changed", function (ev) {
-    if (ev.detail && [1, 2, 3].indexOf(ev.detail.level) !== -1) {
-      prefs = { level: ev.detail.level, track: ev.detail.track || "" };
+    if (ev.detail) {
+      prefs = normalizePrefs(ev.detail);
       savePrefs();
       prefsSaved = true;
       render(isOn);

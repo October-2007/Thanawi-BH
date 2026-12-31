@@ -445,6 +445,10 @@
     },
     onLabelsChanged: null,
     isEditing: function () { return editing; },
+    openAdmin: function () {
+      if (typeof ThanawiDB !== "undefined" && ThanawiDB.isAdminUser(ThanawiDB.currentUser())) enterAdmin();
+      else askPassword();
+    },
     _test: { sanitize: sanitize, validateImport: validateImport, LABEL_DEFS: LABEL_DEFS, LINK_DEFS: LINK_DEFS, VOTE_OPTION_DEFS: VOTE_OPTION_DEFS, VOTE_TEXT_DEFS: VOTE_TEXT_DEFS, SECTION_DEFS: SECTION_DEFS }
   };
   if (typeof window !== "undefined") window.SiteAdmin = api;
@@ -676,11 +680,11 @@
         ? ThanawiDB.currentUser() : null;
       if (user && !user.isAnonymous && ThanawiDB.isAdminUser(user)) {
         googleBtn.hidden = true;
-        accountLabel.textContent = "✓ مسجّل كمشرف: " + (user.email || "");
+        accountLabel.textContent = "✓ مسجّل كأدمن";
         googleOutBtn.hidden = false;
       } else if (user && !user.isAnonymous) {
         googleBtn.hidden = true;
-        accountLabel.textContent = "حساب Google الحالي مو حساب المشرف: " + (user.email || "");
+        accountLabel.textContent = "الحساب الحالي مو حساب الأدمن";
         googleOutBtn.hidden = false;
       } else {
         googleBtn.hidden = false;
@@ -2260,6 +2264,18 @@
   });
   applyStatic();
   initTriggers();
+  // حساب الأدمن الموثّق (بريد Sayed) يدخل وضع المشرف دون كلمة سر منفصلة:
+  // تظهر له أيقونة المشرف بس، وما تنفتح اللوحة ولا يبدأ التحرير إلا بضغطه.
+  if (typeof ThanawiDB !== "undefined" && ThanawiDB.onAuth) {
+    ThanawiDB.onAuth(function (user) {
+      if (ThanawiDB.isAdminUser(user)) {
+        try { sessionStorage.setItem(SESSION_KEY, "1"); } catch (e) {}
+        showFab();
+      }
+    });
+    ThanawiDB.init().catch(function () {});
+  }
+  document.addEventListener("thanawi-admin-signout", function () { exitAdmin(); });
   watchDom();
   if (typeof ThanawiDB !== "undefined" && ThanawiDB.isConfigured()) {
     ThanawiDB.loadContent().then(function (remote) {

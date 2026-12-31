@@ -861,10 +861,14 @@
     });
   }
 
+  function isAdminEmailAddress(email) {
+    return !isPlaceholder(adminEmail) &&
+      String(email || "").trim().toLowerCase() === adminEmail.toLowerCase();
+  }
+
   function isAdminUser(user) {
     return !!(user && !user.isAnonymous && user.emailVerified &&
-      !isPlaceholder(adminEmail) &&
-      String(user.email || "").toLowerCase() === adminEmail.toLowerCase());
+      isAdminEmailAddress(user.email));
   }
 
   function saveContent(content) {
@@ -984,6 +988,7 @@
     onAuth: onAuth,
     currentUser: currentUser,
     isAdminUser: isAdminUser,
+    isAdminEmailAddress: isAdminEmailAddress,
     adminEmailConfigured: function () { return !isPlaceholder(adminEmail); }
   };
 })();

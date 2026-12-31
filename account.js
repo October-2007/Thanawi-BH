@@ -5,8 +5,11 @@
    بتفضيلات الإشعارات فورًا. */
 (function () {
   "use strict";
+  /* بطلب Sayed: «بس في التطبيق» — إنشاء الحساب وطلب المستوى في تطبيق
+     الأندرويد بس، وما يطلع في المتصفح لا نافذة ولا زر ولا قسم إعدادات. */
+  if ((navigator.userAgent || "").indexOf("ThanawiBHAndroid") === -1) return;
   var TRACKS = {
-    1: [["a", "المستوى الأول أ", "Level 1 A"], ["b", "المستوى الأول ب", "Level 1 B"]],
+    1: [["a", "فيز102 · حيا102 · قصد101 · اجا102", "فيز102 · حيا102 · قصد101 · اجا102"], ["b", "كيم102 · تقن106 · اسر102 · وطن101", "كيم102 · تقن106 · اسر102 · وطن101"]],
     2: [["lit", "الأدبي", "Literary"], ["chem", "كيم - حيا", "Chem-Bio"],
         ["phys", "فيز - ريض", "Phys-Math"], ["com", "التجاري", "Commercial"]],
     3: [["lit", "الأدبي", "Literary"], ["chem", "كيم - حيا", "Chem-Bio"],
@@ -20,18 +23,57 @@
       return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
     });
   }
+  var ALL_TRACKS = ["a", "b", "lit", "chem", "phys", "com"];
+  function cleanLevels(v) {
+    var out = [];
+    (Array.isArray(v) ? v : []).forEach(function (x) {
+      if ([1, 2, 3].indexOf(x) !== -1 && out.indexOf(x) === -1) out.push(x);
+    });
+    return out.sort();
+  }
+  function cleanTracks(v) {
+    var out = [];
+    (Array.isArray(v) ? v : []).forEach(function (x) {
+      if (ALL_TRACKS.indexOf(x) !== -1 && out.indexOf(x) === -1) out.push(x);
+    });
+    return out;
+  }
   function loadPrefs() {
     try {
       var raw = JSON.parse(localStorage.getItem("thanawi-notify-prefs") || "{}");
-      return { level: [1, 2, 3].indexOf(raw.level) !== -1 ? raw.level : 0,
-               track: typeof raw.track === "string" ? raw.track : "" };
-    } catch (e) { return { level: 0, track: "" }; }
+      var levels = cleanLevels(raw.levels);
+      if (!levels.length && [1, 2, 3].indexOf(raw.level) !== -1) levels = [raw.level];
+      var tracks = cleanTracks(raw.tracks);
+      if (!tracks.length && typeof raw.track === "string" && raw.track) tracks = cleanTracks([raw.track]);
+      return { levels: levels, tracks: tracks };
+    } catch (e) { return { levels: [], tracks: [] }; }
+  }
+  function availableTracks(levels) {
+    var seen = {}, out = [];
+    (levels.length ? levels : [1, 2, 3]).forEach(function (lv) {
+      (TRACKS[lv] || []).forEach(function (tr) {
+        if (!seen[tr[0]]) { seen[tr[0]] = 1; out.push(tr); }
+      });
+    });
+    return out;
   }
   var sel = loadPrefs();
   var mode = "signup"; /* signup | login */
   var busy = false;
   var currentUser = null;
   var profile = null;
+  var pendingGoogleUser = null; // دخل بـGoogle ولسا ما اختار مستواه (طالب)
+  function isAdminEmail(email) {
+    return !!(window.ThanawiDB && ThanawiDB.isAdminEmailAddress &&
+      ThanawiDB.isAdminEmailAddress(email));
+  }
+  function isAdmin(user) {
+    return !!(user && window.ThanawiDB && ThanawiDB.isAdminUser(user));
+  }
+  function typedAdminEmail() {
+    var input = backdrop.querySelector("#account-email");
+    return !!(input && isAdminEmail(input.value));
+  }
 
   /* ---------- نافذة الحساب ---------- */
   var backdrop = document.createElement("div");
@@ -88,42 +130,48 @@
   }
 
   function renderLevels() {
-    el("account-level-label").textContent = L("مستواك الدراسي", "Your level");
-    el("account-track-label").textContent = L("تخصصك", "Your track");
+    el("account-level-label").textContent = L("مستوياتك الدراسية (تقدر تختار أكثر من مستوى)", "Your levels (pick more than one)");
+    el("account-track-label").textContent = L("تخصصاتك (تقدر تختار أكثر من تخصص)", "Your tracks (pick more than one)");
     el("account-level-note").textContent = L(
-      "عشان توصلك بس إشعارات البثوث والامتحانات اللي تخص مستواك وتخصصك.",
-      "So you only get broadcast and exam alerts for your level and track.");
+      "عشان توصلك بس إشعارات البثوث والامتحانات اللي تخص مستوياتك وتخصصاتك. أول ثانوي: الخياران نفس المواد الأساسية، والفرق المواد الشاذة المكتوبة في كل خيار، وتتبدل في الفصل اللي بعده.",
+      "So you only get broadcast and exam alerts for your levels and tracks. Grade 10: both options share the core subjects; they differ in the subjects written on each option, which swap next semester.");
     var box = el("account-levels");
     box.innerHTML = "";
     LEVELS.forEach(function (lv) {
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "account-level lv" + lv[0] + (sel.level === lv[0] ? " active" : "");
-      b.setAttribute("aria-pressed", sel.level === lv[0] ? "true" : "false");
+      var active = sel.levels.indexOf(lv[0]) !== -1;
+      b.className = "account-level lv" + lv[0] + (active ? " active" : "");
+      b.setAttribute("aria-pressed", active ? "true" : "false");
       b.innerHTML = '<span class="account-level-num">' + lv[0] + '</span><span>' + esc(L(lv[1], lv[2])) + "</span>";
       b.addEventListener("click", function () {
-        sel.level = lv[0];
-        if (!(TRACKS[sel.level] || []).some(function (x) { return x[0] === sel.track; })) sel.track = "";
+        var i = sel.levels.indexOf(lv[0]);
+        if (i === -1) sel.levels.push(lv[0]); else sel.levels.splice(i, 1);
+        sel.levels.sort();
+        var avail = availableTracks(sel.levels).map(function (x) { return x[0]; });
+        sel.tracks = sel.tracks.filter(function (x) { return avail.indexOf(x) !== -1; });
         renderLevels();
       });
       box.appendChild(b);
     });
     var tbox = el("account-tracks");
     tbox.innerHTML = "";
-    (TRACKS[sel.level] || []).forEach(function (tr) {
+    availableTracks(sel.levels).forEach(function (tr) {
       var b = document.createElement("button");
       b.type = "button";
-      b.className = "notify-chip" + (sel.track === tr[0] ? " active" : "");
+      var active = sel.tracks.indexOf(tr[0]) !== -1;
+      b.className = "notify-chip" + (active ? " active" : "");
       b.textContent = L(tr[1], tr[2]);
-      b.setAttribute("aria-pressed", sel.track === tr[0] ? "true" : "false");
+      b.setAttribute("aria-pressed", active ? "true" : "false");
       b.addEventListener("click", function () {
-        sel.track = sel.track === tr[0] ? "" : tr[0];
+        var i = sel.tracks.indexOf(tr[0]);
+        if (i === -1) sel.tracks.push(tr[0]); else sel.tracks.splice(i, 1);
         renderLevels();
       });
       tbox.appendChild(b);
     });
-    el("account-track-label").style.display = sel.level ? "" : "none";
-    tbox.style.display = sel.level ? "" : "none";
+    el("account-track-label").style.display = sel.levels.length ? "" : "none";
+    tbox.style.display = sel.levels.length ? "" : "none";
   }
 
   function render() {
@@ -132,14 +180,20 @@
       ? L("أنشئ حسابك في Thanawi BH", "Create your Thanawi BH account")
       : L("سجّل دخولك", "Sign in");
     el("account-sub").textContent = L(
-      "احفظ مستواك وتخصصك، وتوصلك بس الإشعارات اللي تخصك.",
-      "Save your level and track, and only get alerts that matter to you.");
+      "احفظ مستوياتك وتخصصاتك، وتوصلك بس الإشعارات اللي تخصك.",
+      "Save your levels and tracks, and only get alerts that matter to you.");
     el("account-tab-signup").textContent = L("إنشاء حساب جديد", "Create account");
     el("account-tab-login").textContent = L("تسجيل الدخول", "Sign in");
     el("account-tab-signup").classList.toggle("active", signup);
     el("account-tab-login").classList.toggle("active", !signup);
-    el("account-name-field").style.display = signup ? "" : "none";
-    el("account-levels-wrap").style.display = signup ? "" : "none";
+    el("account-name-field").style.display = signup && !pendingGoogleUser ? "" : "none";
+    // حساب الأدمن ما له مستوى ولا تخصص معيّن؛ الطالب بس يختار مستواه.
+    el("account-levels-wrap").style.display =
+      (signup && !typedAdminEmail()) || pendingGoogleUser ? "" : "none";
+    el("account-email").closest(".account-field").style.display = pendingGoogleUser ? "none" : "";
+    el("account-pass").closest(".account-field").style.display = pendingGoogleUser ? "none" : "";
+    el("account-google").style.display = pendingGoogleUser ? "none" : "";
+    el("account-or").style.display = pendingGoogleUser ? "none" : "";
     el("account-name-label").textContent = L("الاسم الكامل", "Full name");
     el("account-name").placeholder = L("مثال: سارة أحمد", "e.g. Sara Ahmed");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
@@ -148,6 +202,7 @@
     el("account-pass").autocomplete = signup ? "new-password" : "current-password";
     el("account-submit").textContent = busy
       ? L("جارٍ…", "Working…")
+      : pendingGoogleUser ? L("حفظ المستوى", "Save level")
       : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل الدخول", "Sign in"));
     el("account-submit").disabled = busy;
     el("account-google").disabled = busy;
@@ -181,6 +236,7 @@
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !backdrop.hidden) close(); });
   el("account-tab-signup").addEventListener("click", function () { mode = "signup"; showError(""); render(); });
   el("account-tab-login").addEventListener("click", function () { mode = "login"; showError(""); render(); });
+  el("account-email").addEventListener("input", function () { render(); });
   el("account-eye").addEventListener("click", function () {
     var p = el("account-pass");
     p.type = p.type === "password" ? "text" : "password";
@@ -188,11 +244,12 @@
   });
 
   /* ---------- ربط المستوى بالإشعارات ---------- */
-  function applyPrefs(level, track) {
-    if (!level) return;
-    var prefs = { level: level, track: track || "" };
+  function applyPrefs(levels, tracks) {
+    var prefs = { levels: cleanLevels(levels), tracks: cleanTracks(tracks) };
+    prefs.level = prefs.levels[0] || 0;
+    prefs.track = prefs.tracks[0] || "";
     try { localStorage.setItem("thanawi-notify-prefs", JSON.stringify(prefs)); } catch (e) {}
-    sel = { level: level, track: track || "" };
+    sel = { levels: prefs.levels.slice(), tracks: prefs.tracks.slice() };
     document.dispatchEvent(new CustomEvent("thanawi-prefs-changed", { detail: prefs }));
   }
 
@@ -201,11 +258,19 @@
       var ref = ctx.db.collection("students").doc(user.uid);
       return ref.get().then(function (snap) {
         var now = window.firebase.firestore.FieldValue.serverTimestamp();
+        var admin = isAdmin(user);
         var data = {
-          name: (name || user.displayName || "").slice(0, 60),
+          name: (name || user.displayName || (snap.exists ? snap.data().name : "") || "").slice(0, 60),
           email: (user.email || "").slice(0, 120),
-          level: sel.level || (snap.exists ? snap.data().level : 0) || 1,
-          track: sel.track || "",
+          role: admin ? "admin" : "student",
+          // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
+          levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
+            : cleanLevels(snap.exists ? snap.data().levels : []).length
+              ? cleanLevels(snap.data().levels)
+              : [snap.exists && snap.data().level ? snap.data().level : 1]),
+          tracks: admin ? [] : sel.tracks.slice(),
+          level: admin ? 0 : (sel.levels[0] || (snap.exists ? snap.data().level : 0) || 1),
+          track: admin ? "" : (sel.tracks[0] || ""),
           updatedAt: now
         };
         if (!snap.exists) data.createdAt = now;
@@ -216,9 +281,19 @@
   }
 
   function finish(user, name) {
+    if (isAdminEmail(user.email) && !user.emailVerified) {
+      // ما نعطي صلاحية أدمن لبريد غير موثّق عشان ما أحد ينتحل بريد Sayed.
+      var sent = user.sendEmailVerification
+        ? user.sendEmailVerification().catch(function () {}) : Promise.resolve();
+      return sent.then(function () {
+        currentUser = user; profile = null;
+        renderSettingsSection(); renderMenuEntry();
+        throw { code: "thanawi/admin-verify" };
+      });
+    }
     return saveProfile(user, name).then(function (data) {
       profile = data;
-      applyPrefs(data.level, data.track);
+      applyPrefs(data.levels, data.tracks);
       close();
       renderSettingsSection();
     });
@@ -236,7 +311,8 @@
       "auth/too-many-requests": L("محاولات واجد، انتظر شوي وجرّب مرة ثانية.", "Too many attempts — wait a bit and try again."),
       "auth/network-request-failed": L("ما فيه اتصال، تأكد من الإنترنت وجرّب مرة ثانية.", "No connection — check your internet and retry."),
       "auth/popup-closed-by-user": L("سكّرت نافذة Google قبل ما تكمل.", "The Google window was closed before finishing."),
-      "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google.")
+      "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
+      "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates.")
     };
     return map[code] || L("ما ضبط، جرّب مرة ثانية.", "Something went wrong, please try again.");
   }
@@ -247,9 +323,19 @@
     var name = el("account-name").value.trim();
     var email = el("account-email").value.trim();
     var pass = el("account-pass").value;
+    if (pendingGoogleUser) {
+      if (!sel.levels.length) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
+      busy = true; showError(""); render();
+      var pending = pendingGoogleUser;
+      return finish(pending, "").then(function () {
+        pendingGoogleUser = null; busy = false; render();
+      }).catch(function (err) {
+        busy = false; showError(friendlyError(err)); render();
+      });
+    }
     if (mode === "signup") {
       if (!name) return showError(L("اكتب اسمك الكامل.", "Enter your full name."));
-      if (!sel.level) return showError(L("اختر مستواك الدراسي عشان توصلك الإشعارات اللي تخصك بس.", "Pick your level so you only get alerts that matter to you."));
+      if (!sel.levels.length && !isAdminEmail(email)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
     }
     if (!email || email.indexOf("@") === -1) return showError(L("اكتب بريدك الإلكتروني.", "Enter your email."));
     if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل.", "Password must be at least 6 characters."));
@@ -287,9 +373,6 @@
 
   el("account-google").addEventListener("click", function () {
     if (busy) return;
-    if (mode === "signup" && !sel.level) {
-      return showError(L("اختر مستواك الدراسي أولًا عشان توصلك الإشعارات اللي تخصك بس.", "Pick your level first so you only get alerts that matter to you."));
-    }
     busy = true; showError(""); render();
     window.ThanawiDB.init().then(function (ctx) {
       var provider = new window.firebase.auth.GoogleAuthProvider();
@@ -302,11 +385,20 @@
             throw err;
           })
         : ctx.auth.signInWithPopup(provider);
-      return job.then(function (res) { return finish(res.user, ""); });
+      return job.then(function (res) {
+        if (!isAdmin(res.user) && mode === "signup" && !sel.levels.length) {
+          // طالب دخل بـGoogle قبل اختيار مستواه: يختاره الحين ثم ينحفظ
+          pendingGoogleUser = res.user; currentUser = res.user;
+          render();
+          throw { code: "thanawi/pick-level" };
+        }
+        return finish(res.user, "");
+      });
     }).then(function () {
       busy = false; render();
     }).catch(function (err) {
       busy = false;
+      if (err && err.code === "thanawi/pick-level") { render(); return; }
       if (!err || err.code !== "auth/cancelled-popup-request") showError(friendlyError(err));
       render();
     });
@@ -328,25 +420,57 @@
       else panel.appendChild(settingsSection);
     }
     if (currentUser && !currentUser.isAnonymous) {
-      var nm = (profile && profile.name) || currentUser.displayName || currentUser.email || "";
-      var lv = profile && profile.level ? levelName(profile.level) : "";
-      var tr = profile && profile.track ? trackName(profile.level, profile.track) : "";
+      var admin = isAdmin(currentUser) || (profile && profile.role === "admin");
+      var unverifiedAdmin = isAdminEmail(currentUser.email) && !currentUser.emailVerified;
+      var nm = (profile && profile.name) || currentUser.displayName ||
+        (admin || unverifiedAdmin ? L("حساب الأدمن", "Admin account") : "");
+      var lvList = profile ? cleanLevels(profile.levels) : [];
+      if (!lvList.length && profile && profile.level) lvList = [profile.level];
+      var trList = profile ? cleanTracks(profile.tracks) : [];
+      if (!trList.length && profile && profile.track) trList = [profile.track];
+      var lv = lvList.map(levelName).join("، ");
+      var tr = trList.map(function (x) {
+        return trackName(lvList.indexOf(1) !== -1 && (x === "a" || x === "b") ? 1 : 2, x);
+      }).join("، ");
+      var sub = admin ? L("حساب الأدمن", "Admin account")
+        : unverifiedAdmin ? L("وثّق بريدك عشان يتفعّل حساب الأدمن", "Verify your email to activate the admin account")
+        : [lv, tr].filter(Boolean).join(" · ");
       settingsSection.innerHTML =
         "<h3>" + esc(L("حسابك", "Your account")) + "</h3>" +
         '<div class="settings-row account-row"><span class="settings-row-icon" aria-hidden="true">' + USER_ICON + "</span>" +
         '<span class="settings-row-text"><strong>' + esc(nm) + "</strong><small>" +
-        esc([lv, tr].filter(Boolean).join(" · ") || currentUser.email || "") + "</small></span></div>" +
+        esc(sub) + "</small></span></div>" +
         '<div class="account-settings-actions">' +
-        '<button type="button" class="account-mini" id="account-edit-level">' + esc(L("غيّر مستواك وتخصصك", "Change level & track")) + "</button>" +
+        (admin
+          ? '<button type="button" class="account-mini" id="account-open-admin">' + esc(L("فتح لوحة المشرف", "Open admin panel")) + "</button>"
+          : unverifiedAdmin
+            ? '<button type="button" class="account-mini" id="account-resend-verify">' + esc(L("إعادة إرسال رابط التوثيق", "Resend verification link")) + "</button>"
+            : '<button type="button" class="account-mini" id="account-edit-level">' + esc(L("غيّر مستوياتك وتخصصاتك", "Change levels & tracks")) + "</button>") +
         '<button type="button" class="account-mini danger" id="account-signout">' + esc(L("تسجيل الخروج", "Sign out")) + "</button></div>";
-      settingsSection.querySelector("#account-edit-level").addEventListener("click", function () {
-        if (profile) sel = { level: profile.level || 0, track: profile.track || "" };
+      var openAdminBtn = settingsSection.querySelector("#account-open-admin");
+      if (openAdminBtn) openAdminBtn.addEventListener("click", function () {
+        if (window.SiteAdmin && SiteAdmin.openAdmin) SiteAdmin.openAdmin();
+      });
+      var resendBtn = settingsSection.querySelector("#account-resend-verify");
+      if (resendBtn) resendBtn.addEventListener("click", function () {
+        if (currentUser.sendEmailVerification) currentUser.sendEmailVerification().catch(function () {});
+      });
+      var editLevelBtn = settingsSection.querySelector("#account-edit-level");
+      if (editLevelBtn) editLevelBtn.addEventListener("click", function () {
+        if (profile) sel = { levels: cleanLevels(profile.levels).length ? cleanLevels(profile.levels)
+          : (profile.level ? [profile.level] : []),
+          tracks: cleanTracks(profile.tracks).length ? cleanTracks(profile.tracks)
+          : (profile.track ? [profile.track] : []) };
         open("signup");
-        el("account-title").textContent = L("مستواك وتخصصك", "Your level & track");
+        el("account-title").textContent = L("مستوياتك وتخصصاتك", "Your levels & tracks");
       });
       settingsSection.querySelector("#account-signout").addEventListener("click", function () {
         window.ThanawiDB.init().then(function (ctx) { return ctx.auth.signOut(); })
-          .then(function () { currentUser = null; profile = null; renderSettingsSection(); renderMenuEntry(); })
+          .then(function () {
+            currentUser = null; profile = null; pendingGoogleUser = null;
+            document.dispatchEvent(new CustomEvent("thanawi-admin-signout"));
+            renderSettingsSection(); renderMenuEntry();
+          })
           .catch(function () {});
       });
     } else {
@@ -355,7 +479,7 @@
         '<button type="button" class="settings-row" id="account-open-settings">' +
         '<span class="settings-row-icon" aria-hidden="true">' + USER_ICON + "</span>" +
         '<span class="settings-row-text"><strong>' + esc(L("إنشاء حساب / تسجيل الدخول", "Create account / Sign in")) + "</strong><small>" +
-        esc(L("احفظ مستواك وتوصلك بس الإشعارات اللي تخصك", "Save your level and only get alerts that matter to you")) +
+        esc(L("احفظ مستوياتك وتخصصاتك وتوصلك بس الإشعارات اللي تخصك", "Save your levels and tracks and only get alerts that matter to you")) +
         "</small></span></button>";
       settingsSection.querySelector("#account-open-settings").addEventListener("click", function () { open("signup"); });
     }
@@ -375,7 +499,8 @@
       box.insertBefore(menuBtn, box.firstChild);
     }
     var label = currentUser && !currentUser.isAnonymous
-      ? ((profile && profile.name) || currentUser.displayName || L("حسابك", "Your account"))
+      ? ((profile && profile.name) || currentUser.displayName ||
+         (isAdmin(currentUser) ? L("حساب الأدمن", "Admin account") : L("حسابك", "Your account")))
       : L("إنشاء حساب", "Create account");
     menuBtn.innerHTML = '<span class="side-menu-icon" aria-hidden="true">' + USER_ICON + "</span>" +
       '<span class="side-menu-label">' + esc(label) + "</span>";
@@ -389,9 +514,21 @@
         window.ThanawiDB.init().then(function (ctx) {
           return ctx.db.collection("students").doc(user.uid).get();
         }).then(function (snap) {
-          if (snap.exists) {
+          if (isAdmin(user)) {
+            // أول دخول بالتطبيق بحساب الأدمن: ينحفظ كأدمن بلا مستوى/تخصص
+            if (!snap.exists || snap.data().role !== "admin" || snap.data().level !== 0 || cleanLevels(snap.data().levels).length) {
+              return saveProfile(user, "").then(function (data) {
+                profile = data; applyPrefs([], []);
+                renderSettingsSection(); renderMenuEntry();
+              });
+            }
+            profile = snap.data(); applyPrefs([], []);
+          } else if (snap.exists) {
             profile = snap.data();
-            if (profile.level) applyPrefs(profile.level, profile.track || "");
+            if (cleanLevels(profile.levels).length || profile.level) {
+              applyPrefs(cleanLevels(profile.levels).length ? profile.levels : [profile.level],
+                cleanTracks(profile.tracks).length ? profile.tracks : (profile.track ? [profile.track] : []));
+            }
           }
           renderSettingsSection(); renderMenuEntry();
         }).catch(function () { renderSettingsSection(); renderMenuEntry(); });
@@ -413,7 +550,7 @@
     try {
       if (localStorage.getItem("thanawi-account-prompt") === "seen") return;
       if (currentUser && !currentUser.isAnonymous) return;
-      if (loadPrefs().level) return;
+      if (loadPrefs().levels.length) return;
       if (document.body.classList.contains("admin-editing")) return;
       var vote = document.getElementById("vote-prompt");
       if (vote && !vote.hidden) return;
