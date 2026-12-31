@@ -4371,3 +4371,84 @@ body>.main-nav.bottom-tabs.has-tech{
   padding:.42rem .85rem;border:1.5px solid var(--border);background:var(--card);color:var(--ink)}
 .notify-chip:hover{border-color:var(--gold)}
 .notify-chip.active{background:linear-gradient(90deg,var(--green),var(--blue));color:#fff;border-color:transparent}
+
+/* إنشاء حساب Thanawi BH بطابع الموقع (2026-12-31) */
+.account-backdrop{position:fixed;inset:0;z-index:130;background:rgba(10,25,35,.52);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:center;justify-content:center;padding:1rem;overflow-y:auto}
+.account-backdrop[hidden]{display:none}
+body.account-open{overflow:hidden}
+.account-card{position:relative;width:min(27rem,100%);max-height:calc(100dvh - 2rem);overflow-y:auto;
+  background:var(--card);color:var(--ink);border:1.5px solid var(--border);border-radius:28px;
+  padding:1.4rem 1.35rem 1.2rem;box-shadow:0 26px 60px rgba(0,0,0,.32);text-align:center}
+.account-close{position:absolute;top:.9rem;inset-inline-end:.9rem;display:grid;place-items:center;
+  width:2.35rem;height:2.35rem;border-radius:50%;border:1.5px solid var(--border);
+  background:var(--paper-soft);color:var(--ink);cursor:pointer}
+.account-close svg{width:1.1rem;height:1.1rem}
+.account-logo{width:min(190px,58vw);height:auto;display:block;margin:.1rem auto .2rem}
+.account-card h2{margin:.2rem 0 .3rem;font-size:1.42rem;line-height:1.35}
+.account-sub{margin:0 0 1rem;color:var(--muted);font-weight:650;line-height:1.6}
+.account-tabs{display:flex;gap:.3rem;padding:.3rem;border-radius:999px;background:var(--paper-soft);
+  border:1.5px solid var(--border);margin-bottom:1rem}
+.account-tabs button{flex:1;font:inherit;font-weight:900;cursor:pointer;border:0;border-radius:999px;
+  padding:.55rem .5rem;background:transparent;color:var(--muted)}
+.account-tabs button.active{background:var(--card);color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.14)}
+.account-field{display:block;text-align:start;margin-bottom:.8rem}
+.account-field>span:first-child{display:block;font-weight:850;margin-bottom:.4rem}
+.account-input{position:relative;display:block}
+.account-input input{width:100%;box-sizing:border-box;font:inherit;font-weight:700;color:var(--ink);
+  background:var(--paper-soft);border:1.5px solid var(--border);border-radius:16px;
+  padding:.78rem 2.9rem .78rem 1rem;outline:none}
+html[dir="ltr"] .account-input input{padding:.78rem 1rem .78rem 2.9rem}
+.account-input input:focus{border-color:var(--gold);background:var(--card)}
+.account-input>svg{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:1rem;
+  width:1.3rem;height:1.3rem;color:var(--muted);pointer-events:none}
+.account-eye{position:absolute;top:50%;transform:translateY(-50%);inset-inline-end:.55rem;
+  display:grid;place-items:center;width:2.1rem;height:2.1rem;border:0;border-radius:50%;
+  background:transparent;color:var(--muted);cursor:pointer}
+.account-eye svg{width:1.3rem;height:1.3rem}
+.account-levels-wrap{text-align:start;margin:.2rem 0 .4rem}
+.account-levels-label{display:block;font-weight:850;margin:.7rem 0 .45rem}
+.account-levels{display:grid;grid-template-columns:repeat(3,1fr);gap:.55rem}
+.account-level{font:inherit;font-weight:900;cursor:pointer;border-radius:18px;padding:.75rem .3rem;
+  border:2px solid var(--border);background:var(--paper-soft);color:var(--ink);
+  display:flex;flex-direction:column;align-items:center;gap:.45rem;transition:transform .15s ease,border-color .15s ease}
+.account-level:hover{transform:translateY(-2px)}
+.account-level-num{display:grid;place-items:center;width:2.2rem;height:2.2rem;border-radius:50%;
+  background:#fff;border:2px solid var(--gold);font-size:1.05rem}
+.account-level.lv1 .account-level-num{color:#e8590c}
+.account-level.lv2 .account-level-num{color:#1971c2}
+.account-level.lv3 .account-level-num{color:#1d9e57}
+.account-level.lv1.active{background:linear-gradient(160deg,#f76707,#e8590c);border-color:transparent;color:#fff}
+.account-level.lv2.active{background:linear-gradient(160deg,#1c7ed6,#1971c2);border-color:transparent;color:#fff}
+.account-level.lv3.active{background:linear-gradient(160deg,#20b25f,#178a4c);border-color:transparent;color:#fff}
+.account-tracks{display:flex;flex-wrap:wrap;gap:.45rem}
+.account-level-note{color:var(--muted);font-weight:650;line-height:1.6;margin:.6rem 0 0;font-size:.92rem}
+.account-error{margin:.7rem 0 0;padding:.65rem .8rem;border-radius:14px;font-weight:800;line-height:1.55;
+  background:#fff1f1;border:1.5px solid #e5a09a;color:#b42318}
+html[data-theme="dark"] .account-error{background:#3a1717;color:#ffb4ab;border-color:#7a2d28}
+.account-submit{width:100%;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer;border:0;
+  border-radius:999px;padding:.85rem 1rem;margin-top:1rem;color:#fff;
+  background:linear-gradient(90deg,var(--green),var(--blue));box-shadow:0 10px 24px rgba(20,140,90,.3)}
+.account-submit:disabled,.account-google:disabled{opacity:.6;cursor:wait}
+.account-or{display:flex;align-items:center;gap:.8rem;color:var(--muted);font-weight:800;margin:1rem 0 .8rem}
+.account-or::before,.account-or::after{content:"";flex:1;border-top:1.5px solid var(--border)}
+.account-google{width:100%;font:inherit;font-weight:900;cursor:pointer;border-radius:999px;
+  padding:.75rem 1rem;border:1.5px solid var(--border);background:var(--card);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;gap:.6rem}
+.account-google svg{width:1.35rem;height:1.35rem}
+.account-later{font:inherit;font-weight:800;cursor:pointer;border:0;background:transparent;
+  color:var(--muted);padding:.7rem 1rem .1rem}
+html[data-theme="dark"] .account-card{background:#101c29}
+html[data-theme="dark"] .account-tabs button.active{background:#1c2c3f}
+html[data-theme="dark"] .account-input input{background:var(--paper-soft)}
+.account-settings-actions{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.2rem}
+.account-mini{font:inherit;font-weight:850;cursor:pointer;border-radius:999px;padding:.5rem .9rem;
+  border:1.5px solid var(--border);background:var(--card);color:var(--ink)}
+.account-mini.danger{border-color:#e5a09a;background:#fff1f1;color:#b42318}
+html[data-theme="dark"] .account-mini.danger{background:#3a1717;color:#ffb4ab;border-color:#7a2d28}
+@media (max-width:640px){
+  .account-backdrop{align-items:flex-end;padding:.55rem}
+  .account-card{border-radius:24px;padding:1.15rem 1rem 1rem;max-height:calc(100dvh - 1.1rem)}
+  .account-level{padding:.65rem .2rem;font-size:.92rem}
+}

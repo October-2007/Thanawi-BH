@@ -391,6 +391,31 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // ملف حساب الطالب (2026-12-31): الاسم والمستوى والتخصص عشان توصله
+    // بس الإشعارات اللي تخصه. كل طالب يقرأ ويعدّل ملفه بس، والمشرف يقرأ الكل.
+    function validStudent(d) {
+      return d.name is string && d.name.size() <= 60
+        && d.email is string && d.email.size() <= 120
+        && d.level is int && d.level >= 1 && d.level <= 3
+        && d.track in ['', 'a', 'b', 'lit', 'chem', 'phys', 'com']
+        && d.keys().hasOnly(['name', 'email', 'level', 'track', 'createdAt', 'updatedAt']);
+    }
+    match /students/{uid} {
+      allow get: if isOwner(uid) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if isOwner(uid)
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && validStudent(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(uid)
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && validStudent(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(uid) || isAdmin();
+    }
+
     // أي مجموعة أخرى مغلقة تمامًا.
     match /{document=**} {
       allow read, write: if false;

@@ -209,6 +209,16 @@
       });
     }).catch(function () {});
   }
+  /* حساب الطالب يحدّث المستوى والتخصص، فتنربط الإشعارات به فورًا */
+  document.addEventListener("thanawi-prefs-changed", function (ev) {
+    if (ev.detail && [1, 2, 3].indexOf(ev.detail.level) !== -1) {
+      prefs = { level: ev.detail.level, track: ev.detail.track || "" };
+      savePrefs();
+      prefsSaved = true;
+      render(isOn);
+      syncPrefs();
+    }
+  });
   render(localStorage.getItem("thanawi-notify") === "on");
   new MutationObserver(function () { render(isOn); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
