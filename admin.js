@@ -8,7 +8,9 @@
   var CONTENT_KEY = "mlakhasat-content-v1";
   var PASS_KEY = "mlakhasat-admin-pass";
   var SESSION_KEY = "mlakhasat-admin-session";
-  var DEFAULT_PASSWORD = "2007";
+  // بصمة كلمة السر الافتراضية (PBKDF2) — النص نفسه ما ينحفظ في الكود أبدًا.
+  // ذي بوابة واجهة فقط؛ النشر الحقيقي محمي بقواعد Firestore وحساب Google المشرف.
+  var DEFAULT_PASSWORD_HASH = "pbkdf2$150000$dGhhbmF3aS1iaC1hZG1pbi12MQ==$lArByAuVXsC18mxdSHzjynatROBUAjTxsTK7o32aR4E=";
 
   // نصوص ديناميكية تظهر داخل البطاقات والجداول (تُعدّل من لوحة المشرف)
   var LABEL_DEFS = [
@@ -1501,9 +1503,11 @@
     passBtn.addEventListener("click", function () {
       var v = passInput.value.trim();
       if (v.length < 4) { toast("كلمة السر قصيرة"); return; }
-      try { storage.setItem(PASS_KEY, v); } catch (e) {}
-      passInput.value = "";
-      toast("تغيّرت كلمة السر ✓");
+      hashPassword(v).then(function (h) {
+        try { storage.setItem(PASS_KEY, h); } catch (e) {}
+        passInput.value = "";
+        toast("تغيّرت كلمة السر ✓");
+      }).catch(function () { toast("ما قدرنا نحفظ كلمة السر"); });
     });
     passBox.appendChild(passBtn);
     panel.appendChild(passBox);
@@ -2058,9 +2062,75 @@
   });
 
   // ---------- الدخول والخروج ----------
-  function currentPassword() {
-    try { return (storage && storage.getItem(PASS_KEY)) || DEFAULT_PASSWORD; }
-    catch (e) { return DEFAULT_PASSWORD; }
+  function b64(bytes) {
+    var bin = ""; bytes.forEach(function (b) { bin += String.fromCharCode(b); });
+    return btoa(bin);
+  }
+  function unb64(str) {
+    var bin = atob(str), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function hashPassword(pw, saltBytes, iterations) {
+    var salt = saltBytes || crypto.getRandomValues(new Uint8Array(16));
+    var iter = iterations || 150000;
+    return crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"])
+      .then(function (key) {
+        return crypto.subtle.deriveBits(
+          { name: "PBKDF2", hash: "SHA-256", salt: salt, iterations: iter }, key, 256);
+      })
+      .then(function (bits) {
+        return "pbkdf2$" + iter + "$" + b64(salt) + "$" + b64(new Uint8Array(bits));
+      });
+  }
+  function storedPasswordHash() {
+    try {
+      var v = storage && storage.getItem(PASS_KEY);
+      return v && v.indexOf("pbkdf2$") === 0 ? v : null;
+    } catch (e) { return null; }
+  }
+  // ترحيل صامت: كلمة محفوظة نصيًا من قبل تتحول لبصمة فورًا، ونفس الكلمة تبقى شغالة.
+  function migrateStoredPassword() {
+    try {
+      var v = storage && storage.getItem(PASS_KEY);
+      if (v && v.indexOf("pbkdf2$") !== 0 && window.crypto && crypto.subtle) {
+        hashPassword(v).then(function (h) {
+          try { storage.setItem(PASS_KEY, h); } catch (e) {}
+        }).catch(function () {});
+      }
+    } catch (e) {}
+  }
+  migrateStoredPassword();
+  function verifyPassword(pw) {
+    var target = storedPasswordHash() || DEFAULT_PASSWORD_HASH;
+    var parts = target.split("$");
+    if (parts.length !== 4) return Promise.resolve(false);
+    return hashPassword(pw, unb64(parts[2]), parseInt(parts[1], 10))
+      .then(function (h) {
+        var a = h.split("$")[3], b = parts[3], diff = a.length ^ b.length;
+        for (var i = 0; i < Math.min(a.length, b.length); i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+        return diff === 0;
+      })
+      .catch(function () { return false; });
+  }
+  var LOCK_KEY = "mlakhasat-admin-lock";
+  function lockRemainingMs() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LOCK_KEY) || "null");
+      if (v && v.until > Date.now()) return v.until - Date.now();
+    } catch (e) {}
+    return 0;
+  }
+  function noteFailedAttempt() {
+    try {
+      var v = JSON.parse(localStorage.getItem(LOCK_KEY) || "null") || { fails: 0, until: 0 };
+      v.fails = (v.fails || 0) + 1;
+      if (v.fails >= 5) { v.until = Date.now() + 60000; v.fails = 0; }
+      localStorage.setItem(LOCK_KEY, JSON.stringify(v));
+    } catch (e) {}
+  }
+  function clearFailedAttempts() {
+    try { localStorage.removeItem(LOCK_KEY); } catch (e) {}
   }
 
   function isLoggedIn() {
@@ -2100,8 +2170,23 @@
     var ok = el("button", "admin-btn", "دخول"); ok.type = "button";
     var cancel = el("button", "admin-btn admin-btn-ghost", "إلغاء"); cancel.type = "button";
     function submit() {
-      if (input.value === currentPassword()) { backdrop.remove(); enterAdmin(); }
-      else { err.textContent = "كلمة السر غير صحيحة"; input.select(); }
+      var wait = lockRemainingMs();
+      if (wait > 0) {
+        err.textContent = "محاولات واجد غلط، انتظر " + Math.ceil(wait / 1000) + " ثانية وحاول مرة ثانية";
+        return;
+      }
+      ok.disabled = true;
+      verifyPassword(input.value).then(function (good) {
+        ok.disabled = false;
+        if (good) { clearFailedAttempts(); backdrop.remove(); enterAdmin(); }
+        else {
+          noteFailedAttempt();
+          err.textContent = lockRemainingMs() > 0
+            ? "محاولات واجد غلط، انتظر دقيقة وحاول مرة ثانية"
+            : "كلمة السر غير صحيحة";
+          input.select();
+        }
+      });
     }
     ok.addEventListener("click", submit);
     cancel.addEventListener("click", function () { backdrop.remove(); });
