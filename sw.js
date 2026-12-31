@@ -1,7 +1,7 @@
 /* Service worker — Thanawi BH (2026-12-31)
    الشبكة أولًا دائمًا عشان الطالب يشوف أحدث نسخة، والكاش احتياط إذا انقطع الإنترنت بس.
    وجوده مع site.webmanifest يخلّي Chrome يعرض «تثبيت التطبيق». */
-var CACHE = "thanawi-bh-v1";
+var CACHE = "thanawi-bh-v2";
 
 self.addEventListener("install", function (event) {
   event.waitUntil(self.skipWaiting());
@@ -39,6 +39,36 @@ self.addEventListener("fetch", function (event) {
         if (req.mode === "navigate") return caches.match("./");
         return Response.error();
       });
+    })
+  );
+});
+
+/* إشعارات البثوث والامتحانات (2026-12-31) */
+self.addEventListener("push", function (event) {
+  var data = {};
+  try { data = event.data ? event.data.json() : {}; } catch (e) {}
+  var title = data.title || "Thanawi BH";
+  event.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "",
+    icon: "icon-192.png",
+    badge: "icon-192.png",
+    dir: "rtl",
+    lang: "ar",
+    tag: data.tag || "thanawi",
+    renotify: true,
+    data: { url: data.url || "./" }
+  }));
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var url = (event.notification.data && event.notification.data.url) || "./";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if ("focus" in list[i]) { list[i].navigate(url); return list[i].focus(); }
+      }
+      return clients.openWindow(url);
     })
   );
 });

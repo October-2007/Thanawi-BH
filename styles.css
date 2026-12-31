@@ -4313,3 +4313,47 @@ html[data-theme="dark"] body>.top-bar.has-search>.ai-search .ai-search-box{
 body>.top-bar.has-search{z-index:30!important}
 body>.top-bar.has-search>.ai-search .ai-search-results,
 body.home>.ai-search .ai-search-results{z-index:31!important}
+
+/* ===== الدقائق الزائدة تحت الوقت (2026-12-30) =====
+   شارة الدقائق تحت وقت الامتحان مباشرة ومحاذية له،
+   واسم المادة في الجهة المقابلة موسّط عموديًا مقابل
+   الوقت والشارة، في بطاقات أقرب امتحان وجدول الامتحانات. */
+.bus-card .next-chip{
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-areas:"code time" "code badge";
+  align-items:center}
+.bus-card .next-chip-code{
+  grid-area:code;justify-self:start;align-self:center;text-align:start}
+.bus-card .next-chip .t{
+  grid-area:time;justify-self:end;text-align:end}
+.bus-card .next-chip .badge{
+  grid-area:badge;grid-column:auto;justify-self:end}
+.bus-card .next-chip .exam-admin-tools{grid-column:1/-1;justify-self:end}
+.exam-row{
+  grid-template-columns:minmax(76px,auto) minmax(0,1fr);
+  grid-template-areas:"code time" "code badge";
+  align-items:center}
+.exam-row .exam-code{
+  grid-area:code;justify-self:start;align-self:center;text-align:start}
+.exam-row .exam-time{
+  grid-area:time;justify-self:end;text-align:end}
+.exam-row .badge{
+  grid-area:badge;justify-self:end}
+body.admin-editing .exam-row{grid-template-columns:minmax(76px,auto) minmax(0,1fr)}
+body.admin-editing .exam-row .exam-admin-tools{grid-column:1/-1;justify-self:end}
+@media (max-width:640px){
+  .exam-row{grid-template-columns:minmax(60px,auto) minmax(0,1fr)}
+}
+
+/* ===== تبويب الامتحانات: ينشال من التلفون بس (2026-12-30) =====
+   الامتحانات باقية في الشريط السفلي على الآيباد والكمبيوتر،
+   ومخفية على عرض التلفون، والأعمدة تتقسم بالتساوي على الظاهر. */
+body>.main-nav.bottom-tabs.has-tech{
+  grid-template-columns:repeat(6,minmax(0,1fr))!important}
+@media (max-width:640px){
+  body>.main-nav.bottom-tabs{
+    grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  body>.main-nav.bottom-tabs.has-tech{
+    grid-template-columns:repeat(5,minmax(0,1fr))!important}
+  body>.main-nav.bottom-tabs>a[data-tab-link="exams"]{display:none!important}
+}

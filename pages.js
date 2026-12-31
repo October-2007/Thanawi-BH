@@ -8,6 +8,8 @@
   var here = /gpa\.html/.test(location.pathname) ? "gpa"
     : /complaints\.html/.test(location.pathname) ? "complaints" : "home";
   var home = isHome ? "" : "index.html";
+  /* اختبار سريع للكل (2026-12-31): Sayed طلب إضافة التعديلات كاملة في الأساسي. */
+  var isTrial = true;
 
   /* أيقونات مرسومة نظيفة (SVG) بطابع الموقع — بلا إيموجي */
   function ico(paths) {
@@ -23,6 +25,8 @@
     gpa: ico("<rect x=\"5\" y=\"2.5\" width=\"14\" height=\"19\" rx=\"2\"/><path d=\"M8.5 6.5h7\"/><path d=\"M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 14.5h.01M12 14.5h.01M15.5 14.5h.01M8.5 18h.01M12 18h.01M15.5 18h.01\"/>"),
     complaints: ico("<path d=\"M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.6A8.5 8.5 0 1 1 21 11.5z\"/>"),
     groups: ico("<path d=\"M3 11v3l4 .5V10.5z\"/><path d=\"M7 10.5 20 5v13l-13-3.5\"/><path d=\"M7 14.5V19a2 2 0 0 0 4 0v-3.2\"/>"),
+    /* اختبار سريع: ورقة اختبار بعلامة صح وبرق السرعة */
+    tech: ico("<rect x=\"5\" y=\"3\" width=\"14\" height=\"18\" rx=\"2\"/><path d=\"M9 3.5h6\"/><path d=\"m9 10 1.6 1.6L14 8.2\"/><path d=\"M12.8 12.5 10.6 17h2.4l-1.2 4 4-5.2h-2.5l1.1-3.3z\"/>"),
     /* سهم رجوع: في العربي الرجوع لليمين */
     back: ico("<path d=\"M4 12h15\"/><path d=\"m13.5 5.5 6.5 6.5-6.5 6.5\"/>"),
     moon: ico("<path d=\"M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z\"/>"),
@@ -39,6 +43,10 @@
     { id: "complaints", icon: ICONS.complaints, label: "الشكاوى والمساعدة", href: "complaints.html" },
     { id: "groups", icon: ICONS.groups, label: "القناة والقروبات", href: home + "#links" }
   ];
+  if (isTrial) {
+    TABS.push({ id: "tech-practice", icon: ICONS.tech,
+      label: "اختبار سريع", href: "tech-practice.html" });
+  }
 
   var btn = document.createElement("button");
   btn.type = "button";
@@ -95,14 +103,21 @@
   /* شريط التبويبات الثابت تحت الشاشة في كل الصفحات (2026-12-30):
      تبويبات الرئيسية نفسها تنتقل من الصفحة للشريط،
      والحاسبة والمساعدة ياخذان نفس الشريط. */
-  /* الرئيسية في النص تمامًا: الثالثة من الخمسة في العربي والإنجليزي. */
+  /* ترتيب الشريط: المواد، الامتحانات، اختبار سريع، الرئيسية، التقييم، الحاسبة.
+     تبويب الامتحانات رجع بطلب Sayed (2026-12-30) وينشال من التلفون بس
+     بقاعدة CSS، فيبقى في الآيباد والكمبيوتر وترتيب التلفون ما يتغير.
+     اختبار سريع في الشريط. */
   var BOTTOM_TABS = [
     { id: "subjects", icon: ICONS.subjects, label: "المواد", href: home + "#subjects" },
-    { id: "exams", icon: ICONS.exams, label: "الامتحانات", href: home + "#exams" },
+    { id: "exams", icon: ICONS.exams, label: "الامتحانات", href: home + "#exams" }
+  ];
+  if (isTrial) BOTTOM_TABS.push(
+    { id: "tech-practice", icon: ICONS.tech, label: "اختبار سريع", href: "tech-practice.html" });
+  BOTTOM_TABS.push(
     { id: "home", icon: ICONS.home, label: "الرئيسية", href: isHome ? "#top" : "index.html" },
     { id: "vote", icon: ICONS.vote, label: "التقييم", href: home + "#vote" },
     { id: "gpa", icon: ICONS.gpa, label: "الحاسبة", href: "gpa.html" }
-  ];
+  );
   var bottomTabs = document.querySelector(".main-nav");
   if (bottomTabs) {
     bottomTabs.classList.add("bottom-tabs");
@@ -148,6 +163,7 @@
   /* الشريط خارج main حتى لا يخفيه تقسيم العروض أو وضع المشرف،
      ويبقى ثابتًا نهاية الشاشة في كل صفحة. */
   bottomTabs.removeAttribute("data-section");
+  if (isTrial) bottomTabs.classList.add("has-tech");
   bottomTabs.setAttribute("aria-label", "أقسام الموقع");
   bottomTabs.querySelectorAll("a").forEach(function (a) {
     var tab = BOTTOM_TABS.filter(function (x) {
@@ -164,10 +180,24 @@
     label.className = "bottom-tab-label";
     if (tab) label.textContent = tab.label;
   });
-  /* ترتيب ثابت مهما كان مصدر التبويبات: الرئيسية ثالثة في النص. */
+  /* أي تبويب مو في ترتيب الشريط (مثل الامتحانات) ينحذف من الشريط نفسه. */
+  bottomTabs.querySelectorAll("a").forEach(function (a) {
+    var keep = BOTTOM_TABS.some(function (x) {
+      return x.id === a.getAttribute("data-tab-link");
+    });
+    if (!keep) a.remove();
+  });
+  /* ترتيب ثابت مهما كان مصدر التبويبات، وإنشاء أي تبويب ناقص (اختبار سريع). */
   BOTTOM_TABS.forEach(function (tab) {
     var a = bottomTabs.querySelector("[data-tab-link=\"" + tab.id + "\"]");
-    if (a) bottomTabs.appendChild(a);
+    if (!a) {
+      a = document.createElement("a");
+      a.href = tab.href;
+      a.setAttribute("data-tab-link", tab.id);
+      a.innerHTML = "<span class=\"bottom-tab-icon\" aria-hidden=\"true\">" + tab.icon +
+        "</span><span class=\"bottom-tab-label\">" + tab.label + "</span>";
+    }
+    bottomTabs.appendChild(a);
   });
   /* الشريط العلوي (2026-12-30): زر القائمة والبحث في صف واحد منفصلين،
      البحث طويل نحيف فوق اللوقو ولا يغطيه زر القائمة. */
@@ -316,7 +346,8 @@
   var EN = {
     "القائمة":"Menu","الامتحانات":"Exams","التقييم":"Ratings","الحاسبة":"GPA","الرئيسية":"Home","المواد":"Subjects","الامتحانات القادمة":"Upcoming exams",
     "تقييم امتحانات اليوم":"Today's exam ratings","الساعة الذهبية":"Golden Hour","حاسبة المعدل":"GPA calculator",
-    "الشكاوى والمساعدة":"Help & support","القناة والقروبات":"Channel & groups","الوضع الليلي":"Dark mode",
+    "الشكاوى والمساعدة":"Help & support","القناة والقروبات":"Channel & groups",
+    "اختبار سريع":"Quick test","الوضع الليلي":"Dark mode",
     "الوضع النهاري":"Light mode","عودة للرئيسية":"Back to home","رجوع للرئيسية":"Back to home",
     "القناة على واتساب":"WhatsApp channel","اختر مستواك الدراسي":"Choose your level",
     "أول ثانوي":"Grade 10","ثاني ثانوي":"Grade 11","ثالث ثانوي":"Grade 12","قروب الواتساب":"WhatsApp group",

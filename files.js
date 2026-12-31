@@ -817,6 +817,8 @@ const SUBJECT_FILES = [
   ["فيز210", "ملخص قوانين ومصطلحات فيز210.pdf", "https://thanawi-bh.web.app/group-files/phys210-laws-terms.pdf", "ملخصات"],
   ["فيز210", "المراجعة النهائية في فيز210 - حل امتحانات سابقة.pdf", "https://thanawi-bh.web.app/group-files/phys210-final-review-past.pdf", "ملخصات"],
   ["فيز210", "ملخص فيز 210.pdf", "https://thanawi-bh.web.app/group-files/phys210-summary.pdf", "ملخصات"],
+  ["فيز210", "امتحان نهاية الفصل الأول فيز210 2026-2027.pdf", "https://thanawi-bh.web.app/group-files/phys210-final-exam-2026-2027.pdf", "امتحانات سابقة"],
+  ["تقن107", "امتحان نهاية الفصل الأول تقن107 2026-2027.pdf", "https://thanawi-bh.web.app/group-files/tqn107-final-exam-2026-2027.pdf", "امتحانات سابقة"],
   ["عرب301", "رفيقة التفوق في عرب301.pdf", "https://thanawi-bh.web.app/group-files/arab301-rafeeqat-altafawoq.pdf", "ملخصات"],
   ["عرب301", "مراجعة عرب 301 - النهائي.pdf", "https://thanawi-bh.web.app/group-files/arab301-final-review.pdf", "ملخصات"],
   ["تقن107", "تسجيل الساعة الذهبية تقن107 — قسم الحاسوب بمدرسة التعاون", "https://moebh-my.sharepoint.com/:v:/g/personal/840804962_moe_bh/IQCFHfg8vHr0TJW8Dd6X4td1AfLN_NN5KzWtEmQ8iYT36xk?e=YO2mqg", "دروس الساعة الذهبية المسجلة"],
