@@ -1747,7 +1747,19 @@ function personAvatarSvg(a){
   +'<ellipse cx="26" cy="26" rx="4.6" ry="6.4" fill="#fff"'+o+'/><ellipse cx="38" cy="26" rx="4.6" ry="6.4" fill="#fff"'+o+'/><path d="M21.4 22c3-1.8 6.2-1.8 9.2 0M33.4 22c3-1.8 6.2-1.8 9.2 0" fill="#ffd2e2" stroke="#5b2d2d" stroke-width="1"/><circle cx="26" cy="28" r="2" fill="#17202a"/><circle cx="38" cy="28" r="2" fill="#17202a"/>'
   +'<path d="M23 34c3 6 15 6 18 0-1.6 5.4-5 8-9 8s-7.4-2.6-9-8z" fill="#6d0f16"'+o+'/><ellipse cx="32" cy="39.4" rx="5" ry="2.2" fill="#ff8fab"/><circle cx="19" cy="33" r="2.8" fill="#ff8fab" opacity=".8"/><circle cx="45" cy="33" r="2.8" fill="#ff8fab" opacity=".8"/>';
 }
+var IN_ANDROID_APP=/ThanawiBHAndroid/.test(navigator.userAgent||"");
+function accountProfile(){
+ if(!IN_ANDROID_APP)return null;
+ var a=storageGet("thanawi-account-profile",null);
+ return a&&(a.name||a.username)?a:null;
+}
 function studentProfile(){
+ var account=accountProfile();
+ if(IN_ANDROID_APP){
+  return account
+   ?{name:account.name||account.username||"",username:account.username||"",avatar:"sent-1",photo:account.photo||"",uid:account.uid||""}
+   :{name:"",username:"",avatar:"sent-1",photo:"",uid:""};
+ }
  var p=storageGet("thanawi-practice-profile",{name:"",avatar:"sent-1",photo:""});
  if(!p.photo&&!PERSON_AVATARS.some(function(a){return a.id===p.avatar}))p.avatar="sent-1";
  return p;
@@ -1843,6 +1855,15 @@ function podiumHtml(form){
 }
 function profileHtml(){
  var p=studentProfile();
+ if(IN_ANDROID_APP){
+  if(!accountProfile())return '<div class="profile-box compact"><div class="profile-row">'+avatarHtml(p,44)+
+   '<span class="profile-name">سجّل حسابك في التطبيق عشان يظهر اسمك وأفاتارك هنا.</span>'+
+   '<a class="btn ghost" href="index.html?account=signup">تسجيل الحساب</a></div></div>';
+  return '<div class="profile-box compact"><div class="profile-row">'+avatarHtml(p,44)+
+   '<span class="profile-name"><b>'+esc(p.name||"طالب")+'</b>'+
+   (p.username?'<small style="display:block;color:var(--muted)">@'+esc(p.username)+'</small>':"")+
+   '</span></div></div>';
+ }
  var html='<div class="profile-box compact"><div class="profile-row">'+avatarHtml(p,44)+
   '<input id="studentName" class="profile-name-input" type="text" maxlength="30" placeholder="اسمك" value="'+esc(p.name||"")+'" aria-label="الاسم">'+
   '<span class="avatar-options">';

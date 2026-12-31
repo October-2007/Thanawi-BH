@@ -358,6 +358,15 @@
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
     return { name: name, username: username, phone: phone, photo: pendingPhoto };
   }
+  function cacheAccountProfile(user, data) {
+    try {
+      if (!user || user.isAnonymous || !data) localStorage.removeItem("thanawi-account-profile");
+      else localStorage.setItem("thanawi-account-profile", JSON.stringify({
+        uid: user.uid || "", name: data.name || user.displayName || "",
+        username: data.username || "", photo: data.photo || ""
+      }));
+    } catch (e) {}
+  }
   function saveProfile(user, name) {
     return window.ThanawiDB.init().then(function (ctx) {
       var ref = ctx.db.collection("students").doc(user.uid);
@@ -383,7 +392,7 @@
         };
         if (!snap.exists) data.createdAt = now;
         else if (snap.data().createdAt) data.createdAt = snap.data().createdAt;
-        return ref.set(data).then(function () { return data; });
+        return ref.set(data).then(function () { cacheAccountProfile(user, data); return data; });
       });
     });
   }
@@ -732,7 +741,7 @@
       settingsSection.querySelector("#account-signout").addEventListener("click", function () {
         window.ThanawiDB.init().then(function (ctx) { return ctx.auth.signOut(); })
           .then(function () {
-            currentUser = null; profile = null; pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = "";
+            currentUser = null; profile = null; cacheAccountProfile(null, null); pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = "";
             document.dispatchEvent(new CustomEvent("thanawi-admin-signout"));
             renderSettingsSection(); renderMenuEntry();
           })
@@ -795,10 +804,11 @@
                 cleanTracks(profile.tracks).length ? profile.tracks : (profile.track ? [profile.track] : []));
             }
           }
+          if (profile) cacheAccountProfile(user, profile);
           renderSettingsSection(); renderMenuEntry();
         }).catch(function () { renderSettingsSection(); renderMenuEntry(); });
       } else {
-        profile = null;
+        profile = null; cacheAccountProfile(null, null);
         renderSettingsSection(); renderMenuEntry();
       }
     });
@@ -813,9 +823,10 @@
   /* طلب أنيق أول مرة: إذا الطالب ما اختار مستواه بعد، نطلب منه مرة وحدة */
   setTimeout(function () {
     try {
-      if (localStorage.getItem("thanawi-account-prompt") === "seen") return;
+      var wantsAccount = new URLSearchParams(location.search).get("account") === "signup";
+      if (!wantsAccount && localStorage.getItem("thanawi-account-prompt") === "seen") return;
       if (currentUser && !currentUser.isAnonymous) return;
-      if (loadPrefs().levels.length) return;
+      if (!wantsAccount && loadPrefs().levels.length) return;
       if (document.body.classList.contains("admin-editing")) return;
       var vote = document.getElementById("vote-prompt");
       if (vote && !vote.hidden) return;
