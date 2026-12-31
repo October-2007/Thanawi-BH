@@ -97,12 +97,13 @@
     '<span class="account-input"><input id="account-name" type="text" autocomplete="name" maxlength="60">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span></label>' +
     '<label class="account-field"><span id="account-email-label"></span>' +
-    '<span class="account-input"><input id="account-email" type="email" autocomplete="email" dir="ltr" placeholder="name@example.com">' +
+    '<span class="account-input account-input-ltr"><input id="account-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" placeholder="name@example.com">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span></label>' +
     '<label class="account-field"><span id="account-pass-label"></span>' +
-    '<span class="account-input"><input id="account-pass" type="password" autocomplete="new-password" minlength="6">' +
+    '<span class="account-input account-input-ltr"><input id="account-pass" type="password" autocomplete="new-password" minlength="6" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" placeholder="••••••••">' +
     '<button type="button" class="account-eye" id="account-eye" aria-label="إظهار كلمة المرور">' +
-    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></span></label>' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z"/><circle cx="12" cy="12" r="3"/></svg></button></span>' +
+    '<span class="account-field-hint" id="account-pass-hint"></span></label>' +
     '<div class="account-levels-wrap" id="account-levels-wrap">' +
     '<span class="account-levels-label" id="account-level-label"></span>' +
     '<div class="account-levels" id="account-levels" role="group"></div>' +
@@ -217,10 +218,15 @@
     el("account-or").style.display =
       step !== 1 || pendingGoogleUser || editingPrefs ? "none" : "";
     el("account-name-label").textContent = L("الاسم الكامل", "Full name");
-    el("account-name").placeholder = L("مثال: سارة أحمد", "e.g. Sara Ahmed");
+    el("account-name").placeholder = L("اسمك الكامل", "Your full name");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
     el("account-pass-label").textContent = L("كلمة المرور", "Password");
-    el("account-pass").placeholder = L("أحرف على الأقل 6", "At least 6 characters");
+    el("account-pass").placeholder = "••••••••";
+    el("account-pass-hint").textContent = signup
+      ? L("6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $",
+          "At least 6 characters — letters, numbers and symbols like ! @ # $")
+      : "";
+    el("account-pass-hint").style.display = signup ? "" : "none";
     el("account-pass").autocomplete = signup ? "new-password" : "current-password";
     el("account-submit").textContent = busy
       ? L("جارٍ…", "Working…")
@@ -336,7 +342,7 @@
     var map = {
       "auth/email-already-in-use": L("ذا البريد عنده حساب من قبل، سجّل دخولك.", "This email already has an account — sign in instead."),
       "auth/invalid-email": L("البريد مو صحيح، تأكد منه.", "That email looks invalid."),
-      "auth/weak-password": L("كلمة المرور قصيرة، خلها 6 أحرف على الأقل.", "Password is too short — at least 6 characters."),
+      "auth/weak-password": L("كلمة المرور قصيرة، خلها 6 أحرف على الأقل — حروف وأرقام ورموز.", "Password is too short — at least 6 characters, letters, numbers and symbols allowed."),
       "auth/wrong-password": L("كلمة المرور غلط.", "Wrong password."),
       "auth/user-not-found": L("ما لقينا حساب بذا البريد، أنشئ حساب جديد.", "No account with this email — create one."),
       "auth/invalid-credential": L("البريد أو كلمة المرور غلط.", "Email or password is incorrect."),
@@ -366,8 +372,8 @@
     var pass = el("account-pass").value;
     if (mode === "signup" && step === 1 && !pendingGoogleUser && !editingPrefs) {
       if (!name) return showError(L("اكتب اسمك الكامل.", "Enter your full name."));
-      if (!email || email.indexOf("@") === -1) return showError(L("اكتب بريدك الإلكتروني.", "Enter your email."));
-      if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل.", "Password must be at least 6 characters."));
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError(L("اكتب بريدك الإلكتروني صح، مثل name@example.com.", "Enter a valid email, like name@example.com."));
+      if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $.", "Password must be at least 6 characters — letters, numbers and symbols like ! @ # $ are allowed."));
       if (!isAdminEmail(email)) { step = 2; showError(""); render(); return; }
       // حساب الأدمن: تسجيل مباشر بلا خطوة تفضيلات
     }
@@ -386,8 +392,8 @@
       if (!name) return showError(L("اكتب اسمك الكامل.", "Enter your full name."));
       if (!sel.levels.length && !isAdminEmail(email)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
     }
-    if (!email || email.indexOf("@") === -1) return showError(L("اكتب بريدك الإلكتروني.", "Enter your email."));
-    if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل.", "Password must be at least 6 characters."));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showError(L("اكتب بريدك الإلكتروني صح، مثل name@example.com.", "Enter a valid email, like name@example.com."));
+    if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $.", "Password must be at least 6 characters — letters, numbers and symbols like ! @ # $ are allowed."));
     busy = true; showError(""); render();
     if (mode === "signup") afterSignup = true;
     window.ThanawiDB.init().then(function (ctx) {
