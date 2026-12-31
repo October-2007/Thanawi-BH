@@ -336,10 +336,16 @@
     if (busy || blocked()) return;
     noteOverride = "";
     if (inAndroidApp) {
-      if (window.ThanawiApp && window.ThanawiApp.enableNotifications) window.ThanawiApp.enableNotifications();
-      syncPrefs();
-      localStorage.setItem("thanawi-notify", "on");
-      render(true);
+      if (isOn) {
+        localStorage.setItem("thanawi-notify", "off");
+        if (window.ThanawiApp && window.ThanawiApp.disableNotifications) window.ThanawiApp.disableNotifications();
+        render(false);
+      } else {
+        localStorage.setItem("thanawi-notify", "on");
+        if (window.ThanawiApp && window.ThanawiApp.enableNotifications) window.ThanawiApp.enableNotifications();
+        syncPrefs();
+        render(true);
+      }
       return;
     }
     busy = true;

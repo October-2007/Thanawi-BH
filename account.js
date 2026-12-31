@@ -411,8 +411,12 @@
       applyPrefs(data.levels, data.tracks);
       if (afterSignup) {
         afterSignup = false;
-        try { localStorage.setItem("thanawi-notify", "on"); } catch (e) {}
-        if (window.ThanawiApp && ThanawiApp.enableNotifications) ThanawiApp.enableNotifications();
+        try {
+          if (localStorage.getItem("thanawi-notify") !== "off") {
+            localStorage.setItem("thanawi-notify", "on");
+            if (window.ThanawiApp && ThanawiApp.enableNotifications) ThanawiApp.enableNotifications();
+          }
+        } catch (e) {}
         document.dispatchEvent(new CustomEvent("thanawi-prefs-changed", { detail: loadPrefs() }));
         close();
       } else {
