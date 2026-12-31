@@ -67,6 +67,7 @@
   var pendingName = "";
   var pendingUsername = "";
   var pendingPhone = "";
+  var pendingPhoto = "";
   var step = 1; // 1 تسجيل الحساب، 2 التفضيلات، 3 استئذان الإشعارات
   var editingPrefs = false;
   var afterSignup = false;
@@ -97,6 +98,13 @@
     '<button type="button" id="account-tab-signup" role="tab"></button>' +
     '<button type="button" id="account-tab-login" role="tab"></button></div>' +
     '<form id="account-form" novalidate>' +
+    '<div class="account-avatar-field" id="account-avatar-field">' +
+    '<label class="account-avatar-picker" id="account-avatar-picker">' +
+    '<span class="account-avatar-preview" id="account-avatar-preview">' +
+    '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>' +
+    '<img id="account-avatar-img" alt="" hidden></span>' +
+    '<span class="account-avatar-text"><strong id="account-avatar-label"></strong><small id="account-avatar-hint"></small></span>' +
+    '<input id="account-avatar" type="file" accept="image/*" hidden></label></div>' +
     '<label class="account-field" id="account-name-field"><span id="account-name-label"></span>' +
     '<span class="account-input"><input id="account-name" type="text" autocomplete="name" maxlength="60">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span></label>' +
@@ -215,6 +223,7 @@
     el("account-tab-signup").classList.toggle("active", signup);
     el("account-tab-login").classList.toggle("active", !signup);
     var identityStep = signup && !editingPrefs && step === 2 && !!(pendingGoogleUser || pendingRegisteredUser);
+    el("account-avatar-field").style.display = identityStep ? "" : "none";
     el("account-name-field").style.display = identityStep ? "" : "none";
     el("account-username-field").style.display = identityStep ? "" : "none";
     el("account-phone-field").style.display = identityStep ? "" : "none";
@@ -230,6 +239,10 @@
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
     el("account-or").style.display =
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
+    el("account-avatar-label").textContent = L("الأفاتار (اختياري)", "Avatar (optional)");
+    el("account-avatar-hint").textContent = pendingPhoto ? L("اضغط لتغيير الصورة", "Tap to change photo") : L("اضغط لإضافة صورة", "Tap to add a photo");
+    el("account-avatar-img").hidden = !pendingPhoto;
+    if (pendingPhoto) el("account-avatar-img").src = pendingPhoto;
     el("account-name-label").textContent = L("الاسم", "Name");
     el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
     el("account-username-label").textContent = L("اسم المستخدم", "Username");
@@ -293,6 +306,36 @@
     p.focus();
   });
 
+  el("account-avatar").addEventListener("change", function () {
+    var file = this.files && this.files[0];
+    this.value = "";
+    if (!file) return;
+    if (!/^image\//.test(file.type || "")) return showError(L("اختر صورة للأفاتار.", "Choose an image for your avatar."));
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      try {
+        var size = 256;
+        var canvas = document.createElement("canvas");
+        canvas.width = size; canvas.height = size;
+        var ctx = canvas.getContext("2d");
+        var side = Math.min(img.naturalWidth, img.naturalHeight);
+        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
+        pendingPhoto = canvas.toDataURL("image/jpeg", 0.82);
+        if (pendingPhoto.length > 120000) pendingPhoto = canvas.toDataURL("image/jpeg", 0.62);
+        showError(""); render();
+      } catch (e) {
+        showError(L("ما قدرنا نقرأ الصورة، جرّب صورة ثانية.", "Could not read that image — try another one."));
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      showError(L("ما قدرنا نقرأ الصورة، جرّب صورة ثانية.", "Could not read that image — try another one."));
+    };
+    img.src = url;
+  });
+
   /* ---------- ربط المستوى بالإشعارات ---------- */
   function applyPrefs(levels, tracks) {
     var prefs = { levels: cleanLevels(levels), tracks: cleanTracks(tracks) };
@@ -313,7 +356,7 @@
     if (name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
     if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
-    return { name: name, username: username, phone: phone };
+    return { name: name, username: username, phone: phone, photo: pendingPhoto };
   }
   function saveProfile(user, name) {
     return window.ThanawiDB.init().then(function (ctx) {
@@ -326,6 +369,7 @@
           email: (user.email || "").slice(0, 120),
           username: (pendingUsername || (snap.exists ? snap.data().username : "") || "").slice(0, 20),
           phone: (pendingPhone || (snap.exists ? snap.data().phone : "") || "").slice(0, 20),
+          photo: (pendingPhoto || (snap.exists ? snap.data().photo : "") || "").slice(0, 120000),
           role: admin ? "admin" : "student",
           // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
           levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
@@ -435,7 +479,7 @@
       if (pass.length < 6) return showError(L("كلمة المرور 6 أحرف على الأقل — حروف وأرقام ورموز مثل ! @ # $.", "Password must be at least 6 characters — letters, numbers and symbols like ! @ # $ are allowed."));
       busy = true; showError(""); render();
       return createEmailAccount("", email, pass).then(function (user) {
-        pendingRegisteredUser = user; pendingName = ""; pendingUsername = ""; pendingPhone = ""; currentUser = user;
+        pendingRegisteredUser = user; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; currentUser = user;
         step = 2; busy = false; showError(""); render();
         renderSettingsSection(); renderMenuEntry();
         setTimeout(function () { el("account-name").focus(); }, 60);
@@ -446,14 +490,14 @@
     if (pendingGoogleUser || pendingRegisteredUser || editingPrefs) {
       if ((pendingGoogleUser || pendingRegisteredUser) && !editingPrefs) {
         if (identity.error) return showError(identity.error);
-        pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone;
+        pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone; pendingPhoto = identity.photo || "";
       }
       if (!sel.levels.length && !isAdmin(pendingGoogleUser || pendingRegisteredUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
       busy = true; showError(""); render();
       var pending = pendingGoogleUser || pendingRegisteredUser || currentUser;
       if (pendingGoogleUser || pendingRegisteredUser) afterSignup = true;
       return finish(pending, pendingName).then(function () {
-        pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; editingPrefs = false; if (step !== 3) step = 1; busy = false; render();
+        pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; pendingPhoto = ""; editingPrefs = false; if (step !== 3) step = 1; busy = false; render();
       }).catch(function (err) {
         busy = false; showError(friendlyError(err)); render();
       });
@@ -656,7 +700,9 @@
         : [lv, tr].filter(Boolean).join(" · ");
       settingsSection.innerHTML =
         "<h3>" + esc(L("حسابك", "Your account")) + "</h3>" +
-        '<div class="settings-row account-row"><span class="settings-row-icon" aria-hidden="true">' + USER_ICON + "</span>" +
+        '<div class="settings-row account-row"><span class="settings-row-icon account-settings-avatar" aria-hidden="true">' +
+        (profile && /^data:image\/(jpeg|png|webp);base64,/.test(profile.photo || "")
+          ? '<img src="' + esc(profile.photo) + '" alt="">' : USER_ICON) + "</span>" +
         '<span class="settings-row-text"><strong>' + esc(nm) + "</strong><small>" +
         esc(sub + (profile && profile.username ? " · @" + profile.username : "")) + "</small></span></div>" +
         '<div class="account-settings-actions">' +
@@ -686,7 +732,7 @@
       settingsSection.querySelector("#account-signout").addEventListener("click", function () {
         window.ThanawiDB.init().then(function (ctx) { return ctx.auth.signOut(); })
           .then(function () {
-            currentUser = null; profile = null; pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = "";
+            currentUser = null; profile = null; pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = "";
             document.dispatchEvent(new CustomEvent("thanawi-admin-signout"));
             renderSettingsSection(); renderMenuEntry();
           })

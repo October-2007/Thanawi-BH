@@ -398,9 +398,11 @@ service cloud.firestore {
         && d.email is string && d.email.size() <= 120
         && d.email == request.auth.token.email
         && d.track in ['', 'a', 'b', 'lit', 'chem', 'phys', 'com']
-        && d.keys().hasOnly(['name', 'email', 'username', 'phone', 'role', 'level', 'track', 'levels', 'tracks', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['name', 'email', 'username', 'phone', 'photo', 'role', 'level', 'track', 'levels', 'tracks', 'createdAt', 'updatedAt'])
         && (!('username' in d) || (d.username is string && d.username.size() <= 20))
         && (!('phone' in d) || (d.phone is string && d.phone.size() <= 20))
+        && (!('photo' in d) || (d.photo is string && d.photo.size() <= 120000
+          && (d.photo == '' || d.photo.matches('data:image/(jpeg|png|webp);base64,.*'))))
         && (!('levels' in d) || (d.levels is list && d.levels.size() <= 3))
         && (!('tracks' in d) || (d.tracks is list && d.tracks.size() <= 6))
         && (
