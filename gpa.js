@@ -85,14 +85,22 @@
       }
     }
   } catch (e) {}
-  if (!state.sem) state.sem = 1;
-  function trackValid() { return PLAN[state.level].tracks.some(function (t) { return t[0] === state.track; }); }
-  if (!trackValid()) state.track = PLAN[state.level].tracks[0][0];
+  // إصلاح حالة محفوظة خربانة: ضغط زر الفصل كان يحوّل المستوى إلى NaN وينحفظ null،
+  // فتنهار الحاسبة قبل الرسم وتطلع فاضية. نرجّع أي قيمة غير صالحة لافتراضيها.
+  state.level = [1, 2, 3].indexOf(Number(state.level)) >= 0 ? Number(state.level) : 1;
+  state.sem = [1, 2].indexOf(Number(state.sem)) >= 0 ? Number(state.sem) : 1;
+  if (!state.levels || typeof state.levels !== "object") state.levels = {};
+  if (!state.seeded || typeof state.seeded !== "object") state.seeded = {};
+  if (!state.deletedAll || typeof state.deletedAll !== "object") state.deletedAll = {};
+  if (!Array.isArray(state.oldSemesters) || !state.oldSemesters.length) state.oldSemesters = [{ gpa: "", hours: "" }];
+  function tracksOf(level) { return (PLAN[level] && PLAN[level].tracks) || []; }
+  function trackValid() { return tracksOf(state.level).some(function (t) { return t[0] === state.track; }); }
+  if (!trackValid() && tracksOf(state.level).length) state.track = tracksOf(state.level)[0][0];
   function comboKey() { return state.level + "-" + state.sem + "-" + state.track; }
   // ترحيل صفوف النسخة السابقة (حسب المستوى بس) لأول تقسيم من ذاك المستوى
   [1,2,3].forEach(function (lv) {
-    if (Array.isArray(state.levels[lv]) && state.levels[lv].length) {
-      var k = lv + "-1-" + PLAN[lv].tracks[0][0];
+    if (Array.isArray(state.levels[lv]) && state.levels[lv].length && tracksOf(lv).length) {
+      var k = lv + "-1-" + tracksOf(lv)[0][0];
       if (!state.levels[k]) state.levels[k] = state.levels[lv];
     }
     delete state.levels[lv];
@@ -101,7 +109,9 @@
     var k = comboKey();
     if (!state.seeded) state.seeded = {};
     var plan = planSubjects(state.level, state.sem, state.track);
-    if (!state.seeded[k]) {
+    if (!plan.length) plan = subjectsOf(state.level).map(function (c) { return { code: c, hours: hoursOf(c), type: "" }; });
+    // تقسيم انزرع فاضيًا من حالة خربانة يرجع ينزرع، إلا إذا الطالب حذف مواده كلها بنفسه
+    if (!state.seeded[k] || (!state.deletedAll[k] && !(state.levels[k] || []).length && plan.length)) {
       var prev = state.levels[k] || [];
       var byName = {};
       prev.forEach(function (r) { byName[r.name] = r; });
@@ -159,16 +169,16 @@
     });
   }
   function render() {
-    document.querySelectorAll(".gpa-level").forEach(function (b) {
+    document.querySelectorAll(".gpa-level[data-level]").forEach(function (b) {
       b.classList.toggle("active", Number(b.dataset.level) === state.level);
     });
-    document.querySelectorAll(".gpa-sem").forEach(function (b) {
+    document.querySelectorAll(".gpa-sem[data-sem]").forEach(function (b) {
       b.classList.toggle("active", Number(b.dataset.sem) === state.sem);
     });
     var trackBox = document.getElementById("gpa-tracks");
     if (trackBox) {
       trackBox.innerHTML = "";
-      PLAN[state.level].tracks.forEach(function (t) {
+      tracksOf(state.level).forEach(function (t) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "gpa-level" + (t[0] === state.track ? " active" : "");
@@ -201,21 +211,24 @@
       grade.value = r.grade;
       grade.addEventListener("input", function () { rows()[i].grade = grade.value; save(); update(); });
       row.querySelector(".gpa-del").addEventListener("click", function () {
-        rows().splice(i, 1); save(); render();
+        rows().splice(i, 1);
+        if (!rows().length) state.deletedAll[comboKey()] = true;
+        save(); render();
       });
       list.appendChild(row);
     });
     renderOld();
     update();
   }
-  document.querySelectorAll(".gpa-level").forEach(function (b) {
+  // أزرار المستوى بس: أزرار الفصل تحمل نفس الكلاس، وربطها هنا كان يخرب المستوى
+  document.querySelectorAll(".gpa-level[data-level]").forEach(function (b) {
     b.addEventListener("click", function () {
       state.level = Number(b.dataset.level);
-      if (!trackValid()) state.track = PLAN[state.level].tracks[0][0];
+      if (!trackValid() && tracksOf(state.level).length) state.track = tracksOf(state.level)[0][0];
       save(); render();
     });
   });
-  document.querySelectorAll(".gpa-sem").forEach(function (b) {
+  document.querySelectorAll(".gpa-sem[data-sem]").forEach(function (b) {
     b.addEventListener("click", function () { state.sem = Number(b.dataset.sem); save(); render(); });
   });
   document.getElementById("gpa-add").addEventListener("click", function () {
@@ -223,6 +236,7 @@
     var hoursEl = document.getElementById("gpa-custom-hours");
     var name = nameEl.value.trim();
     if (!name || isPicked(name)) { nameEl.focus(); return; }
+    delete state.deletedAll[comboKey()];
     rows().push({ name: name, hours: SUBJECT_HOURS[name] !== undefined ? SUBJECT_HOURS[name] : hoursEl.value, grade: "" });
     nameEl.value = ""; hoursEl.value = "";
     save(); render();
@@ -231,6 +245,7 @@
   });
   document.getElementById("gpa-clear").addEventListener("click", function () {
     if (state.seeded) delete state.seeded[comboKey()];
+    if (state.deletedAll) delete state.deletedAll[comboKey()];
     state.levels[comboKey()] = [];
     state.oldSemesters = [{ gpa: "", hours: "" }];
     save(); render();
