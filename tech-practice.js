@@ -2025,12 +2025,15 @@ function renderLevels(){
  document.getElementById("levels").innerHTML=levels.map(function(x){return '<button class="level'+(levelFilter===x[0]?" active":"")+'" data-level="'+x[0]+'">'+x[1]+"</button>"}).join("");
  Array.prototype.forEach.call(document.querySelectorAll("[data-level]"),function(b){b.onclick=function(){levelFilter=+b.getAttribute("data-level");renderLevels();renderSubjects()}});
 }
+/* عدّادات جاهزة عشان تطلع المواد فورًا دون حساب بنك كل مادة عند الدخول */
+var SUBJECT_COUNTS={"اجا102":479,"اسر102":187,"انج101":430,"انج102":287,"بدن101":190,"تقن106":53,"تقن107":368,"تقن108":102,"حيا102":305,"دين101":282,"ريض151":310,"ريض152":241,"عرب101":142,"عرب102":147,"فيز102":239,"قصد101":175,"كيم102":222,"وطن101":299,"بدن201":133,"دين302":91,"ادر111":170,"مال111":139,"اجا210":311,"اجا212":0,"اسر211":80,"انج201":260,"انج217":264,"انر215":0,"انس211":45,"تام211":92,"تقن221":176,"تلم211":0,"جود210":62,"حيا210":0,"حيا211":333,"حيا215":217,"دين201":241,"ريض253":233,"ريض261":199,"عرب201":82,"عرب213":60,"فنو211":80,"فيز210":319,"فيز217":294,"قصد211":98,"كيم211":221,"وطن201":138,"بدن301":158,"سفر324":48,"دين204":52,"عرب202":45,"انج202":51,"اجا203":52,"عرب214":48,"اجا211":34,"دين216":45,"اسر212":45,"حيا217":42,"كيم214":42,"جيو211":42,"فيز218":42,"ريض262":55,"كيم216":41,"فيز219":42,"ريض263":55,"ادر213":42,"محا111":47,"قان322":42,"اجا103":157,"اجا221":78,"ادر215":90,"انج218":77,"بنك211":60,"عرب221":87,"محا212":173,"اجا312":58,"انج301":251,"انس311":42,"بدن313":52,"حيا311":0,"حيا316":291,"دين301":128,"ريض362":347,"ريض364":267,"ريض365":320,"عرب301":81,"فيز311":332,"فيز312":349,"قصد312":123,"كيم315":238,"كيم317":141,"وطن301":181,"عرب302":61,"بدن212":48,"علم202":39,"انج302":47,"عرب222":47,"دين326":48,"اجا213":54,"انس213":48,"عرب311":42,"ريض352":42,"حيا317":42,"كيم318":42,"ريض366":48,"بدن311":48,"فيز313":42,"فيز324":42,"حيا318":42,"مال316":48,"محا213":27,"ريض363":40,"انج225":33};
 function renderSubjects(){
  var q=norm(document.getElementById("subjectSearch").value);
  var list=PRACTICE_SUBJECTS.filter(function(s){return(!levelFilter||s.level===levelFilter)&&(!q||norm(s.code).indexOf(q)>=0)});
  document.getElementById("subjects").innerHTML=list.map(function(s){
-  var count=baseQuestionPool(s).length;
-  return '<button class="subject'+(s.code===selectedCode?" active":"")+(s.sourced?"":" no-source")+'" data-subject="'+esc(s.code)+'">'+esc(s.code)+"<small>"+(s.sourced?count+" سؤال":"لا أسئلة بعد")+"</small></button>";
+  var count=SUBJECT_COUNTS[s.code]!=null?SUBJECT_COUNTS[s.code]:baseQuestionPool(s).length;
+  var hasQ=s.sourced||count>0;if(hasQ)s.sourced=true;
+  return '<button class="subject'+(s.code===selectedCode?" active":"")+(hasQ?"":" no-source")+'" data-subject="'+esc(s.code)+'">'+esc(s.code)+"<small>"+(hasQ?count+" سؤال":"لا أسئلة بعد")+"</small></button>";
  }).join("")||'<p class="empty">ما لقيت مادة بهذا البحث.</p>';
  Array.prototype.forEach.call(document.querySelectorAll("[data-subject]"),function(b){b.onclick=function(){selectSubject(b.getAttribute("data-subject"),true)}});
 }
@@ -2483,6 +2486,24 @@ function init(){
  document.getElementById("subjectSearch").addEventListener("input",renderSubjects);
  renderSubjects();selectSubject(selectedCode);renderNotebook();
  setPage(currentPage,false);
+ loadDeepBank();
+}
+/* بنك الأسئلة الكبير يتحمّل بالخلفية بعد ما تطلع المواد جاهزة، مو يحجب الصفحة */
+var deepBankLoading=false;
+function loadDeepBank(){
+ if(deepBankLoading||typeof DEEP_MCQ_DATA!=="undefined")return;
+ deepBankLoading=true;
+ var sc=document.createElement("script");
+ sc.src="deep-mcq-data.js?v=202612302500";
+ sc.onload=function(){
+  missionsCache={};basePoolCache={};
+  var has={};DEEP_MCQ_DATA.forEach(function(q){has[q.subject]=1});
+  PRACTICE_SUBJECTS.forEach(function(s){if(has[s.code])s.sourced=true});
+  renderSubjects();
+  if(selectedCode&&subjectByCode(selectedCode))selectSubject(selectedCode);
+  renderNotebook();setPage(currentPage,false);
+ };
+ document.body.appendChild(sc);
 }
 if(typeof document!=="undefined"){if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",init);else init()}
 if(typeof module!=="undefined"&&module.exports){module.exports={EXACT:EXACT,missionsFor:missionsFor,allMissions:allMissions,checkStep:checkStep,evaluateMission:evaluateMission,questionPool:questionPool,poolCounts:poolCounts,buildExam:buildExam,buildExamByIds:buildExamByIds,bankCounts:bankCounts,baseQuestionPool:baseQuestionPool,questionHistory:questionHistory,markQuestionsSeen:markQuestionsSeen,recordQuestionResult:recordQuestionResult,recordFormResults:recordFormResults,norm:norm,cloze:cloze,examUnits:examUnits,selectedUnitIds:selectedUnitIds,isEquationStep:isEquationStep,correctAnswerFor:correctAnswerFor,answerRevealHtml:answerRevealHtml,solutionSteps:solutionSteps,detailedSolutionHtml:detailedSolutionHtml,sourcePlaceHtml:sourcePlaceHtml,acceptedForms:acceptedForms,isWrittenStep:isWrittenStep,checkExact:checkExact,equivalentTextAnswer:equivalentTextAnswer,canGoPage:canGoPage,setPage:setPage,examPrompt:examPrompt,QTYPE_LABELS:QTYPE_LABELS,EXAM_TYPES:EXAM_TYPES,isCircleQuestion:isCircleQuestion,isTrueFalseQuestion:isTrueFalseQuestion,isChoiceQuestion:isChoiceQuestion,isEnumerateStep:isEnumerateStep,enumerateAnswers:enumerateAnswers,sourceToggleHtml:sourceToggleHtml,wrongStepsFor:wrongStepsFor,buildRetryExam:buildRetryExam,mistakes:mistakes,examKeyOf:examKeyOf,examLabelOf:examLabelOf,recordLeaderboard:recordLeaderboard,examStandings:examStandings,examEntryFor:examEntryFor,podiumHtml:podiumHtml,englishPromptText:englishPromptText,normalizeEnglishStep:normalizeEnglishStep}}
