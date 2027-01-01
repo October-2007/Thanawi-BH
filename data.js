@@ -103,6 +103,8 @@ const EXAMS = [
 
 const LINKS = {
   channel: "https://whatsapp.com/channel/0029VbDcZgk5q08ltaKJAf0Z",
+  allSummaries: "https://drive.google.com/drive/folders/1VsCwEocnBuBh8ww6U0cv-FrQFBZW_BbF?usp=drive_link",
+  allExams: "https://drive.google.com/drive/mobile/folders/1TYsMrso5gZX27ZBSN6dal7-VAviO-II3?usp=sharing",
   lessonPlans: "https://www.edunet.bh/Econtent/LessonsGuide",
   almanahjPlans: "https://almanahj.com/bh/id=16102",
   adminWhats1: "+973 3919 0923",
