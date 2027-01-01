@@ -259,9 +259,7 @@
     // أول شي تسجيل الحساب، بعدين التفضيلات. حساب الأدمن ما له تفضيلات.
     el("account-levels-wrap").style.display =
       signup && step !== 3 && (step === 2 || pendingGoogleUser || pendingRegisteredUser || editingPrefs) &&
-      !isAdmin(pendingGoogleUser || pendingRegisteredUser) &&
-      !isPhoneAdmin(el("account-phone").value) &&
-      !(profile && isPhoneAdmin(profile.phone)) ? "" : "none";
+      !isAdmin(pendingGoogleUser || pendingRegisteredUser) ? "" : "none";
     el("account-email").closest(".account-field").style.display =
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
     el("account-pass").closest(".account-field").style.display =
@@ -283,8 +281,8 @@
       var phoneAdminNow = identityStep && isPhoneAdmin(el("account-phone").value);
       adminHint.hidden = !phoneAdminNow;
       adminHint.textContent = phoneAdminNow
-        ? L("تعرفنا عليك — ذا رقم أدمن، وبتتميّز بشارة أدمن في حسابك. بس اسم المستخدم إلزامي عليك، وما تختار صفًا ولا تخصصًا معيّنًا.",
-            "We recognize you — that is an admin number, and your account will carry an admin badge. Only a username is required — no grade or track to pick.")
+        ? L("تعرفنا عليك — ذا رقم أدمن، وبتتميّز بشارة أدمن في حسابك. بس اسم المستخدم إلزامي عليك.",
+            "We recognize you — that is an admin number, and your account will carry an admin badge. Only a username is required.")
         : "";
     }
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
@@ -485,12 +483,13 @@
               photo: (pendingPhoto || old.photo || "").slice(0, 120000),
               role: admin ? "admin" : "student",
               // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
-              /* أدمن الرقم: بس اسم المستخدم إلزامي، وما يختار صفًا ولا تخصصًا معيّنًا */
-              levels: (admin || phoneAdmin) ? [] : (sel.levels.length ? sel.levels.slice()
+              /* أدمن الرقم: بس اسم المستخدم إلزامي، الصف والتخصص اختياريان */
+              levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
+                : phoneAdmin ? []
                 : cleanLevels(old.levels).length
                   ? cleanLevels(old.levels)
                   : [old.level ? old.level : 1]),
-              tracks: (admin || phoneAdmin) ? [] : sel.tracks.slice(),
+              tracks: admin ? [] : sel.tracks.slice(),
               level: admin ? 0 : (sel.levels[0] || old.level || 1),
               track: admin ? "" : (sel.tracks[0] || ""),
               updatedAt: now
@@ -530,8 +529,7 @@
     }
     return saveProfile(user, name).then(function (data) {
       profile = data;
-      if (isPhoneAdmin(data.phone)) applyPrefs([], []);
-      else applyPrefs(data.levels, data.tracks);
+      applyPrefs(data.levels, data.tracks);
       if (afterSignup) {
         afterSignup = false;
         try {
@@ -940,7 +938,7 @@
             profile = snap.data(); applyPrefs([], []);
           } else if (snap.exists) {
             profile = snap.data();
-            if (isPhoneAdmin(profile.phone)) {
+            if (isPhoneAdmin(profile.phone) && !cleanLevels(profile.levels).length) {
               applyPrefs([], []);
             } else if (cleanLevels(profile.levels).length || profile.level) {
               applyPrefs(cleanLevels(profile.levels).length ? profile.levels : [profile.level],
