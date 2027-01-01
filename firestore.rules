@@ -398,9 +398,25 @@ service cloud.firestore {
         && d.email is string && d.email.size() <= 120
         && d.email == request.auth.token.email
         && d.track in ['', 'a', 'b', 'lit', 'chem', 'phys', 'com']
-        && d.keys().hasOnly(['name', 'email', 'username', 'phone', 'photo', 'role', 'level', 'track', 'levels', 'tracks', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['name', 'email', 'username', 'pendingUsername',
+          'usernameChangeRequestedAt', 'usernameChangeEffectiveAt',
+          'usernameChangedAt', 'phone', 'photo', 'role', 'level', 'track',
+          'levels', 'tracks', 'createdAt', 'updatedAt'])
         && (!('username' in d) || (d.username is string
           && (d.username == '' || d.username.matches('^[a-z0-9_.]{3,20}$'))))
+        && (!('pendingUsername' in d) || (d.pendingUsername is string
+          && (d.pendingUsername == ''
+            || d.pendingUsername.matches('^[a-z0-9_.]{3,20}$'))
+          && d.pendingUsername != d.get('username', '')))
+        && (!('usernameChangeRequestedAt' in d)
+          || d.usernameChangeRequestedAt == null
+          || d.usernameChangeRequestedAt is timestamp)
+        && (!('usernameChangeEffectiveAt' in d)
+          || d.usernameChangeEffectiveAt == null
+          || d.usernameChangeEffectiveAt is timestamp)
+        && (!('usernameChangedAt' in d)
+          || d.usernameChangedAt == null
+          || d.usernameChangedAt is timestamp)
         && (!('phone' in d) || (d.phone is string && d.phone.size() <= 20))
         && (!('photo' in d) || (d.photo is string && d.photo.size() <= 120000
           && (d.photo == '' || d.photo.matches('data:image/(jpeg|png|webp);base64,.*'))))
@@ -426,6 +442,76 @@ service cloud.firestore {
         || (existsAfter(/databases/$(database)/documents/usernames/$(username))
           && getAfter(/databases/$(database)/documents/usernames/$(username)).data.uid == uid);
     }
+    function studentAfter(uid) {
+      return getAfter(/databases/$(database)/documents/students/$(uid)).data;
+    }
+    function usernameBelongsAfter(uid, username) {
+      return existsAfter(/databases/$(database)/documents/students/$(uid))
+        && (studentAfter(uid).get('username', '') == username
+          || studentAfter(uid).get('pendingUsername', '') == username);
+    }
+    // تغيير اسم المستخدم (2027-01-01 بطلب Sayed): «اسم المستخدم يتغير
+    // بعد اسبوعين من الطلب». أول اسم عند إنشاء الحساب يتفعّل مباشرة.
+    // تغيير اسم موجود ينحفظ طلبًا معلّقًا محجوزًا، والحالي يضل شغال،
+    // وما يتفعّل الجديد إلا بعد أسبوعين من وقت الطلب على الخادم.
+    function validUsernameCreate(d) {
+      return d.get('pendingUsername', '') == ''
+        && d.get('usernameChangeRequestedAt', null) == null
+        && d.get('usernameChangeEffectiveAt', null) == null;
+    }
+    function validUsernameUpdate() {
+      let old = resource.data;
+      let d = request.resource.data;
+      return (
+        // الاسم الحالي ما تغيّر: الطلب يضل مثل ما هو، أو ينلغي،
+        // أو يتبدّل بطلب جديد يبدأ عدّاد أسبوعين من الحين.
+        (d.get('username', '') == old.get('username', '')
+          && d.get('usernameChangedAt', null) == old.get('usernameChangedAt', null)
+          && (
+            (d.get('pendingUsername', '') == old.get('pendingUsername', '')
+              && d.get('usernameChangeRequestedAt', null)
+                   == old.get('usernameChangeRequestedAt', null)
+              && d.get('usernameChangeEffectiveAt', null)
+                   == old.get('usernameChangeEffectiveAt', null))
+            || (d.get('pendingUsername', '') == ''
+              && d.get('usernameChangeRequestedAt', null) == null
+              && d.get('usernameChangeEffectiveAt', null) == null)
+            || (old.get('username', '') != ''
+              && d.get('pendingUsername', '') != ''
+              && d.get('pendingUsername', '') != old.get('pendingUsername', '')
+              && d.get('usernameChangeRequestedAt', null) == request.time
+              && d.get('usernameChangeEffectiveAt', null) is timestamp
+              && d.get('usernameChangeEffectiveAt', null)
+                   >= request.time + duration.value(14, 'd')
+              && d.get('usernameChangeEffectiveAt', null)
+                   <= request.time + duration.value(15, 'd'))
+          ))
+        // أول اسم مستخدم لحساب ما كان عنده اسم: يتفعّل مباشرة.
+        || (old.get('username', '') == '' && d.get('username', '') != ''
+          && d.get('pendingUsername', '') == ''
+          && d.get('usernameChangeRequestedAt', null) == null
+          && d.get('usernameChangeEffectiveAt', null) == null
+          && d.get('usernameChangedAt', null) == request.time)
+        // تفعيل الطلب المعلّق بعد ما يمر أسبوعان من طلبه، مع إمكان
+        // طلب اسم ثالث بنفس الحفظ فيبدأ له عدّاد أسبوعين جديد.
+        || (old.get('username', '') != ''
+          && d.get('username', '') == old.get('pendingUsername', '')
+          && old.get('usernameChangeEffectiveAt', null) is timestamp
+          && old.get('usernameChangeEffectiveAt', null) <= request.time
+          && d.get('usernameChangedAt', null) == request.time
+          && ((d.get('pendingUsername', '') == ''
+              && d.get('usernameChangeRequestedAt', null) == null
+              && d.get('usernameChangeEffectiveAt', null) == null)
+            || (d.get('pendingUsername', '') != ''
+              && d.get('pendingUsername', '') != d.get('username', '')
+              && d.get('usernameChangeRequestedAt', null) == request.time
+              && d.get('usernameChangeEffectiveAt', null) is timestamp
+              && d.get('usernameChangeEffectiveAt', null)
+                   >= request.time + duration.value(14, 'd')
+              && d.get('usernameChangeEffectiveAt', null)
+                   <= request.time + duration.value(15, 'd'))))
+      );
+    }
     match /usernames/{username} {
       allow get: if signedIn();
       allow list: if isAdmin();
@@ -435,9 +521,12 @@ service cloud.firestore {
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time
-        && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'updatedAt']);
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'updatedAt'])
+        && usernameBelongsAfter(request.auth.uid, username);
       allow update: if false;
-      allow delete: if isOwner(resource.data.uid) || isAdmin();
+      allow delete: if isAdmin()
+        || (isOwner(resource.data.uid)
+          && !usernameBelongsAfter(request.auth.uid, username));
     }
 
     match /students/{uid} {
@@ -446,16 +535,19 @@ service cloud.firestore {
       allow create: if isOwner(uid)
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && validStudent(request.resource.data)
+        && validUsernameCreate(request.resource.data)
         && usernameReserved(uid, request.resource.data.get('username', ''))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isOwner(uid)
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && validStudent(request.resource.data)
+        && validUsernameUpdate()
         && usernameReserved(uid, request.resource.data.get('username', ''))
+        && usernameReserved(uid, request.resource.data.get('pendingUsername', ''))
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
-      allow delete: if isOwner(uid) || isAdmin();
+      allow delete: if isAdmin();
     }
 
     // أي مجموعة أخرى مغلقة تمامًا.

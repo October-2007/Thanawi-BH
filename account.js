@@ -70,6 +70,9 @@
   var pendingPhoto = "";
   var step = 1; // 1 تسجيل الحساب، 2 التفضيلات، 3 استئذان الإشعارات
   var editingPrefs = false;
+  var editIdentity = null; // بيانات صريحة من صفحة تعديل معلومات الحساب
+  var applyingUsernameChange = false;
+  var pendingUsernameChangeRequest = false;
   var afterSignup = false;
   function isAdminEmail(email) {
     return !!(window.ThanawiDB && ThanawiDB.isAdminEmailAddress &&
@@ -106,6 +109,35 @@
     var d = normalizePhone(phone);
     return !!d && adminPhones().indexOf(d) !== -1;
   }
+  function cleanUsername(v) {
+    return String(v || "").trim().replace(/^@+/, "").toLowerCase().slice(0, 20);
+  }
+  function timestampMs(v) {
+    if (!v) return 0;
+    if (typeof v.toMillis === "function") return v.toMillis();
+    if (typeof v.toDate === "function") return v.toDate().getTime();
+    if (typeof v.seconds === "number") return v.seconds * 1000;
+    var n = Number(v);
+    return isFinite(n) ? n : 0;
+  }
+  function usernameChangeDate(v) {
+    var ms = timestampMs(v);
+    if (!ms) return "";
+    try {
+      return new Intl.DateTimeFormat(lang() === "en" ? "en-GB" : "ar-BH", {
+        timeZone: "Asia/Bahrain", day: "numeric", month: "long", year: "numeric"
+      }).format(new Date(ms));
+    } catch (e) { return new Date(ms).toLocaleDateString(); }
+  }
+  function pendingUsernameText(data) {
+    var pending = cleanUsername(data && data.pendingUsername);
+    if (!pending) return "";
+    var date = usernameChangeDate(data.usernameChangeEffectiveAt);
+    return L("اسم المستخدم الجديد @" + pending + " بيتفعّل بعد أسبوعين من الطلب" +
+      (date ? "، بتاريخ " + date : "") + ".",
+      "Your new username @" + pending + " activates two weeks after the request" +
+      (date ? ", on " + date : "") + ".");
+  }
   function typedAdminEmail() {
     var input = backdrop.querySelector("#account-email");
     return !!(input && isAdminEmail(input.value));
@@ -132,13 +164,15 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>' +
     '<img id="account-avatar-img" alt="" hidden></span>' +
     '<span class="account-avatar-text"><strong id="account-avatar-label"></strong><small id="account-avatar-hint"></small></span>' +
-    '<input id="account-avatar" type="file" accept="image/*,.heic,.heif,.avif,.webp" hidden></label></div>' +
+    '<button type="button" class="account-avatar-remove" id="account-avatar-remove" hidden></button>' +
+    '<input class="account-avatar-input" id="account-avatar" type="file" accept="image/*"></label></div>' +
     '<label class="account-field" id="account-name-field"><span id="account-name-label"></span>' +
     '<span class="account-input"><input id="account-name" type="text" autocomplete="name" maxlength="60">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span></label>' +
     '<label class="account-field" id="account-username-field"><span id="account-username-label"></span>' +
     '<span class="account-input account-input-ltr"><input id="account-username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" maxlength="20" placeholder="username">' +
-    '<span class="account-at" aria-hidden="true">@</span></span></label>' +
+    '<span class="account-at" aria-hidden="true">@</span></span>' +
+    '<span class="account-field-hint" id="account-username-hint"></span></label>' +
     '<label class="account-field" id="account-phone-field"><span id="account-phone-label"></span>' +
     '<span class="account-input account-input-ltr"><input id="account-phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="+973 3XXX XXXX"></span></label>' +
     '<p class="account-admin-hint" id="account-admin-hint" hidden></p>' +
@@ -252,7 +286,8 @@
     el("account-tab-login").textContent = L("تسجيل الدخول", "Sign in");
     el("account-tab-signup").classList.toggle("active", signup);
     el("account-tab-login").classList.toggle("active", !signup);
-    var identityStep = signup && !editingPrefs && step === 2 && !!(pendingGoogleUser || pendingRegisteredUser);
+    var identityStep = signup && step === 2 &&
+      (!!(pendingGoogleUser || pendingRegisteredUser) || editingPrefs);
     el("account-avatar-field").style.display = identityStep ? "" : "none";
     el("account-name-field").style.display = identityStep ? "" : "none";
     el("account-username-field").style.display = identityStep ? "" : "none";
@@ -260,7 +295,7 @@
     // أول شي تسجيل الحساب، بعدين التفضيلات. حساب الأدمن ما له تفضيلات.
     el("account-levels-wrap").style.display =
       signup && step !== 3 && (step === 2 || pendingGoogleUser || pendingRegisteredUser || editingPrefs) &&
-      !isAdmin(pendingGoogleUser || pendingRegisteredUser) ? "" : "none";
+      !isAdmin(pendingGoogleUser || pendingRegisteredUser || (editingPrefs ? currentUser : null)) ? "" : "none";
     el("account-email").closest(".account-field").style.display =
       step !== 1 || pendingGoogleUser || pendingRegisteredUser || editingPrefs ? "none" : "";
     el("account-pass").closest(".account-field").style.display =
@@ -273,9 +308,20 @@
     el("account-avatar-hint").textContent = pendingPhoto ? L("اضغط لتغيير الصورة", "Tap to change photo") : L("اضغط لإضافة صورة", "Tap to add a photo");
     el("account-avatar-img").hidden = !pendingPhoto;
     if (pendingPhoto) el("account-avatar-img").src = pendingPhoto;
+    el("account-avatar-remove").hidden = !pendingPhoto;
+    el("account-avatar-remove").textContent = L("إزالة الصورة", "Remove photo");
     el("account-name-label").textContent = L("الاسم", "Name");
     el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
     el("account-username-label").textContent = L("اسم المستخدم", "Username");
+    var usernameHint = el("account-username-hint");
+    if (usernameHint) {
+      usernameHint.textContent = editingPrefs && profile && profile.username
+        ? (pendingUsernameText(profile) ||
+          L("إذا غيّرت اسم المستخدم، بيتغيّر بعد أسبوعين من الطلب وبيضل الحالي شغال لين ذاك الوقت.",
+            "If you change your username, it changes two weeks after the request; your current one stays active until then."))
+        : "";
+      usernameHint.style.display = usernameHint.textContent ? "" : "none";
+    }
     el("account-phone-label").textContent = L("رقم التلفون (اختياري)", "Phone number (optional)");
     var adminHint = el("account-admin-hint");
     if (adminHint) {
@@ -298,7 +344,7 @@
     el("account-submit").textContent = busy
       ? L("جارٍ…", "Working…")
       : step === 3 ? L("تفعيل الإشعارات", "Enable notifications")
-      : editingPrefs ? L("حفظ التفضيلات", "Save preferences")
+      : editingPrefs ? L("حفظ معلومات الحساب", "Save account details")
       : pendingGoogleUser || pendingRegisteredUser ? L("بدا الحساب", "Start account")
       : signup && step === 1 && !typedAdminEmail() ? L("تسجيل", "Register")
       : (signup ? L("إنشاء الحساب", "Create account") : L("تسجيل", "Sign in"));
@@ -314,9 +360,10 @@
     renderSettingsSection();
   }
 
-  function showError(msg) {
+  function showError(msg, ok) {
     errorEl.textContent = msg || "";
     errorEl.hidden = !msg;
+    errorEl.classList.toggle("success", !!ok);
   }
   function open(m) {
     mode = m || "signup";
@@ -347,6 +394,16 @@
     p.type = p.type === "password" ? "text" : "password";
   });
 
+  el("account-avatar-picker").addEventListener("click", function (ev) {
+    if (ev.target === el("account-avatar") ||
+        ev.target === el("account-avatar-remove")) return;
+    ev.preventDefault();
+    el("account-avatar").click();
+  });
+  el("account-avatar-remove").addEventListener("click", function (ev) {
+    ev.preventDefault(); ev.stopPropagation();
+    pendingPhoto = ""; showError(""); render();
+  });
   el("account-avatar").addEventListener("change", function () {
     var file = this.files && this.files[0];
     this.value = "";
@@ -369,9 +426,16 @@
       var side = Math.min(w, h);
       ctx.drawImage(source, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
       pendingPhoto = canvas.toDataURL("image/jpeg", 0.82);
-      if (pendingPhoto.length > 120000) pendingPhoto = canvas.toDataURL("image/jpeg", 0.62);
-      if (!pendingPhoto || pendingPhoto.length < 100) throw new Error("empty photo");
-      showError(""); render();
+      [0.72, 0.62, 0.52, 0.42].forEach(function (q) {
+        if (pendingPhoto.length > 110000) {
+          pendingPhoto = canvas.toDataURL("image/jpeg", q);
+        }
+      });
+      if (!pendingPhoto || pendingPhoto.length < 100 ||
+          pendingPhoto.length > 120000) throw new Error("photo too large");
+      showError(L("انرفقت الصورة، اضغط حفظ عشان تثبت في حسابك.",
+        "Photo attached — tap save to keep it on your account."), true);
+      render();
     }
     function viaImage(src, done) {
       var img = new Image();
@@ -428,12 +492,14 @@
   }
   function validIdentity() {
     var name = fullNameFromForm();
-    var username = el("account-username").value.trim().replace(/^@+/, "").toLowerCase();
+    var username = cleanUsername(el("account-username").value);
     var phone = el("account-phone").value.trim();
     /* الأدمن برقمه مو مجبور يكتب اسم (طلب Sayed 2027-01-01) */
     var phoneAdmin = isPhoneAdmin(phone);
-    if (!phoneAdmin && name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
-    if (phoneAdmin && !name) name = L("أدمن", "Admin");
+    var emailAdmin = isAdmin(currentUser) || isAdmin(pendingGoogleUser) ||
+      isAdmin(pendingRegisteredUser) || (profile && profile.role === "admin");
+    if (!phoneAdmin && !emailAdmin && name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
+    if ((phoneAdmin || emailAdmin) && !name) name = L("أدمن", "Admin");
     if (!/^[a-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم من 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
     return { name: name, username: username, phone: phone, photo: pendingPhoto, phoneAdmin: phoneAdmin };
@@ -453,38 +519,95 @@
       return ctx.db.runTransaction(function (tx) {
         return tx.get(ref).then(function (snap) {
           var old = snap.exists ? snap.data() : {};
-          var username = String(pendingUsername || old.username || "")
-            .trim().replace(/^@+/, "").toLowerCase().slice(0, 20);
-          var oldUsername = String(old.username || "")
-            .trim().replace(/^@+/, "").toLowerCase().slice(0, 20);
-          var usernameRef = username
-            ? ctx.db.collection("usernames").doc(username) : null;
-          var oldUsernameRef = oldUsername && oldUsername !== username
-            ? ctx.db.collection("usernames").doc(oldUsername) : null;
-          var reads = [];
-          if (usernameRef) reads.push(tx.get(usernameRef));
-          else reads.push(Promise.resolve(null));
-          if (oldUsernameRef) reads.push(tx.get(oldUsernameRef));
-          else reads.push(Promise.resolve(null));
-          return Promise.all(reads).then(function (snaps) {
-            var usernameSnap = snaps[0];
-            var oldUsernameSnap = snaps[1];
-            // ممنوع طالبين يشتركون في نفس اسم المستخدم: الحجز بمستند
-            // usernames/<username> داخل نفس المعاملة، فالأول يحجزه
-            // والثاني ينرفض حتى لو سجّلا بنفس اللحظة.
-            if (username && usernameSnap && usernameSnap.exists &&
-                usernameSnap.data().uid !== user.uid) {
-              throw { code: "thanawi/username-taken" };
+          var oldUsername = cleanUsername(old.username);
+          var oldPendingUsername = cleanUsername(old.pendingUsername);
+          var oldEffectiveMs = timestampMs(old.usernameChangeEffectiveAt);
+          var explicitIdentity = !!editIdentity;
+          var desiredUsername = cleanUsername(
+            explicitIdentity ? editIdentity.username
+              : (pendingUsername || oldUsername));
+          var username = oldUsername;
+          var pendingChange = oldPendingUsername;
+          var requestedAt = old.usernameChangeRequestedAt || null;
+          var effectiveAt = old.usernameChangeEffectiveAt || null;
+          var changedAt = old.usernameChangedAt || null;
+          var nowDate = new Date();
+          var serverNow = window.firebase.firestore.FieldValue.serverTimestamp();
+          var applyingDueChange = !!(oldUsername && oldPendingUsername &&
+            oldEffectiveMs && oldEffectiveMs <= nowDate.getTime());
+
+          if (applyingDueChange) {
+            username = oldPendingUsername;
+            pendingChange = "";
+            requestedAt = null;
+            effectiveAt = null;
+            changedAt = serverNow;
+          }
+          if (!oldUsername && desiredUsername) {
+            /* أول اسم مستخدم عند إنشاء الحساب يتفعّل مباشرة. */
+            username = desiredUsername;
+            pendingChange = "";
+            requestedAt = null;
+            effectiveAt = null;
+            if (!changedAt) changedAt = serverNow;
+          } else if ((explicitIdentity || pendingUsernameChangeRequest) &&
+              desiredUsername && desiredUsername !== username) {
+            if (desiredUsername === pendingChange) {
+              /* نفس الطلب السابق: ما يتصفّر عدّاد الأسبوعين. */
+            } else {
+              /* طلب تغيير اسم مستخدم موجود: الحالي يضل شغال، والجديد
+                 ينحجز وبيتفعّل بعد أسبوعين من الطلب. الدقيقة الإضافية
+                 تحمي من فرق بسيط بين ساعة الجهاز ووقت الخادم. */
+              pendingChange = desiredUsername;
+              requestedAt = serverNow;
+              effectiveAt = new Date(nowDate.getTime() +
+                14 * 24 * 60 * 60 * 1000 + 60 * 1000);
             }
-            var now = window.firebase.firestore.FieldValue.serverTimestamp();
+          } else if (explicitIdentity && desiredUsername === username) {
+            /* رجع لاسمه الحالي في صفحة التعديل: يلغي طلب التغيير. */
+            pendingChange = "";
+            requestedAt = null;
+            effectiveAt = null;
+          }
+
+          var reserveNames = [];
+          [username, pendingChange].forEach(function (n) {
+            if (n && reserveNames.indexOf(n) === -1) reserveNames.push(n);
+          });
+          var releaseNames = [];
+          [oldUsername, oldPendingUsername].forEach(function (n) {
+            if (n && reserveNames.indexOf(n) === -1 &&
+                releaseNames.indexOf(n) === -1) releaseNames.push(n);
+          });
+          var reads = reserveNames.concat(releaseNames).map(function (n) {
+            return tx.get(ctx.db.collection("usernames").doc(n));
+          });
+          return Promise.all(reads).then(function (snaps) {
+            var reserveSnaps = snaps.slice(0, reserveNames.length);
+            var releaseSnaps = snaps.slice(reserveNames.length);
+            reserveSnaps.forEach(function (usernameSnap) {
+              if (usernameSnap.exists &&
+                  usernameSnap.data().uid !== user.uid) {
+                throw { code: "thanawi/username-taken" };
+              }
+            });
             var admin = isAdmin(user);
-            var phoneAdmin = !admin && isPhoneAdmin(pendingPhone || old.phone);
+            var phoneValue = explicitIdentity ? editIdentity.phone
+              : (pendingPhone || old.phone || "");
+            var photoValue = explicitIdentity ? editIdentity.photo
+              : (pendingPhoto || old.photo || "");
+            var phoneAdmin = !admin && isPhoneAdmin(phoneValue);
             var data = {
-              name: (name || user.displayName || old.name || "").slice(0, 60),
+              name: (explicitIdentity ? editIdentity.name
+                : (name || user.displayName || old.name || "")).slice(0, 60),
               email: (user.email || "").slice(0, 120),
               username: username,
-              phone: (pendingPhone || old.phone || "").slice(0, 20),
-              photo: (pendingPhoto || old.photo || "").slice(0, 120000),
+              pendingUsername: pendingChange,
+              usernameChangeRequestedAt: requestedAt,
+              usernameChangeEffectiveAt: effectiveAt,
+              usernameChangedAt: changedAt,
+              phone: String(phoneValue || "").slice(0, 20),
+              photo: String(photoValue || "").slice(0, 120000),
               role: admin ? "admin" : "student",
               // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
               /* أدمن الرقم: بس اسم المستخدم إلزامي، الصف والتخصص اختياريان */
@@ -496,20 +619,28 @@
               tracks: admin ? [] : sel.tracks.slice(),
               level: admin ? 0 : (sel.levels[0] || old.level || 1),
               track: admin ? "" : (sel.tracks[0] || ""),
-              updatedAt: now
+              updatedAt: serverNow
             };
-            if (!snap.exists) data.createdAt = now;
+            if (!snap.exists) data.createdAt = serverNow;
             else if (old.createdAt) data.createdAt = old.createdAt;
-            if (usernameRef && !(usernameSnap && usernameSnap.exists)) {
-              tx.set(usernameRef, {
-                uid: user.uid, createdAt: now, updatedAt: now
-              });
-            }
-            if (oldUsernameRef && oldUsernameSnap && oldUsernameSnap.exists &&
-                oldUsernameSnap.data().uid === user.uid) {
-              tx.delete(oldUsernameRef);
-            }
+            reserveNames.forEach(function (n, i) {
+              if (!reserveSnaps[i].exists) {
+                tx.set(ctx.db.collection("usernames").doc(n), {
+                  uid: user.uid, createdAt: serverNow, updatedAt: serverNow
+                });
+              }
+            });
+            releaseNames.forEach(function (n, i) {
+              if (releaseSnaps[i].exists &&
+                  releaseSnaps[i].data().uid === user.uid) {
+                tx.delete(ctx.db.collection("usernames").doc(n));
+              }
+            });
             tx.set(ref, data);
+            /* التاريخ المحلي للعرض الفوري؛ Firestore يحفظه Timestamp. */
+            if (effectiveAt instanceof Date) {
+              data.usernameChangeEffectiveAt = effectiveAt;
+            }
             return data;
           });
         });
@@ -568,12 +699,20 @@
     var prefs = loadPrefs();
     var levels = admin ? [] : (sel.levels.length ? sel.levels.slice() : prefs.levels);
     var tracks = admin ? [] : (sel.tracks.length ? sel.tracks.slice() : prefs.tracks);
+    var desiredLocalUsername = cleanUsername(
+      editIdentity ? editIdentity.username : pendingUsername);
+    var currentLocalUsername = cleanUsername(cached.username);
     return {
       name: (name || pendingName || cached.name || user.displayName || "").slice(0, 60),
       email: (user.email || "").slice(0, 120),
-      username: (pendingUsername || cached.username || "").slice(0, 20),
-      phone: (pendingPhone || "").slice(0, 20),
-      photo: pendingPhoto || cached.photo || "",
+      username: currentLocalUsername || desiredLocalUsername,
+      pendingUsername: currentLocalUsername && desiredLocalUsername &&
+        desiredLocalUsername !== currentLocalUsername ? desiredLocalUsername : "",
+      usernameChangeEffectiveAt: currentLocalUsername && desiredLocalUsername &&
+        desiredLocalUsername !== currentLocalUsername
+        ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) : null,
+      phone: String(editIdentity ? editIdentity.phone : (pendingPhone || "")).slice(0, 20),
+      photo: editIdentity ? editIdentity.photo : (pendingPhoto || cached.photo || ""),
       role: admin ? "admin" : "student",
       levels: levels, tracks: tracks,
       level: admin ? 0 : (levels[0] || 0),
@@ -600,7 +739,9 @@
       var data = localProfile(user, name);
       try {
         localStorage.setItem("thanawi-profile-pending-sync", JSON.stringify({
-          uid: user.uid, name: data.name, username: data.username,
+          uid: user.uid, name: data.name,
+          username: editIdentity ? editIdentity.username : data.username,
+          usernameChangeRequest: !!editIdentity,
           phone: data.phone, levels: data.levels, tracks: data.tracks
         }));
       } catch (e) {}
@@ -706,16 +847,15 @@
       });
     }
     if (pendingGoogleUser || pendingRegisteredUser || editingPrefs) {
-      if ((pendingGoogleUser || pendingRegisteredUser) && !editingPrefs) {
-        if (identity.error) return showError(identity.error);
-        pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone; pendingPhoto = identity.photo || "";
-      }
-      if (!sel.levels.length && !identity.phoneAdmin && !(profile && isPhoneAdmin(profile.phone)) && !isAdmin(pendingGoogleUser || pendingRegisteredUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
+      if (identity.error) return showError(identity.error);
+      pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone; pendingPhoto = identity.photo || "";
+      editIdentity = editingPrefs ? identity : null;
+      if (!sel.levels.length && !identity.phoneAdmin && !(profile && isPhoneAdmin(profile.phone)) && !isAdmin(pendingGoogleUser || pendingRegisteredUser || currentUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
       busy = true; showError(""); render();
       var pending = pendingGoogleUser || pendingRegisteredUser || currentUser;
       if (pendingGoogleUser || pendingRegisteredUser) afterSignup = true;
       return finish(pending, pendingName).then(function () {
-        pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; pendingPhoto = ""; editingPrefs = false; if (step !== 3) step = 1; busy = false; render();
+        pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; editIdentity = null; editingPrefs = false; if (step !== 3) step = 1; busy = false; render();
       }).catch(function (err) {
         busy = false; showError(friendlyError(err)); render();
       });
@@ -958,13 +1098,19 @@
         '<span class="settings-row-text"><strong>' + esc(nm) +
         ((admin || phoneAdmin) ? ' <span class="account-admin-badge">' + esc(L("أدمن", "Admin")) + "</span>" : "") +
         "</strong><small>" +
-        esc(sub + (profile && profile.username ? " · @" + profile.username : "")) + "</small></span></div>" +
+        esc(sub + (profile && profile.username ? " · @" + profile.username : "")) + "</small>" +
+        (profile && profile.pendingUsername
+          ? "<small>" + esc(pendingUsernameText(profile)) + "</small>" : "") +
+        "</span></div>" +
         '<div class="account-settings-actions">' +
         (admin
           ? '<button type="button" class="account-mini" id="account-open-admin">' + esc(L("فتح لوحة المشرف", "Open admin panel")) + "</button>"
           : unverifiedAdmin
             ? '<button type="button" class="account-mini" id="account-resend-verify">' + esc(L("إعادة إرسال رابط التوثيق", "Resend verification link")) + "</button>"
-            : '<button type="button" class="account-mini" id="account-edit-level">' + esc(L("غيّر مستوياتك وتخصصاتك", "Change levels & tracks")) + "</button>") +
+            : "") +
+        (!unverifiedAdmin
+          ? '<button type="button" class="account-mini" id="account-edit-level">' + esc(L("عدّل معلومات حسابك", "Edit account details")) + "</button>"
+          : "") +
         '<button type="button" class="account-mini danger" id="account-signout">' + esc(L("تسجيل الخروج", "Sign out")) + "</button></div>";
       var openAdminBtn = settingsSection.querySelector("#account-open-admin");
       if (openAdminBtn) openAdminBtn.addEventListener("click", function () {
@@ -987,13 +1133,18 @@
           : (profile.level ? [profile.level] : []),
           tracks: cleanTracks(profile.tracks).length ? cleanTracks(profile.tracks)
           : (profile.track ? [profile.track] : []) };
+        pendingPhoto = (profile && profile.photo) || "";
+        el("account-name").value = (profile && profile.name) || currentUser.displayName || "";
+        el("account-username").value =
+          (profile && (profile.pendingUsername || profile.username)) || "";
+        el("account-phone").value = (profile && profile.phone) || "";
         open("signup");
         step = 2; editingPrefs = true; render();
       });
       settingsSection.querySelector("#account-signout").addEventListener("click", function () {
         window.ThanawiDB.init().then(function (ctx) { return ctx.auth.signOut(); })
           .then(function () {
-            currentUser = null; profile = null; cacheAccountProfile(null, null); pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = "";
+            currentUser = null; profile = null; cacheAccountProfile(null, null); pendingGoogleUser = null; pendingRegisteredUser = null; pendingName = ""; pendingUsername = ""; pendingPhone = ""; pendingPhoto = ""; editIdentity = null;
             document.dispatchEvent(new CustomEvent("thanawi-admin-signout"));
             renderSettingsSection(); renderMenuEntry();
           })
@@ -1034,6 +1185,23 @@
       '<span class="side-menu-label">' + esc(label) + "</span>";
   }
 
+  function applyDueUsernameChange(user, data) {
+    if (!user || !data || applyingUsernameChange) return Promise.resolve(data);
+    var pending = cleanUsername(data.pendingUsername);
+    var effectiveMs = timestampMs(data.usernameChangeEffectiveAt);
+    if (!pending || !effectiveMs || effectiveMs > Date.now()) {
+      return Promise.resolve(data);
+    }
+    applyingUsernameChange = true;
+    return saveProfile(user, "").then(function (saved) {
+      applyingUsernameChange = false;
+      return saved;
+    }).catch(function () {
+      applyingUsernameChange = false;
+      return data;
+    });
+  }
+
   /* ---------- حالة الدخول ---------- */
   if (window.ThanawiDB && window.ThanawiDB.onAuth) {
     window.ThanawiDB.onAuth(function (user) {
@@ -1048,16 +1216,29 @@
           pendingName = pendingSync.name || "";
           pendingUsername = pendingSync.username || "";
           pendingPhone = pendingSync.phone || "";
+          pendingUsernameChangeRequest = !!pendingSync.usernameChangeRequest;
           sel = { levels: cleanLevels(pendingSync.levels), tracks: cleanTracks(pendingSync.tracks) };
           syncJob = saveProfile(user, pendingName).then(function () {
             try { localStorage.removeItem("thanawi-profile-pending-sync"); } catch (e) {}
             pendingName = ""; pendingUsername = ""; pendingPhone = "";
-          }).catch(function () {});
+            pendingUsernameChangeRequest = false;
+          }).catch(function () { pendingUsernameChangeRequest = false; });
         }
         syncJob.then(function () {
           return window.ThanawiDB.init();
         }).then(function (ctx) {
           return ctx.db.collection("students").doc(user.uid).get();
+        }).then(function (snap) {
+          if (snap.exists && cleanUsername(snap.data().pendingUsername) &&
+              timestampMs(snap.data().usernameChangeEffectiveAt) &&
+              timestampMs(snap.data().usernameChangeEffectiveAt) <= Date.now()) {
+            return applyDueUsernameChange(user, snap.data()).then(function () {
+              return window.ThanawiDB.init().then(function (ctx) {
+                return ctx.db.collection("students").doc(user.uid).get();
+              });
+            });
+          }
+          return snap;
         }).then(function (snap) {
           if (isAdmin(user)) {
             // أول دخول بالتطبيق بحساب الأدمن: ينحفظ كأدمن بلا مستوى/تخصص

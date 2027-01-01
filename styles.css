@@ -4430,6 +4430,10 @@ html[dir="ltr"] .account-input-ltr input{padding:.78rem 2.9rem .78rem 1rem}
 .account-avatar-text{display:flex;flex-direction:column;gap:.15rem}
 .account-avatar-text strong{font-weight:900}
 .account-avatar-text small{color:var(--muted);font-weight:700}
+.account-avatar-input{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+.account-avatar-remove{margin-inline-start:auto;flex:none;font:inherit;font-weight:850;cursor:pointer;
+  border:1px solid #e5a09a;border-radius:999px;padding:.45rem .8rem;background:#fff1f1;color:#b42318}
+html[data-theme="dark"] .account-avatar-remove{background:#3a1717;color:#ffb4ab;border-color:#7a2d28}
 .account-settings-avatar{overflow:hidden;border-radius:50%}
 .account-settings-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .account-levels-wrap{text-align:start;margin:.2rem 0 .4rem}
@@ -4452,6 +4456,8 @@ html[dir="ltr"] .account-input-ltr input{padding:.78rem 2.9rem .78rem 1rem}
 .account-error{margin:.7rem 0 0;padding:.65rem .8rem;border-radius:14px;font-weight:800;line-height:1.55;
   background:#fff1f1;border:1.5px solid #e5a09a;color:#b42318}
 html[data-theme="dark"] .account-error{background:#3a1717;color:#ffb4ab;border-color:#7a2d28}
+.account-error.success{background:#e9f9ef;border-color:#7fd6a4;color:#146c2e}
+html[data-theme="dark"] .account-error.success{background:#12351f;color:#a7e8bd;border-color:#2f7a4a}
 .account-submit{width:100%;font:inherit;font-weight:900;font-size:1.05rem;cursor:pointer;border:0;
   border-radius:999px;padding:.85rem 1rem;margin-top:1rem;color:#fff;
   background:linear-gradient(90deg,var(--green),var(--blue));box-shadow:0 10px 24px rgba(20,140,90,.3)}
