@@ -418,16 +418,35 @@
           if (snap.exists) {
             var e = new Error("already-voted"); e.code = "already-voted"; throw e;
           }
+          var comment = (vote.comment || "").trim();
+          /* لما الطالب يرسل رسالة/تعليق يظهر اسم المستخدم وصورته،
+             ولما يقيّم تطلع للكل بعد (طلب Sayed 2027-01-01):
+             تنأخذ من حسابه المحفوظ على جهازه إذا هو نفس المستخدم،
+             والقواعد تتحقق إنها مطابقة لملفه في students عشان ما
+             أحد ينتحل اسم غيره. */
+          var identity = { username: "", photo: "" };
+          try {
+            var cached = JSON.parse(localStorage.getItem("thanawi-account-profile") || "null");
+            if (cached && cached.uid === user.uid && !user.isAnonymous) {
+              identity.username = String(cached.username || "").trim().toLowerCase().slice(0, 20);
+              identity.photo = /^data:image\/(jpeg|png|webp);base64,/.test(cached.photo || "")
+                ? String(cached.photo).slice(0, 120000) : "";
+              if (!/^[a-z0-9_.]{3,20}$/.test(identity.username)) {
+                identity = { username: "", photo: "" };
+              }
+            }
+          } catch (e) {}
           tx.set(ref, {
             examKey: vote.examKey, examCode: vote.examCode, examDate: vote.examDate,
             uid: user.uid, stars: vote.stars, mood: vote.mood,
+            username: identity.username, photo: identity.photo,
             createdAt: serverTime(), updatedAt: serverTime()
           });
-          var comment = (vote.comment || "").trim();
           if (comment) {
             tx.set(db.collection("voteComments").doc(id), {
               examKey: vote.examKey, examCode: vote.examCode, examDate: vote.examDate,
               uid: user.uid, comment: comment.slice(0, 1000),
+              username: identity.username, photo: identity.photo,
               stars: vote.stars, mood: vote.mood,
               createdAt: serverTime(), updatedAt: serverTime()
             });

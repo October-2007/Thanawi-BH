@@ -36,10 +36,11 @@ service cloud.firestore {
     function validVote(d) {
       return validExamFields(d)
         && d.uid == request.auth.uid
+        && validIdentity(d)
         && d.stars is int && d.stars >= 1 && d.stars <= 5
         && d.mood in ['easy', 'early', 'hard-ok', 'cover', 'retry']
         && d.createdAt == request.time && d.updatedAt == request.time
-        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'stars', 'mood', 'createdAt', 'updatedAt']);
+        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'username', 'photo', 'stars', 'mood', 'createdAt', 'updatedAt']);
     }
 
     function commentsClosed() {
@@ -65,14 +66,28 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
+    // اسم المستخدم والصورة مع الرسالة/التقييم (طلب Sayed 2027-01-01):
+    // لازم يطابقون ملف الطالب نفسه في students، أو يكونون فاضيين
+    // (طالب الموقع بلا حساب)، عشان ما أحد ينتحل اسم مستخدم غيره.
+    function validIdentity(d) {
+      return (!('username' in d) || (d.username is string
+          && (d.username == '' || d.username.matches('^[a-z0-9_.]{3,20}$'))))
+        && (!('photo' in d) || (d.photo is string && d.photo.size() <= 120000
+          && (d.photo == '' || d.photo.matches('data:image/(jpeg|png|webp);base64,.*'))))
+        && (d.get('username', '') == ''
+          || (exists(/databases/$(database)/documents/students/$(request.auth.uid))
+            && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.get('username', '') == d.username
+            && get(/databases/$(database)/documents/students/$(request.auth.uid)).data.get('photo', '') == d.get('photo', '')));
+    }
     function validComment(d) {
       return validExamFields(d)
         && d.uid == request.auth.uid
         && d.comment is string && d.comment.size() >= 1 && d.comment.size() <= 1000
+        && validIdentity(d)
         && d.stars is int && d.stars >= 1 && d.stars <= 5
         && d.mood in ['easy', 'early', 'hard-ok', 'cover', 'retry']
         && d.createdAt == request.time && d.updatedAt == request.time
-        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'stars', 'mood', 'createdAt', 'updatedAt']);
+        && d.keys().hasOnly(['examKey', 'examCode', 'examDate', 'uid', 'comment', 'username', 'photo', 'stars', 'mood', 'createdAt', 'updatedAt']);
     }
 
     // إعداد إغلاق التعليقات/التقييمات وقائمة الكلمات المحظورة على الموقع
@@ -463,6 +478,19 @@ service cloud.firestore {
       let old = resource.data;
       let d = request.resource.data;
       return (
+        // الأدمن يستطيع وضع اسم المستخدم (طلب Sayed 2027-01-01):
+        // يتفعّل مباشرة دون انتظار أسبوعين، دون طلب معلّق.
+        (isAdmin()
+          && d.get('pendingUsername', '') == ''
+          && d.get('usernameChangeRequestedAt', null) == null
+          && d.get('usernameChangeEffectiveAt', null) == null
+          && ((d.get('username', '') == old.get('username', '')
+              && d.get('usernameChangedAt', null)
+                   == old.get('usernameChangedAt', null))
+            || (d.get('username', '') != ''
+              && d.get('username', '') != old.get('username', '')
+              && d.get('usernameChangedAt', null) == request.time)))
+        ||
         // الاسم الحالي ما تغيّر: الطلب يضل مثل ما هو، أو ينلغي،
         // أو يتبدّل بطلب جديد يبدأ عدّاد أسبوعين من الحين.
         (d.get('username', '') == old.get('username', '')

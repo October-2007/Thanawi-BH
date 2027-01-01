@@ -1480,12 +1480,12 @@
       var previewMine = votePreviewMode ? myVotes()[key] : null;
       var previewVotes = previewMine ? [{ stars: previewMine.stars,
         mood: previewMine.mood && (previewMine.mood.value || previewMine.mood) }] : [];
-      var previewComments = previewMine && previewMine.comment ? [{
+      var previewComments = previewMine && previewMine.comment ? [Object.assign({
         id: "preview__" + key, uid: "preview-me", comment: previewMine.comment,
         stars: previewMine.stars,
         mood: previewMine.mood && (previewMine.mood.value || previewMine.mood),
         createdAt: { seconds: Math.floor(Date.parse(previewMine.at || new Date().toISOString()) / 1000) }
-      }] : [];
+      }, myAccountIdentity())] : [];
       if (typeof ThanawiDB === "undefined" || !ThanawiDB.isConfigured()) {
         subjectRatingData[key].votes = previewVotes;
         subjectRatingData[key].comments = previewComments;
@@ -1567,6 +1567,7 @@
           ' <b dir="ltr">' + st.pcts[i] + "%</b></span>";
       }).join("");
       if (moods) summary += '<div class="subject-rating-moods">' + moods + "</div>";
+      summary += ratersHTML(data.votes);
       var dayEnded = e[0] < bahrainTodayISO();
       var closedNote = "";
       if (dayEnded || votesClosed || commentsClosed) {
@@ -1619,8 +1620,7 @@
               cnt.like + '</b></span><span class="subject-rating-react">👎 <b>' +
               cnt.dislike + "</b></span>" + chips + "</div>" : "";
           return '<article class="vote-comment">' +
-            '<div class="vote-comment-head"><span class="vote-comment-avatar" aria-hidden="true">🎓</span>' +
-            '<span class="vote-comment-name">' + esc(L("voteCommentStudent", "طالب")) + "</span>" +
+            '<div class="vote-comment-head">' + commentIdentityHTML(c) +
             (c.stars ? '<span class="vote-stars-shown" dir="ltr">' + starsText(c.stars) + "</span>" : "") +
             (mood ? '<span class="vote-comment-mood">' + esc(mood) + "</span>" : "") +
             '<span class="vote-comment-time">' + esc(commentTime(c.createdAt)) + "</span></div>" +
@@ -1954,6 +1954,42 @@
     if (hrs < 24) return "قبل " + hrs + " ساعة";
     return d.toLocaleDateString("ar-BH", { day: "numeric", month: "numeric", year: "numeric" });
   }
+  /* لما الطالب يرسل رسالة/تعليق يظهر اسم المستخدم وصورته، ولما
+     يقيّم تطلع للكل (طلب Sayed 2027-01-01). بلا حساب يضل
+     «طالب» مع 🎓 مثل قبل. */
+  function commentIdentityHTML(c, extra) {
+    var username = String((c && c.username) || "").trim().toLowerCase();
+    var photo = c && /^data:image\/(jpeg|png|webp);base64,/.test(c.photo || "")
+      ? c.photo : "";
+    var avatar = photo
+      ? '<span class="vote-comment-avatar"><img src="' + esc(photo) + '" alt=""></span>'
+      : '<span class="vote-comment-avatar" aria-hidden="true">🎓</span>';
+    var name = /^[a-z0-9_.]{3,20}$/.test(username)
+      ? '<span class="vote-comment-name" dir="ltr">@' + esc(username) + "</span>"
+      : '<span class="vote-comment-name">' + esc(L("voteCommentStudent", "طالب")) + "</span>";
+    return avatar + name + (extra || "");
+  }
+  function myAccountIdentity() {
+    try {
+      var cached = JSON.parse(localStorage.getItem("thanawi-account-profile") || "null");
+      if (cached && /^[a-z0-9_.]{3,20}$/.test(String(cached.username || "").toLowerCase())) {
+        return { username: String(cached.username).toLowerCase(),
+          photo: /^data:image\/(jpeg|png|webp);base64,/.test(cached.photo || "") ? cached.photo : "" };
+      }
+    } catch (e) {}
+    return { username: "", photo: "" };
+  }
+  function ratersHTML(list) {
+    var seen = {}, chips = [];
+    (list || []).forEach(function (v) {
+      var u = String((v && v.username) || "").toLowerCase();
+      if (!/^[a-z0-9_.]{3,20}$/.test(u) || seen[u]) return;
+      seen[u] = 1;
+      chips.push('<span class="vote-rater">' + commentIdentityHTML(v) + "</span>");
+    });
+    return chips.length
+      ? '<div class="vote-raters">' + chips.join("") + "</div>" : "";
+  }
   function moodLabel(value) {
     var input = document.querySelector('#vote-form input[name="mood"][value="' + value + '"]');
     var el = input && input.closest(".poll-option").querySelector(".poll-text");
@@ -1983,9 +2019,9 @@
     if (mine && mine.comment) {
       var cid = "preview__" + sel.value;
       var at = mine.at ? Math.floor(Date.parse(mine.at) / 1000) : Math.floor(Date.now() / 1000);
-      remoteComments = [{ id: cid, uid: "preview-me", comment: mine.comment,
+      remoteComments = [Object.assign({ id: cid, uid: "preview-me", comment: mine.comment,
         stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
-        createdAt: { seconds: at } }];
+        createdAt: { seconds: at } }, myAccountIdentity())];
       var r = previewReactions()[cid] || {};
       if (r.reaction) remoteReactions = [{ commentId: cid, uid: "preview-me", reaction: r.reaction }];
       if (r.emoji) remoteEmojiReactions = [{ commentId: cid, uid: "preview-me", emoji: r.emoji,
@@ -2090,10 +2126,11 @@
     var key = voteKey(exam);
     if (votePreviewMode) {
       var mine = myVotes()[key];
-      return mine ? [{ id: "preview__" + key, uid: "preview-me", key: key,
+      return mine ? [Object.assign({ id: "preview__" + key, uid: "preview-me", key: key,
         stars: mine.stars, mood: mine.mood && (mine.mood.value || mine.mood),
         comment: mine.comment || "",
-        createdAt: mine.at ? { seconds: Math.floor(Date.parse(mine.at) / 1000) } : null }] : [];
+        createdAt: mine.at ? { seconds: Math.floor(Date.parse(mine.at) / 1000) } : null },
+        myAccountIdentity())] : [];
     }
     var commentsById = {};
     (adminCommentsByKey[key] || []).forEach(function (c) {
@@ -2104,6 +2141,7 @@
       var c = commentsById[v.id] || {};
       seen[v.id] = 1;
       out.push(Object.assign({}, v, { key: key, comment: c.comment || "",
+        username: c.username || v.username || "", photo: c.photo || v.photo || "",
         commentId: c.id || "", createdAt: c.createdAt || v.createdAt }));
     });
     // تعليق بلا تقييم مقابل (حالة نادرة) يظهر بعد، ما يضيع
@@ -2126,7 +2164,8 @@
     var groups = exams.map(function (e) { return { exam: e, list: adminGroupList(e) }; });
     var sig = (canModerateComments() ? "1" : "0") + "|" + groups.map(function (g) {
       return voteKey(g.exam) + ":" + g.list.map(function (v) {
-        return [v.id, v.stars, v.mood, v.comment].join("~");
+        return [v.id, v.stars, v.mood, v.comment, v.username,
+          v.photo ? v.photo.length : 0].join("~");
       }).join(",");
     }).join("|");
     if (!force && sig === adminGroupsSig) return;
@@ -2146,6 +2185,7 @@
       return '<section class="admin-vote-group">' + head + g.list.map(function (v) {
         var mood = moodLabel(v.mood);
         return '<div class="vote-admin-rating"><span class="vote-admin-rating-text">' +
+          '<span class="vote-comment-head">' + commentIdentityHTML(v) + "</span> " +
           '<span class="vote-stars-shown" dir="ltr">' + starsText(v.stars) + "</span>" +
           (mood ? " · " + esc(mood) : "") +
           (v.createdAt ? ' <span class="vote-comment-time">' + esc(commentTime(v.createdAt)) + "</span>" : "") +
@@ -2302,9 +2342,8 @@
           }).join("") + "</div>" ;
       }
       return '<article class="vote-comment">' +
-        '<div class="vote-comment-head"><span class="vote-comment-avatar" aria-hidden="true">🎓</span>' +
-        '<span class="vote-comment-name">' + esc(L("voteCommentStudent", "طالب")) +
-        (isMine ? ' <span class="vote-comment-mine">' + esc(L("voteCommentMine", "تعليقك")) + "</span>" : "") + "</span>" +
+        '<div class="vote-comment-head">' + commentIdentityHTML(c,
+          isMine ? ' <span class="vote-comment-mine">' + esc(L("voteCommentMine", "تعليقك")) + "</span>" : "") +
         (stars ? '<span class="vote-stars-shown" dir="ltr">' + starsText(stars) + "</span>" : "") +
         (mood ? '<span class="vote-comment-mood">' + esc(mood) + "</span>" : "") +
         '<span class="vote-comment-time">' + esc(commentTime(c.createdAt)) + "</span></div>" +
@@ -2478,10 +2517,11 @@
       if (fill) fill.style.width = st.pcts[i] + "%";
       row.classList.toggle("poll-has-votes", st.counts[i] > 0);
     });
-    body.innerHTML = st.total
+    body.innerHTML = (st.total
       ? EL("voteStatsVotes", "عدد الأصوات") + ": <b>" + st.total + "</b>" +
         (st.moodTotal ? " · " + EL("voteStatsTotal", "المجموع") + ": <b dir=\"ltr\">100%</b>" : "")
-      : EL("voteStatsNone", "ما فيه تقييمات للحين، كن أول واحد يقيّم 😄");
+      : EL("voteStatsNone", "ما فيه تقييمات للحين، كن أول واحد يقيّم 😄")) +
+      ratersHTML(list);
     // متوسط النجوم من 5 نفس الفنادق فوق مكان التقييم
     var avgBox = document.getElementById("vote-avg-stars");
     if (avgBox) {

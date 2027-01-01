@@ -2809,6 +2809,23 @@
     }
     function appendQuestion(question) {
       var bubble = el("div", "wa-bubble wa-bubble-me");
+      /* لما الطالب يرسل رسالة يظهر اسم المستخدم وصورته
+         (طلب Sayed 2027-01-01) من حسابه في التطبيق. */
+      try {
+        var cached = JSON.parse(localStorage.getItem("thanawi-account-profile") || "null");
+        var username = cached && String(cached.username || "").toLowerCase();
+        if (username && /^[a-z0-9_.]{3,20}$/.test(username)) {
+          var who = el("b", "wa-bubble-name wa-bubble-me-name");
+          if (/^data:image\/(jpeg|png|webp);base64,/.test(cached.photo || "")) {
+            var img = document.createElement("img");
+            img.className = "wa-bubble-avatar";
+            img.src = cached.photo; img.alt = "";
+            who.appendChild(img);
+          }
+          who.appendChild(el("span", null, "@" + username));
+          bubble.appendChild(who);
+        }
+      } catch (e) {}
       bubble.appendChild(el("span", "wa-bubble-text", question));
       bubble.appendChild(bubbleMeta(true));
       chatThread.appendChild(bubble);

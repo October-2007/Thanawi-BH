@@ -316,9 +316,12 @@
     var usernameHint = el("account-username-hint");
     if (usernameHint) {
       usernameHint.textContent = editingPrefs && profile && profile.username
-        ? (pendingUsernameText(profile) ||
-          L("إذا غيّرت اسم المستخدم، بيتغيّر بعد أسبوعين من الطلب وبيضل الحالي شغال لين ذاك الوقت.",
-            "If you change your username, it changes two weeks after the request; your current one stays active until then."))
+        ? (isAdmin(currentUser) || profile.role === "admin"
+          ? L("الأدمن يقدر يضع اسم المستخدم ويتفعّل مباشرة دون انتظار أسبوعين.",
+              "Admins can set their username and it activates immediately, without the two-week wait.")
+          : (pendingUsernameText(profile) ||
+            L("إذا غيّرت اسم المستخدم، بيتغيّر بعد أسبوعين من الطلب وبيضل الحالي شغال لين ذاك الوقت.",
+              "If you change your username, it changes two weeks after the request; your current one stays active until then.")))
         : "";
       usernameHint.style.display = usernameHint.textContent ? "" : "none";
     }
@@ -550,6 +553,15 @@
             requestedAt = null;
             effectiveAt = null;
             if (!changedAt) changedAt = serverNow;
+          } else if (isAdmin(user) && explicitIdentity &&
+              desiredUsername && desiredUsername !== username) {
+            /* الأدمن يستطيع وضع اسم المستخدم (طلب Sayed 2027-01-01):
+               يتفعّل مباشرة دون انتظار أسبوعين، وينلغي أي طلب معلّق. */
+            username = desiredUsername;
+            pendingChange = "";
+            requestedAt = null;
+            effectiveAt = null;
+            changedAt = serverNow;
           } else if ((explicitIdentity || pendingUsernameChangeRequest) &&
               desiredUsername && desiredUsername !== username) {
             if (desiredUsername === pendingChange) {
@@ -705,10 +717,12 @@
     return {
       name: (name || pendingName || cached.name || user.displayName || "").slice(0, 60),
       email: (user.email || "").slice(0, 120),
-      username: currentLocalUsername || desiredLocalUsername,
-      pendingUsername: currentLocalUsername && desiredLocalUsername &&
+      /* الأدمن يضع اسم المستخدم ويتفعّل مباشرة حتى في الملف المحلي */
+      username: admin && desiredLocalUsername ? desiredLocalUsername
+        : (currentLocalUsername || desiredLocalUsername),
+      pendingUsername: !admin && currentLocalUsername && desiredLocalUsername &&
         desiredLocalUsername !== currentLocalUsername ? desiredLocalUsername : "",
-      usernameChangeEffectiveAt: currentLocalUsername && desiredLocalUsername &&
+      usernameChangeEffectiveAt: !admin && currentLocalUsername && desiredLocalUsername &&
         desiredLocalUsername !== currentLocalUsername
         ? new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) : null,
       phone: String(editIdentity ? editIdentity.phone : (pendingPhone || "")).slice(0, 20),
