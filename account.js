@@ -9,7 +9,7 @@
      الأندرويد بس، وما يطلع في المتصفح لا نافذة ولا زر ولا قسم إعدادات. */
   if ((navigator.userAgent || "").indexOf("ThanawiBHAndroid") === -1) return;
   var TRACKS = {
-    1: [["a", "فيز102 · حيا102 · قصد101", "فيز102 · حيا102 · قصد101"], ["b", "كيم102 · اسر102", "كيم102 · اسر102"]],
+    1: [["a", "فيز102 · حيا102 · قصد101 · تقن107 · تقن108", "فيز102 · حيا102 · قصد101 · تقن107 · تقن108"], ["b", "كيم102 · اسر102 · تقن107 · تقن108", "كيم102 · اسر102 · تقن107 · تقن108"]],
     2: [["lit", "الأدبي", "Literary"], ["chem", "كيم - حيا", "Chem-Bio"],
         ["phys", "فيز - ريض", "Phys-Math"], ["com", "التجاري", "Commercial"]],
     3: [["lit", "الأدبي", "Literary"], ["chem", "كيم - حيا", "Chem-Bio"],
@@ -219,7 +219,7 @@
     el("account-level-label").textContent = L("مستوياتك الدراسية (تقدر تختار أكثر من مستوى)", "Your levels (pick more than one)");
     el("account-track-label").textContent = L("تخصصاتك (تقدر تختار أكثر من تخصص)", "Your tracks (pick more than one)");
     el("account-level-note").textContent = L(
-      "عشان توصلك بس إشعارات البثوث والامتحانات اللي تخص مستوياتك وتخصصاتك. أول ثانوي: الخياران نفس المواد الأساسية، والفرق المواد الشاذة المكتوبة في كل خيار، وتتبدل في الفصل اللي بعده.",
+      "عشان توصلك بس إشعارات البثوث والامتحانات اللي تخص مستوياتك وتخصصاتك. أول ثانوي: الخياران نفس المواد الأساسية، والفرق المواد الشاذة المكتوبة في كل خيار، وتتبدل في الفصل اللي بعده. تقن107 للفصل الأول مشترك، وتقن108 للفصل الثاني مشترك.",
       "So you only get broadcast and exam alerts for your levels and tracks. Grade 10: both options share the core subjects; they differ in the subjects written on each option, which swap next semester.");
     var box = el("account-levels");
     box.innerHTML = "";
