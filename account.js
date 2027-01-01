@@ -211,7 +211,7 @@
       ? L("اسمح بالإشعارات عشان يوصلك تنبيه قبل البثوث والامتحانات اللي تخصك، حتى والتطبيق مسكّر.",
           "Allow notifications so you get alerts before your broadcasts and exams, even when the app is closed.")
       : prefsStep
-      ? L("اكتب اسمك واسم المستخدم ورقم تلفونك، واختر مستوياتك وتخصصاتك.",
+      ? L("اكتب اسمك وUsername ورقم تلفونك، واختر مستوياتك وتخصصاتك.",
           "Enter your name, username and phone number, then pick your levels and tracks.")
       : L("سجّل حسابك أولًا، وبعدها تختار تفضيلاتك.",
           "Register your account first, then pick your preferences.");
@@ -245,7 +245,7 @@
     if (pendingPhoto) el("account-avatar-img").src = pendingPhoto;
     el("account-name-label").textContent = L("الاسم", "Name");
     el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
-    el("account-username-label").textContent = L("اسم المستخدم", "Username");
+    el("account-username-label").textContent = "Username";
     el("account-phone-label").textContent = L("رقم التلفون (اختياري)", "Phone number (optional)");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
     el("account-pass-label").textContent = L("كلمة المرور", "Password");
@@ -349,10 +349,10 @@
   }
   function validIdentity() {
     var name = fullNameFromForm();
-    var username = el("account-username").value.trim().replace(/^@+/, "");
+    var username = el("account-username").value.trim().replace(/^@+/, "").toLowerCase();
     var phone = el("account-phone").value.trim();
     if (name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
-    if (!/^[A-Za-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
+    if (!/^[a-z0-9_.]{3,20}$/.test(username)) return { error: L("Username من 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
     return { name: name, username: username, phone: phone, photo: pendingPhoto };
   }
@@ -368,29 +368,69 @@
   function saveProfile(user, name) {
     return window.ThanawiDB.init().then(function (ctx) {
       var ref = ctx.db.collection("students").doc(user.uid);
-      return ref.get().then(function (snap) {
-        var now = window.firebase.firestore.FieldValue.serverTimestamp();
-        var admin = isAdmin(user);
-        var data = {
-          name: (name || user.displayName || (snap.exists ? snap.data().name : "") || "").slice(0, 60),
-          email: (user.email || "").slice(0, 120),
-          username: (pendingUsername || (snap.exists ? snap.data().username : "") || "").slice(0, 20),
-          phone: (pendingPhone || (snap.exists ? snap.data().phone : "") || "").slice(0, 20),
-          photo: (pendingPhoto || (snap.exists ? snap.data().photo : "") || "").slice(0, 120000),
-          role: admin ? "admin" : "student",
-          // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
-          levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
-            : cleanLevels(snap.exists ? snap.data().levels : []).length
-              ? cleanLevels(snap.data().levels)
-              : [snap.exists && snap.data().level ? snap.data().level : 1]),
-          tracks: admin ? [] : sel.tracks.slice(),
-          level: admin ? 0 : (sel.levels[0] || (snap.exists ? snap.data().level : 0) || 1),
-          track: admin ? "" : (sel.tracks[0] || ""),
-          updatedAt: now
-        };
-        if (!snap.exists) data.createdAt = now;
-        else if (snap.data().createdAt) data.createdAt = snap.data().createdAt;
-        return ref.set(data).then(function () { cacheAccountProfile(user, data); return data; });
+      return ctx.db.runTransaction(function (tx) {
+        return tx.get(ref).then(function (snap) {
+          var old = snap.exists ? snap.data() : {};
+          var username = String(pendingUsername || old.username || "")
+            .trim().replace(/^@+/, "").toLowerCase().slice(0, 20);
+          var oldUsername = String(old.username || "")
+            .trim().replace(/^@+/, "").toLowerCase().slice(0, 20);
+          var usernameRef = username
+            ? ctx.db.collection("usernames").doc(username) : null;
+          var oldUsernameRef = oldUsername && oldUsername !== username
+            ? ctx.db.collection("usernames").doc(oldUsername) : null;
+          var reads = [];
+          if (usernameRef) reads.push(tx.get(usernameRef));
+          else reads.push(Promise.resolve(null));
+          if (oldUsernameRef) reads.push(tx.get(oldUsernameRef));
+          else reads.push(Promise.resolve(null));
+          return Promise.all(reads).then(function (snaps) {
+            var usernameSnap = snaps[0];
+            var oldUsernameSnap = snaps[1];
+            // ممنوع طالبين يشتركون في نفس Username: الحجز بمستند
+            // usernames/<username> داخل نفس المعاملة، فالأول يحجزه
+            // والثاني ينرفض حتى لو سجّلا بنفس اللحظة.
+            if (username && usernameSnap && usernameSnap.exists &&
+                usernameSnap.data().uid !== user.uid) {
+              throw { code: "thanawi/username-taken" };
+            }
+            var now = window.firebase.firestore.FieldValue.serverTimestamp();
+            var admin = isAdmin(user);
+            var data = {
+              name: (name || user.displayName || old.name || "").slice(0, 60),
+              email: (user.email || "").slice(0, 120),
+              username: username,
+              phone: (pendingPhone || old.phone || "").slice(0, 20),
+              photo: (pendingPhoto || old.photo || "").slice(0, 120000),
+              role: admin ? "admin" : "student",
+              // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
+              levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
+                : cleanLevels(old.levels).length
+                  ? cleanLevels(old.levels)
+                  : [old.level ? old.level : 1]),
+              tracks: admin ? [] : sel.tracks.slice(),
+              level: admin ? 0 : (sel.levels[0] || old.level || 1),
+              track: admin ? "" : (sel.tracks[0] || ""),
+              updatedAt: now
+            };
+            if (!snap.exists) data.createdAt = now;
+            else if (old.createdAt) data.createdAt = old.createdAt;
+            if (usernameRef && !(usernameSnap && usernameSnap.exists)) {
+              tx.set(usernameRef, {
+                uid: user.uid, createdAt: now, updatedAt: now
+              });
+            }
+            if (oldUsernameRef && oldUsernameSnap && oldUsernameSnap.exists &&
+                oldUsernameSnap.data().uid === user.uid) {
+              tx.delete(oldUsernameRef);
+            }
+            tx.set(ref, data);
+            return data;
+          });
+        });
+      }).then(function (data) {
+        cacheAccountProfile(user, data);
+        return data;
       });
     });
   }
@@ -443,7 +483,8 @@
       "auth/credential-already-in-use": L("حساب Google ذا مربوط بحساب ثاني، سجّل دخولك فيه.", "This Google account is linked to another account — sign in with it."),
       "auth/popup-closed-by-user": L("سكّرت نافذة Google قبل ما تكمل.", "The Google window was closed before finishing."),
       "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
-      "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates.")
+      "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates."),
+      "thanawi/username-taken": L("ذا Username مستخدم من طالب ثاني، اختر Username ثاني.", "That Username is already taken by another student — choose a different Username.")
     };
     if (map[code]) return map[code];
     return code

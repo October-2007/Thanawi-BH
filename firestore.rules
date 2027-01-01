@@ -399,7 +399,8 @@ service cloud.firestore {
         && d.email == request.auth.token.email
         && d.track in ['', 'a', 'b', 'lit', 'chem', 'phys', 'com']
         && d.keys().hasOnly(['name', 'email', 'username', 'phone', 'photo', 'role', 'level', 'track', 'levels', 'tracks', 'createdAt', 'updatedAt'])
-        && (!('username' in d) || (d.username is string && d.username.size() <= 20))
+        && (!('username' in d) || (d.username is string
+          && (d.username == '' || d.username.matches('^[a-z0-9_.]{3,20}$'))))
         && (!('phone' in d) || (d.phone is string && d.phone.size() <= 20))
         && (!('photo' in d) || (d.photo is string && d.photo.size() <= 120000
           && (d.photo == '' || d.photo.matches('data:image/(jpeg|png|webp);base64,.*'))))
@@ -416,17 +417,42 @@ service cloud.firestore {
             && (!('tracks' in d) || d.tracks.size() == 0))
         );
     }
+    // حجز Username (2027-01-01): ممنوع طالبين يشتركون في نفس
+    // Username. مستند usernames/<username> يحجزه صاحبه داخل نفس
+    // معاملة حفظ ملفه، فالأول يحجزه والثاني ينرفض. الحروف الصغيرة
+    // بس عشان Ali وali يعتبرون نفس Username.
+    function usernameReserved(uid, username) {
+      return username == ''
+        || (existsAfter(/databases/$(database)/documents/usernames/$(username))
+          && getAfter(/databases/$(database)/documents/usernames/$(username)).data.uid == uid);
+    }
+    match /usernames/{username} {
+      allow get: if signedIn();
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.auth.token.firebase.sign_in_provider != 'anonymous'
+        && username.matches('^[a-z0-9_.]{3,20}$')
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.keys().hasOnly(['uid', 'createdAt', 'updatedAt']);
+      allow update: if false;
+      allow delete: if isOwner(resource.data.uid) || isAdmin();
+    }
+
     match /students/{uid} {
       allow get: if isOwner(uid) || isAdmin();
       allow list: if isAdmin();
       allow create: if isOwner(uid)
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && validStudent(request.resource.data)
+        && usernameReserved(uid, request.resource.data.get('username', ''))
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
       allow update: if isOwner(uid)
         && request.auth.token.firebase.sign_in_provider != 'anonymous'
         && validStudent(request.resource.data)
+        && usernameReserved(uid, request.resource.data.get('username', ''))
         && request.resource.data.createdAt == resource.data.createdAt
         && request.resource.data.updatedAt == request.time;
       allow delete: if isOwner(uid) || isAdmin();
