@@ -78,6 +78,34 @@
   function isAdmin(user) {
     return !!(user && window.ThanawiDB && ThanawiDB.isAdminUser(user));
   }
+  /* الأدمنز اللي أرقامهم في التطبيق (LINKS في data.js): أول ما يسجل
+     ويكتب رقمه يتعرف عليه التطبيق ويميّزه بشارة أدمن. التمييز بس —
+     التعديل على التطبيق ما يفتح إلا بالحركة السرية مثل قبل، لأن الرقم
+     مكتوب يدويًا ومو موثّق، فما يعطي أي صلاحية تعديل. */
+  function normalizePhone(v) {
+    var d = String(v || "")
+      .replace(/[٠-٩]/g, function (c) { return "٠١٢٣٤٥٦٧٨٩".indexOf(c); })
+      .replace(/[^0-9]/g, "");
+    if (d.indexOf("00973") === 0) d = d.slice(5);
+    else if (d.indexOf("973") === 0 && d.length > 8) d = d.slice(3);
+    return d;
+  }
+  function adminPhones() {
+    var list = [];
+    try {
+      if (typeof LINKS !== "undefined") {
+        [LINKS.adminWhats1, LINKS.adminWhats2, LINKS.adminWhats3].forEach(function (n) {
+          var d = normalizePhone(n);
+          if (d && list.indexOf(d) === -1) list.push(d);
+        });
+      }
+    } catch (e) {}
+    return list.length ? list : ["39190923", "32110068", "36938747"];
+  }
+  function isPhoneAdmin(phone) {
+    var d = normalizePhone(phone);
+    return !!d && adminPhones().indexOf(d) !== -1;
+  }
   function typedAdminEmail() {
     var input = backdrop.querySelector("#account-email");
     return !!(input && isAdminEmail(input.value));
@@ -113,6 +141,7 @@
     '<span class="account-at" aria-hidden="true">@</span></span></label>' +
     '<label class="account-field" id="account-phone-field"><span id="account-phone-label"></span>' +
     '<span class="account-input account-input-ltr"><input id="account-phone" type="tel" autocomplete="tel" inputmode="tel" dir="ltr" maxlength="20" placeholder="+973 3XXX XXXX"></span></label>' +
+    '<p class="account-admin-hint" id="account-admin-hint" hidden></p>' +
     '<label class="account-field"><span id="account-email-label"></span>' +
     '<span class="account-input account-input-ltr"><input id="account-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" autocorrect="off" spellcheck="false" dir="ltr" placeholder="name@example.com">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></span></label>' +
@@ -247,6 +276,15 @@
     el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
     el("account-username-label").textContent = L("اسم المستخدم", "Username");
     el("account-phone-label").textContent = L("رقم التلفون (اختياري)", "Phone number (optional)");
+    var adminHint = el("account-admin-hint");
+    if (adminHint) {
+      var phoneAdminNow = identityStep && isPhoneAdmin(el("account-phone").value);
+      adminHint.hidden = !phoneAdminNow;
+      adminHint.textContent = phoneAdminNow
+        ? L("تعرفنا عليك — ذا رقم أدمن، وبتتميّز بشارة أدمن في حسابك.",
+            "We recognize you — that is an admin number, and your account will carry an admin badge.")
+        : "";
+    }
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
     el("account-pass-label").textContent = L("كلمة المرور", "Password");
     el("account-pass").placeholder = "••••••••";
@@ -299,6 +337,7 @@
     step = 1; pendingGoogleUser = null; showError(""); render();
   });
   el("account-email").addEventListener("input", function () { render(); });
+  el("account-phone").addEventListener("input", function () { render(); });
   el("account-eye").addEventListener("click", function () {
     var p = el("account-pass");
     p.type = p.type === "password" ? "text" : "password";
@@ -781,6 +820,7 @@
     }
     if (currentUser && !currentUser.isAnonymous) {
       var admin = isAdmin(currentUser) || (profile && profile.role === "admin");
+      var phoneAdmin = !admin && profile && isPhoneAdmin(profile.phone);
       var unverifiedAdmin = isAdminEmail(currentUser.email) && !currentUser.emailVerified;
       var nm = (profile && profile.name) || currentUser.displayName ||
         (admin || unverifiedAdmin ? L("حساب الأدمن", "Admin account") : "");
@@ -793,6 +833,7 @@
         return trackName(lvList.indexOf(1) !== -1 && (x === "a" || x === "b") ? 1 : 2, x);
       }).join("، ");
       var sub = admin ? L("حساب الأدمن", "Admin account")
+        : phoneAdmin ? L("حساب أدمن", "Admin account") + ([lv, tr].filter(Boolean).length ? " · " + [lv, tr].filter(Boolean).join(" · ") : "")
         : unverifiedAdmin ? L("وثّق بريدك عشان يتفعّل حساب الأدمن", "Verify your email to activate the admin account")
         : [lv, tr].filter(Boolean).join(" · ");
       settingsSection.innerHTML =
@@ -800,7 +841,9 @@
         '<div class="settings-row account-row"><span class="settings-row-icon account-settings-avatar" aria-hidden="true">' +
         (profile && /^data:image\/(jpeg|png|webp);base64,/.test(profile.photo || "")
           ? '<img src="' + esc(profile.photo) + '" alt="">' : USER_ICON) + "</span>" +
-        '<span class="settings-row-text"><strong>' + esc(nm) + "</strong><small>" +
+        '<span class="settings-row-text"><strong>' + esc(nm) +
+        ((admin || phoneAdmin) ? ' <span class="account-admin-badge">' + esc(L("أدمن", "Admin")) + "</span>" : "") +
+        "</strong><small>" +
         esc(sub + (profile && profile.username ? " · @" + profile.username : "")) + "</small></span></div>" +
         '<div class="account-settings-actions">' +
         (admin
@@ -863,6 +906,8 @@
     var label = currentUser && !currentUser.isAnonymous
       ? ((profile && profile.name) || currentUser.displayName ||
          (isAdmin(currentUser) ? L("حساب الأدمن", "Admin account") : L("حسابك", "Your account")))
+      + ((profile && isPhoneAdmin(profile.phone) && !isAdmin(currentUser))
+          ? " · " + L("أدمن", "Admin") : "")
       : L("إنشاء حساب", "Create account");
     menuBtn.innerHTML = '<span class="side-menu-icon" aria-hidden="true">' + USER_ICON + "</span>" +
       '<span class="side-menu-label">' + esc(label) + "</span>";
