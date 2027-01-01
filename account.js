@@ -552,6 +552,30 @@
     });
   }
 
+  /* إذا Firestore رفض الحفظ لحصة/ازدحام (resource-exhausted) بعد ما
+     نجح تسجيل الدخول نفسه، ما ينحبس الطالب برا حسابه: يدخل بملف
+     محلي من بياناته وتفضيلاته، وتنحفظ نية المزامنة عشان تنعاد أول
+     ما ترجع الخدمة. اسم مستخدم مأخوذ يضل ينرفض مثل ما هو. */
+  function localProfile(user, name) {
+    var cached = null;
+    try { cached = JSON.parse(localStorage.getItem("thanawi-account-profile") || "null"); } catch (e) {}
+    if (!cached || cached.uid !== user.uid) cached = {};
+    var admin = isAdmin(user);
+    var prefs = loadPrefs();
+    var levels = admin ? [] : (sel.levels.length ? sel.levels.slice() : prefs.levels);
+    var tracks = admin ? [] : (sel.tracks.length ? sel.tracks.slice() : prefs.tracks);
+    return {
+      name: (name || pendingName || cached.name || user.displayName || "").slice(0, 60),
+      email: (user.email || "").slice(0, 120),
+      username: (pendingUsername || cached.username || "").slice(0, 20),
+      phone: (pendingPhone || "").slice(0, 20),
+      photo: pendingPhoto || cached.photo || "",
+      role: admin ? "admin" : "student",
+      levels: levels, tracks: tracks,
+      level: admin ? 0 : (levels[0] || 0),
+      track: admin ? "" : (tracks[0] || "")
+    };
+  }
   function finish(user, name) {
     if (isAdminEmail(user.email) && !user.emailVerified) {
       // ما نعطي صلاحية أدمن لبريد غير موثّق عشان ما أحد ينتحل بريد Sayed.
@@ -565,7 +589,20 @@
         throw err && err.code ? err : { code: "thanawi/admin-verify-failed" };
       });
     }
-    return saveProfile(user, name).then(function (data) {
+    return saveProfile(user, name).catch(function (err) {
+      var code = (err && err.code) || "";
+      if (["resource-exhausted", "unavailable", "deadline-exceeded",
+           "aborted", "internal"].indexOf(code) === -1) throw err;
+      var data = localProfile(user, name);
+      try {
+        localStorage.setItem("thanawi-profile-pending-sync", JSON.stringify({
+          uid: user.uid, name: data.name, username: data.username,
+          phone: data.phone, levels: data.levels, tracks: data.tracks
+        }));
+      } catch (e) {}
+      cacheAccountProfile(user, data);
+      return data;
+    }).then(function (data) {
       profile = data;
       applyPrefs(data.levels, data.tracks);
       if (afterSignup) {
@@ -605,6 +642,7 @@
       "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، شيّك على البريد الوارد والرسائل غير المرغوبة (Spam)، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — check your inbox and spam folder, verify it, sign in again, and the admin account activates."),
       "thanawi/admin-verify-recent": L("رابط التوثيق انرسل قبل شوي، شيّك على البريد الوارد والرسائل غير المرغوبة (Spam) وانتظر دقيقة قبل إعادة الإرسال.", "The verification link was just sent — check your inbox and spam folder, and wait a minute before resending."),
       "thanawi/admin-verify-failed": L("ما قدرنا نرسل رابط التوثيق، جرّب مرة ثانية.", "We could not send the verification link — please try again."),
+      "resource-exhausted": L("الخدمة مشغولة الحين، جرّب بعد شوي.", "The service is busy right now — try again shortly."),
       "thanawi/username-taken": L("ذا اسم المستخدم مستخدم من طالب ثاني، اختر اسم مستخدم ثاني.", "That Username is already taken by another student — choose a different Username.")
     };
     if (map[code]) return map[code];
@@ -971,7 +1009,24 @@
     window.ThanawiDB.onAuth(function (user) {
       currentUser = user;
       if (user && !user.isAnonymous) {
-        window.ThanawiDB.init().then(function (ctx) {
+        /* مزامنة معلّقة من دخول سابق فشل حفظه لحصة Firestore:
+           تنعاد مرة وحدة هنا، وإذا نجحت تنمسح. */
+        var pendingSync = null;
+        try { pendingSync = JSON.parse(localStorage.getItem("thanawi-profile-pending-sync") || "null"); } catch (e) {}
+        var syncJob = Promise.resolve();
+        if (pendingSync && pendingSync.uid === user.uid) {
+          pendingName = pendingSync.name || "";
+          pendingUsername = pendingSync.username || "";
+          pendingPhone = pendingSync.phone || "";
+          sel = { levels: cleanLevels(pendingSync.levels), tracks: cleanTracks(pendingSync.tracks) };
+          syncJob = saveProfile(user, pendingName).then(function () {
+            try { localStorage.removeItem("thanawi-profile-pending-sync"); } catch (e) {}
+            pendingName = ""; pendingUsername = ""; pendingPhone = "";
+          }).catch(function () {});
+        }
+        syncJob.then(function () {
+          return window.ThanawiDB.init();
+        }).then(function (ctx) {
           return ctx.db.collection("students").doc(user.uid).get();
         }).then(function (snap) {
           if (isAdmin(user)) {
