@@ -516,15 +516,53 @@
     });
   }
 
+  /* إرسال رابط توثيق بريد الأدمن: ما ندّعي إنه انرسل إلا بعد نجاح
+     Firebase فعليًا (قبل كان الخطأ ينبلع وتطلع رسالة «أرسلنا» حتى لو
+     فشل). وفيه تهدئة دقيقة بين كل إرسال وإرسال عشان تكرار المحاولات
+     ما يوقف الإرسال (auth/too-many-requests) ولا يودّي الرسالة
+     للرسائل غير المرغوبة. */
+  function sendVerificationEmail(user) {
+    if (!user || user.emailVerified) return Promise.resolve(false);
+    if (!user.sendEmailVerification) {
+      return Promise.reject({ code: "thanawi/admin-verify-failed" });
+    }
+    var key = "thanawi-verify-sent-" + user.uid;
+    var last = 0;
+    try { last = Number(localStorage.getItem(key) || 0) || 0; } catch (e) {}
+    if (Date.now() - last < 60000) {
+      return Promise.reject({ code: "thanawi/admin-verify-recent" });
+    }
+    try {
+      if (window.firebase && firebase.auth) firebase.auth().languageCode = lang();
+    } catch (e) {}
+    var settings = { url: "https://thanawi-bh.pages.dev/", handleCodeInApp: false };
+    return user.sendEmailVerification(settings).catch(function (err) {
+      var code = (err && err.code) || "";
+      /* إذا نطاق الرجوع مو مصرّح في Firebase، نعيد الإرسال بالإعداد
+         الافتراضي بدل ما يفشل التوثيق كله. */
+      if (code === "auth/unauthorized-continue-uri" ||
+          code === "auth/invalid-continue-uri" ||
+          code === "auth/missing-continue-uri") {
+        return user.sendEmailVerification();
+      }
+      throw err;
+    }).then(function () {
+      try { localStorage.setItem(key, String(Date.now())); } catch (e) {}
+      return true;
+    });
+  }
+
   function finish(user, name) {
     if (isAdminEmail(user.email) && !user.emailVerified) {
       // ما نعطي صلاحية أدمن لبريد غير موثّق عشان ما أحد ينتحل بريد Sayed.
-      var sent = user.sendEmailVerification
-        ? user.sendEmailVerification().catch(function () {}) : Promise.resolve();
-      return sent.then(function () {
+      return sendVerificationEmail(user).then(function () {
         currentUser = user; profile = null;
         renderSettingsSection(); renderMenuEntry();
         throw { code: "thanawi/admin-verify" };
+      }, function (err) {
+        currentUser = user; profile = null;
+        renderSettingsSection(); renderMenuEntry();
+        throw err && err.code ? err : { code: "thanawi/admin-verify-failed" };
       });
     }
     return saveProfile(user, name).then(function (data) {
@@ -564,7 +602,9 @@
       "auth/credential-already-in-use": L("حساب Google ذا مربوط بحساب ثاني، سجّل دخولك فيه.", "This Google account is linked to another account — sign in with it."),
       "auth/popup-closed-by-user": L("سكّرت نافذة Google قبل ما تكمل.", "The Google window was closed before finishing."),
       "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
-      "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates."),
+      "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، شيّك على البريد الوارد والرسائل غير المرغوبة (Spam)، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — check your inbox and spam folder, verify it, sign in again, and the admin account activates."),
+      "thanawi/admin-verify-recent": L("رابط التوثيق انرسل قبل شوي، شيّك على البريد الوارد والرسائل غير المرغوبة (Spam) وانتظر دقيقة قبل إعادة الإرسال.", "The verification link was just sent — check your inbox and spam folder, and wait a minute before resending."),
+      "thanawi/admin-verify-failed": L("ما قدرنا نرسل رابط التوثيق، جرّب مرة ثانية.", "We could not send the verification link — please try again."),
       "thanawi/username-taken": L("ذا اسم المستخدم مستخدم من طالب ثاني، اختر اسم مستخدم ثاني.", "That Username is already taken by another student — choose a different Username.")
     };
     if (map[code]) return map[code];
@@ -864,7 +904,14 @@
       });
       var resendBtn = settingsSection.querySelector("#account-resend-verify");
       if (resendBtn) resendBtn.addEventListener("click", function () {
-        if (currentUser.sendEmailVerification) currentUser.sendEmailVerification().catch(function () {});
+        resendBtn.disabled = true;
+        resendBtn.textContent = L("جارٍ الإرسال…", "Sending…");
+        sendVerificationEmail(currentUser).then(function () {
+          resendBtn.textContent = L("انرسل، شيّك على الوارد وغير المرغوبة (Spam)", "Sent — check inbox and spam");
+        }).catch(function (err) {
+          resendBtn.disabled = false;
+          resendBtn.textContent = friendlyError(err);
+        });
       });
       var editLevelBtn = settingsSection.querySelector("#account-edit-level");
       if (editLevelBtn) editLevelBtn.addEventListener("click", function () {
