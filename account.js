@@ -164,6 +164,7 @@
     '<button type="button" class="account-google" id="account-google">' +
     '<svg viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9Z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7Z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16 44 24 44Z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9Z"/></svg>' +
     '<span id="account-google-label"></span></button>' +
+    '<button type="button" class="account-later" id="account-email-link"></button>' +
     '<button type="button" class="account-later" id="account-later"></button>' +
     '</section>';
   document.body.appendChild(backdrop);
@@ -305,6 +306,9 @@
     el("account-google").disabled = busy;
     el("account-or").textContent = L("أو", "or");
     el("account-google-label").textContent = L("المتابعة بحساب Google", "Continue with Google");
+    el("account-email-link").textContent = L("أرسل لي رابط تسجيل الدخول على بريدي", "Email me a sign-in link");
+    el("account-email-link").style.display = (!signup && step === 1) ? "" : "none";
+    el("account-email-link").disabled = busy;
     el("account-later").textContent = L("بعدين", "Later");
     renderLevels();
     renderSettingsSection();
@@ -751,6 +755,32 @@
     });
   });
 
+  /* تسجيل الدخول برابط على البريد (بطلب Sayed: «تطرش ليي رابط»):
+     يضغط الزر فيوصله رابط على بريده، وضغطته تفتح التطبيق وتدخّله
+     حسابه دون كلمة مرور. */
+  el("account-email-link").addEventListener("click", function () {
+    if (busy) return;
+    var email = el("account-email").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return showError(L("اكتب بريدك الإلكتروني صح عشان نرسل لك رابط تسجيل الدخول.", "Enter your email so we can send you a sign-in link."));
+    }
+    busy = true; showError(""); render();
+    window.ThanawiDB.init().then(function (ctx) {
+      try { firebase.auth().languageCode = lang(); } catch (e) {}
+      return ctx.auth.sendSignInLinkToEmail(email, {
+        url: "https://thanawi-bh.pages.dev/?email-signin=1",
+        handleCodeInApp: true
+      });
+    }).then(function () {
+      try { localStorage.setItem("thanawi-email-link-email", email); } catch (e) {}
+      busy = false;
+      showError(L("أرسلنا رابط تسجيل الدخول لبريدك، شيّك على الوارد والرسائل غير المرغوبة (Spam) واضغط الرابط.", "We emailed you a sign-in link — check your inbox and spam folder and tap the link."));
+      render();
+    }).catch(function (err) {
+      busy = false; showError(friendlyError(err)); render();
+    });
+  });
+
   function handleGoogleUser(user, forMode) {
     currentUser = user;
     if (forMode === "signup") {
@@ -1063,17 +1093,39 @@
   new MutationObserver(function () { render(); })
     .observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 
+  /* إكمال تسجيل الدخول من رابط البريد: ضغطة الرابط تفتح التطبيق
+     هنا، فيدخل حسابه مباشرة دون كلمة مرور. */
+  if (window.ThanawiDB) {
+    window.ThanawiDB.init().then(function (ctx) {
+      if (!ctx.auth.isSignInWithEmailLink(location.href)) return;
+      var email = "";
+      try { email = localStorage.getItem("thanawi-email-link-email") || ""; } catch (e) {}
+      if (!email) email = window.prompt(L("اكتب بريدك الإلكتروني عشان نكمل تسجيل دخولك", "Enter your email to finish signing in")) || "";
+      if (!email) return;
+      open("login"); busy = true; showError(""); render();
+      return ctx.auth.signInWithEmailLink(email.trim(), location.href)
+        .then(function (res) {
+          try { localStorage.removeItem("thanawi-email-link-email"); } catch (e) {}
+          try { history.replaceState(null, "", location.pathname); } catch (e) {}
+          return finish(res.user, "");
+        })
+        .then(function () { busy = false; render(); })
+        .catch(function (err) { busy = false; showError(friendlyError(err)); render(); });
+    }).catch(function () {});
+  }
+
   /* طلب أنيق أول مرة: إذا الطالب ما اختار مستواه بعد، نطلب منه مرة وحدة */
   setTimeout(function () {
     try {
-      var wantsAccount = new URLSearchParams(location.search).get("account") === "signup";
+      var accountParam = new URLSearchParams(location.search).get("account");
+      var wantsAccount = accountParam === "signup" || accountParam === "login";
       if (!wantsAccount && localStorage.getItem("thanawi-account-prompt") === "seen") return;
       if (currentUser && !currentUser.isAnonymous) return;
       if (!wantsAccount && loadPrefs().levels.length) return;
       if (document.body.classList.contains("admin-editing")) return;
       var vote = document.getElementById("vote-prompt");
       if (vote && !vote.hidden) return;
-      open("signup");
+      open(accountParam === "login" ? "login" : "signup");
     } catch (e) {}
   }, 1400);
 
