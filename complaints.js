@@ -1338,7 +1338,7 @@
     return { a: "فهرس الموقع المسجل الحين: " + summaries.length + " ملخص/مذكرة و" + exams.length +
                " امتحان سابق/نموذج إجابة، موزعة على " + Object.keys(subjectsWithFiles).length +
                " مادة فيها ملفات، من أصل " +
-               (typeof SUBJECT_CODES !== "undefined" ? SUBJECT_CODES.length : 113) + " مادة في الموقع." +
+               (typeof SUBJECT_CODES !== "undefined" ? SUBJECT_CODES.length : 112) + " مادة في الموقع." +
                "\nعشان أجيب لك ملفات مادة بعينها اكتب رمزها، مثل: «كل ملخصات عرب301» أو «كل الامتحانات السابقة فيز210»." +
                "\nوذي مجلدات Drive الكاملة تحت: جميع الملخصات وجميع الامتحانات.",
              links: [
