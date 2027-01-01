@@ -281,8 +281,8 @@
       var phoneAdminNow = identityStep && isPhoneAdmin(el("account-phone").value);
       adminHint.hidden = !phoneAdminNow;
       adminHint.textContent = phoneAdminNow
-        ? L("تعرفنا عليك — ذا رقم أدمن، وبتتميّز بشارة أدمن في حسابك. الاسم مو إلزامي عليك.",
-            "We recognize you — that is an admin number, and your account will carry an admin badge. Your name is optional.")
+        ? L("تعرفنا عليك — ذا رقم أدمن، وبتتميّز بشارة أدمن في حسابك. بس اسم المستخدم إلزامي عليك.",
+            "We recognize you — that is an admin number, and your account will carry an admin badge. Only a username is required.")
         : "";
     }
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
@@ -432,7 +432,7 @@
     if (phoneAdmin && !name) name = L("أدمن", "Admin");
     if (!/^[a-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم من 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
-    return { name: name, username: username, phone: phone, photo: pendingPhoto };
+    return { name: name, username: username, phone: phone, photo: pendingPhoto, phoneAdmin: phoneAdmin };
   }
   function cacheAccountProfile(user, data) {
     try {
@@ -474,6 +474,7 @@
             }
             var now = window.firebase.firestore.FieldValue.serverTimestamp();
             var admin = isAdmin(user);
+            var phoneAdmin = !admin && isPhoneAdmin(pendingPhone || old.phone);
             var data = {
               name: (name || user.displayName || old.name || "").slice(0, 60),
               email: (user.email || "").slice(0, 120),
@@ -482,7 +483,9 @@
               photo: (pendingPhoto || old.photo || "").slice(0, 120000),
               role: admin ? "admin" : "student",
               // الأدمن بلا مستوى ولا تخصص معيّن (فاضي = كل الإشعارات)
+              /* أدمن الرقم: بس اسم المستخدم إلزامي، المستوى والتخصص اختياريان */
               levels: admin ? [] : (sel.levels.length ? sel.levels.slice()
+                : phoneAdmin ? []
                 : cleanLevels(old.levels).length
                   ? cleanLevels(old.levels)
                   : [old.level ? old.level : 1]),
@@ -625,7 +628,7 @@
         if (identity.error) return showError(identity.error);
         pendingName = identity.name; pendingUsername = identity.username; pendingPhone = identity.phone; pendingPhoto = identity.photo || "";
       }
-      if (!sel.levels.length && !isAdmin(pendingGoogleUser || pendingRegisteredUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
+      if (!sel.levels.length && !identity.phoneAdmin && !(profile && isPhoneAdmin(profile.phone)) && !isAdmin(pendingGoogleUser || pendingRegisteredUser)) return showError(L("اختر مستوى دراسي واحد على الأقل عشان توصلك الإشعارات اللي تخصك بس.", "Pick at least one level so you only get alerts that matter to you."));
       busy = true; showError(""); render();
       var pending = pendingGoogleUser || pendingRegisteredUser || currentUser;
       if (pendingGoogleUser || pendingRegisteredUser) afterSignup = true;
@@ -935,7 +938,9 @@
             profile = snap.data(); applyPrefs([], []);
           } else if (snap.exists) {
             profile = snap.data();
-            if (cleanLevels(profile.levels).length || profile.level) {
+            if (isPhoneAdmin(profile.phone) && !cleanLevels(profile.levels).length) {
+              applyPrefs([], []);
+            } else if (cleanLevels(profile.levels).length || profile.level) {
               applyPrefs(cleanLevels(profile.levels).length ? profile.levels : [profile.level],
                 cleanTracks(profile.tracks).length ? profile.tracks : (profile.track ? [profile.track] : []));
             }
