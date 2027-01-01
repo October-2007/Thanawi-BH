@@ -412,26 +412,108 @@
     "التخزين على جهازك":"Storage on your device","التفضيلات ودرجات الحاسبة بس":"Preferences and GPA grades only",
     "الوضع الليلي واللغة ودرجات الحاسبة تنحفظ على جهازك بس، وما تنرسل لأحد.":"Dark mode, language and GPA grades are stored only on your device and are not sent to anyone.",
     "مسح تفضيلاتي المحلية":"Clear my local preferences","سكّر الإعدادات":"Close settings","جارٍ الفحص…":"Checking…",
-    "تقييم الامتحان":"Exam rating","بدون تقييم":"No ratings yet","تعليق":"comment","تعليقات":"comments","صوت":"vote","أصوات":"votes"
+    "تقييم الامتحان":"Exam rating","بدون تقييم":"No ratings yet","تعليق":"comment","تعليقات":"comments","صوت":"vote","أصوات":"votes"    ,"اسم المستخدم":"Username","الإشعارات":"Notifications","حسابك":"Your account","إنشاء حساب":"Create account",
+    "إنشاء حساب / تسجيل الدخول":"Create account / Sign in","احفظ مستوياتك وتخصصاتك وتوصلك بس الإشعارات اللي تخصك":"Save your levels and tracks to get only the alerts that matter to you",
+    "قناة الواتساب":"WhatsApp channel","اللافتة الإعلانية":"Announcement banner","روابط سريعة":"Quick links","إحصائيات الموقع":"Site statistics",
+    "تصفية حسب السنة":"Filter by grade","تصفية حسب الفصل الدراسي":"Filter by semester",
+    "لا توجد مواد مطابقة لبحثك. جرّب رقمًا آخر أو غيّر المستوى.":"No subjects match your search. Try another code or change the level.",
+    "خلّصت امتحانك؟ شاركنا تقييمك واختر اللي يعبّر عنك 😄":"Finished your exam? Share your rating and pick what fits you 😄",
+    "اختر الامتحان":"Choose the exam","🔒 التقييمات موقوفة الحين من الأدمن":"🔒 Ratings are paused by the admin",
+    "5 نجوم":"5 stars","4 نجوم":"4 stars","3 نجوم":"3 stars","2 نجوم":"2 stars","1 نجوم":"1 star",
+    "قول اللي في خاطرك…":"Say what is on your mind…","اختر إيموجي":"Pick an emoji","إيموجي":"Emoji",
+    "🔒 سكّر التعليقات":"🔒 Close comments","🔒 وقّف التقييمات":"🔒 Pause ratings",
+    "🚫 كلمات محظورة في التعليقات":"🚫 Blocked words in comments","اكتب كلمة":"Type a word","كلمة محظورة جديدة":"New blocked word",
+    "🔒 التعليقات مسكّرة الحين من الأدمن":"🔒 Comments are closed by the admin",
+    "جدول الامتحانات من اليوم فصاعدًا، مرتبًا بالأيام والفترات.":"The exam schedule from today onward, sorted by day and period.",
+    "عندك ملخص أو امتحان أو ملف يفيد الطلاب؟ سلّمه هنا — يظهر في الموقع بعد مراجعة المشرف واعتماده.":"Have a summary, exam or file that helps students? Submit it here — it appears on the site after admin review and approval.",
+    "اختر المادة":"Choose the subject","جداول الامتحانات والملخصات أول بأول على واتساب":"Exam schedules and summaries as they come, on WhatsApp",
+    "في حال رصدكم لأحد الحالات تواصلوا مع Admin — مخالفتين = طرد.":"If you spot any of these, contact an Admin — two violations = removal.",
+    "إغلاق":"Close","امتحانات اليوم المفتوح تقييمها":"Today's exams open for rating",
+    "اختر فصلك الدراسي":"Choose your semester","اختر تخصصك":"Choose your track","اسم المادة / الرمز":"Subject name / code",
+    "اسم المادة":"Subject name","ساعاتها":"Its credit hours","ساعات المادة":"Subject credit hours","ساعاتها؟":"Credit hours?",
+    "حط معدل كل فصل سابق وساعاته عشان يطلع التراكمي.":"Enter each previous semester's GPA and hours to get your cumulative GPA.",
+    "الفصل الثالث":"Semester 3","الفصل الرابع":"Semester 4","الفصل الخامس":"Semester 5","الفصل":"Semester",
+    "يمكنكم التواصل معنا مباشرة عبر واتساب أو تصفّح الأسئلة الشائعة، أو اكتب سؤالك تحت واضغط «اسأل» وبيطلع لك الرد":"Contact us directly on WhatsApp, browse the FAQ, or write your question below and press Ask to get a reply.",
+    "من قسم «المواد» في الرئيسية اختر مادتك، وبتطلع لك ملخصاتها قائمة وحدة داخل بطاقتها، مع امتحاناتها السابقة والدروس المطلوبة وكتابها.":"From the Subjects section on the home page, pick your subject to see its summaries in one list inside its card, with its past exams, required lessons and textbook.",
+    "أقرب امتحان يطلع فوق في الرئيسية بفتراته الثلاث وأوقات عودة الحافلات، وجدول الامتحانات الكامل في قسم «الامتحانات القادمة».":"The next exam appears at the top of the home page with its three periods and bus return times; the full schedule is in Upcoming exams.",
+    "التقييم يفتح في نص وقت الامتحان، ويختفي كاملًا إذا اليوم ما فيه امتحانات. وكل طالب يقيّم كل امتحان مرة وحدة بس.":"Rating opens halfway through the exam and is hidden when there are no exams today. Each student rates each exam once.",
+    "افتح بطاقة المادة وانزل لقسم «إضافة ملف للمادة»، وحط اسم الملف واسم المعلم وارفع الملف من جهازك (حتى 5MB) أو حط رابطه، واختر نوعه. الملف ما يظهر للطلاب إلا بعد ما يوافق عليه الأدمن.":"Open the subject card, go to Add a file to this subject, enter the file title and teacher name, upload the file (up to 5MB) or paste its link, and choose its type. It appears to students only after admin approval.",
+    "من «حاسبة المعدل»: اختر سنتك وفصلك وتخصصك وحط درجاتك، ويطلع معدلك الفصلي فورًا. التراكمي يطلع من الفصل الثاني بعد ما تزيد معدلاتك الفصلية القديمة.":"In the GPA calculator, pick your grade, semester and track and enter your grades to see your semester GPA instantly. The cumulative GPA appears once you add previous semesters.",
+    "زر قناة الواتساب في لافتة الإعلانات فوق الرئيسية، وقروب مستواك يطلع في بطاقة كل مستوى وداخل بطاقة المادة بعد.":"The WhatsApp channel button is in the banner at the top of the home page; your level group is on each level card and inside the subject card.",
+    "اكتب مشكلتك تحت واذكر اسم المادة والملف، وإذا الرد ما حلّها تواصل مع الأدمنز على واتساب فوق واذكر اسم المادة والملف عشان يصلحونه.":"Write your problem below with the subject and file name. If the reply does not fix it, contact the admins on WhatsApp above with the subject and file name.",
+    "تواصل مع الأدمنز على واتساب من الأزرار فوق، واذكر مشكلتك واسم المادة إن وجدت.":"Contact the admins on WhatsApp using the buttons above, mentioning your problem and the subject if any.",
+    "كتابة السؤال أو الاستفسار هنا… اذكر المادة إن وجدت":"Write your question here… mention the subject if any",
+    "اكتب رسالتك هنا…":"Write your message here…","إرسال":"Send",
+    "إذا ما انحلت مشكلتك، تواصل مع الأدمنز على واتساب من الأزرار فوق.":"If your problem is not solved, contact the admins on WhatsApp using the buttons above.",
+    "تحميل التطبيق":"Download the app","شارة الدقائق المضافة":"Added-minutes badge","الفترة":"Period","عرض أقل":"Show less",
+    "تم نسخ الرابط":"Link copied","المناهج":"Curriculum","أضافه المشرف":"Added by admin","صورة":"Image","فيديو":"Video",
+    "عرض":"Presentation","جدول":"Table","مستند":"Document","ملف":"File","رابط":"Link",
+    "كتاب المادة":"Subject textbook","كتاب التمارين":"Exercise book","كتاب النشاط":"Activity book",
+    "ملخصات المادة":"Subject summaries","لا توجد ملخصات مسجلة لهذه المادة بعد.":"No summaries for this subject yet.",
+    "إضافة ملف ملخص":"Add a summary file","امتحاناتها السابقة":"Its past exams",
+    "لا توجد امتحانات سابقة مسجلة لهذه المادة بعد.":"No past exams for this subject yet.","إضافة ملف امتحان":"Add an exam file",
+    "لا توجد تسجيلات دروس مسجلة لهذه المادة بعد.":"No lesson recordings for this subject yet.","مجلد المادة":"Subject folder",
+    "ارفع ملف من جهازك (PDF أو صورة أو مستند، حتى 5MB)":"Upload a file from your device (PDF, image or document, up to 5MB)",
+    "تم النسخ ✓":"Copied ✓","اكتب اسم الملف أولًا":"Enter the file title first",
+    "ارفع ملف من جهازك أو حط رابطه اللي يبدأ بـ https://":"Upload a file or paste its https:// link",
+    "نوع الملف غير مدعوم — ارفع PDF أو صورة أو مستند":"Unsupported file type — upload a PDF, image or document",
+    "الملف أكبر من 5MB — ارفعه على Drive وحط رابطه هنا":"File is over 5MB — upload it to Drive and paste its link here",
+    "التسليم غير متاح الحين — جرّب مرة ثانية بعد شوي":"Submission is unavailable right now — try again shortly",
+    "وصل ملفك ✓ بيظهر في المادة بعد موافقة الأدمن.":"Your file arrived ✓ It will appear in the subject after admin approval.",
+    "ما وصل التسليم الحين — جرّب مرة ثانية بعد شوي":"Submission did not go through — try again shortly",
+    "جارٍ الآن":"Live now","انتهى الامتحان":"Exam ended","انتهى البث":"Broadcast ended","بقيّم":"Rate it","بعدين":"Later","لاحقًا":"Later",
+    "اختار مادتك وخبرنا شصار وياك":"Pick your subject and tell us how it went","خبرنا شصار وياك":"Tell us how it went",
+    "(معاينة)":"(Preview)","تقييمك":"Your rating",
+    "التصويت والتعليقات مسكّرة، والتقييم والتعليقات محفوظة":"Voting and comments are closed; ratings and comments are saved",
+    "التصويت مسكّر الحين، والتقييم محفوظ":"Voting is closed; ratings are saved",
+    "التعليقات مسكّرة الحين، والتعليقات محفوظة":"Comments are closed; existing comments are saved",
+    "كل التعليقات":"All comments","التعليقات":"Comments",
+    "🔓 افتح التعليقات":"🔓 Open comments","🔓 افتح التقييمات":"🔓 Open ratings",
+    "مسكّرة":"Closed","مفتوحة":"Open","موقوفة":"Paused","(معاينة محلية)":"(Local preview)","على الموقع كله":"Site-wide",
+    "سجّل دخولك بحساب Google من لوحة المشرف عشان توقف التعليقات/التقييمات وتمحيها":"Sign in with the admin Google account from the admin panel to pause or delete comments/ratings",
+    "الحين":"Now","طالب":"Student","تفاعل بإيموجي":"React with an emoji","عدد الأصوات":"Votes","المجموع":"Total",
+    "ما فيه تعليقات للحين، كن أول واحد يعلّق 😄":"No comments yet — be the first to comment 😄",
+    "ما فيه تقييمات للحين، كن أول واحد يقيّم 😄":"No ratings yet — be the first to rate 😄",
+    "وجوه ومشاعر":"Faces & feelings","تفاعلات":"Reactions","دراسة وامتحانات":"Study & exams","أكل وطبيعة":"Food & nature","رياضة ولعب":"Sports & play",
+    "اليوم ما فيه امتحانات":"No exams today","أقرب يوم امتحانات":"Next exam day",
+    "ما فيه أيام امتحانات جاية في الجدول.":"No upcoming exam days in the schedule.",
+    "اختر نجومك أولًا ⭐":"Pick your stars first ⭐","اختر وحدة من العبارات أولًا 😄":"Pick one of the phrases first 😄",
+    "🚫 تعليقك فيه كلمة ما تنقبل هنا، عدّله وحاول مرة ثانية":"🚫 Your comment contains a word that is not allowed here — edit it and try again",
+    "قيّمت ذا الامتحان من قبل، صوتك محسوب وما ينحسب مرة ثانية ✅":"You already rated this exam — your vote counts once ✅",
+    "ما انحفظ تقييمك — تأكد من النت واضغط «أرسل تقييمي» مرة ثانية":"Your rating was not saved — check your connection and press Send my rating again",
+    "اكتب عنوان الملف أولًا":"Enter the file title first","ارفع الملف أو ضع رابطه أولًا":"Upload the file or paste its link first",
+    "رابط الملف لازم يبدأ بـ https://":"The file link must start with https://",
+    "الملف كبير شوي — ارفعه على Drive وحط رابطه هنا عشان يوصل المشرف":"The file is a bit large — upload it to Drive and paste its link so it reaches the admin",
+    "افتح محتوى المادة":"Open subject content","الدروس المطلوبة":"Required lessons","آخر تحديث":"Last updated",
+    "اضغط الشريحة لتكبيرها":"Tap a slide to enlarge it","الجدول النصي للدروس":"Lessons table",
+    "الدرس":"Lesson","الصفحات":"Pages","الأسبوع":"Week","نسخ الدروس":"Copy lessons","مصدر الخطة":"Plan source",
+    "الدروس المطلوبة في الخطة الدراسية":"Required lessons in the study plan",
+    "ابحث في ملفات المادة…":"Search this subject's files…","يفتح من بوابة edunet: اختر المرحلة الثانوية وصفك ومادتك":"Opens on the EduNet portal: choose secondary stage, your grade and subject",
+    "عندك ملخص أو امتحان سابق لهذه المادة؟ ارفع الملف من جهازك أو حط رابطه، ويظهر للكل بعد موافقة الأدمن.":"Have a summary or past exam for this subject? Upload it or paste its link; it appears for everyone after admin approval.",
+    "اسم المعلم":"Teacher name","راسل واتساب":"Message on WhatsApp","الأدبي":"Literary","التجاري":"Commercial",
+    "فيز - ريض":"Phys-Math","كيم - حيا":"Chem-Bio","مستوياتك الدراسية (تقدر تختار أكثر من مستوى)":"Your levels (pick more than one)",
+    "تخصصاتك (تقدر تختار أكثر من تخصص)":"Your tracks (pick more than one)",
+    "إشعارات البثوث والامتحانات":"Broadcast & exam notifications","مفعّلة على ذا الجهاز":"On for this device",
+    "طافية — اضغط للتفعيل":"Off — tap to enable","جارٍ التفعيل…":"Enabling…","ما ضبط التفعيل، جرّب مرة ثانية.":"Enabling failed, please try again.",
+    "انحفظ اختيارك، والإشعارات الجاية على مستوياتك وتخصصاتك بس.":"Saved — upcoming alerts will match your levels and tracks only.",
+    "ما لقيت نتيجة أكيدة، جرّب رمز المادة مثل انج101، أو اكتب مشكلتك في الشكاوى والمساعدة.":"No exact result — try a subject code like انج101, or write your problem in Help & support.",
+    "رد فوري وأرقام الأدمنز على واتساب":"Instant reply and admin numbers on WhatsApp"
   };
+  /* عبارات واجهة بس: أيام وشهور وأوقات وعدّ تنازلي ومستويات وفصول.
+     أسماء المواد والملفات والمحتوى ما تترجم أبدًا (طلب Sayed 2027-01-01). */
   var EN_PHRASES = [
     ["الأحد","Sunday"],["الاثنين","Monday"],["الثلاثاء","Tuesday"],["الأربعاء","Wednesday"],["الخميس","Thursday"],["الجمعة","Friday"],["السبت","Saturday"],
     ["يناير","January"],["فبراير","February"],["مارس","March"],["أبريل","April"],["مايو","May"],["يونيو","June"],["يوليو","July"],["أغسطس","August"],["سبتمبر","September"],["أكتوبر","October"],["نوفمبر","November"],["ديسمبر","December"],
-    ["صباحًا","AM"],["مساءً","PM"],["ظهرًا","PM"],["دقائق","minutes"],["دقيقة","minute"],["ساعات","hours"],["ساعة","hour"],["يوم","day"],
-    ["امتحانات سابقة","past exams"],["ملخصات","summaries"],["ملخص","summary"],["امتحان","exam"],["مذكرة","notes"],["مراجعة","revision"],
-    ["الساعة الذهبية","Golden Hour"],["برنامج إمكان","Imkan programme"],["قسم الحاسوب بمدرسة التعاون","Al Taawon School computer department"],
-    ["تسجيل الساعة الذهبية","Golden Hour recording"],["إجابة نموذجية","model answer"],["نموذج إجابة","model answer"],
-    ["الفصل الأول","Semester 1"],["الفصل الثاني","Semester 2"],["أول ثانوي","Grade 10"],["ثاني ثانوي","Grade 11"],["ثالث ثانوي","Grade 12"]
+    ["جارٍ الآن · ينتهي بعد","Live now · ends in"],["صباحًا","AM"],["مساءً","PM"],["ظهرًا","PM"],["عصرًا","PM"],["ليلًا","PM"],
+    ["يومين","2 days"],["أيام","days"],["دقيقتين","2 minutes"],["دقائق","minutes"],["دقيقة","minute"],
+    ["ساعتين","2 hours"],["ساعات","hours"],["ساعة","hour"],["ثوانٍ","seconds"],["ثانية","second"],["يوم","day"],
+    ["من 5","out of 5"]
   ];
-  var CODE_EN = {"عرب":"ARAB","انج":"ENG","ريض":"MATH","فيز":"PHY","كيم":"CHEM","حيا":"BIO","دين":"REL","تقن":"TECH","ادر":"MGMT","اجا":"SOC","اسر":"FAM","بدن":"PE","ترب":"EDU","علم":"SCI","مهن":"VOC","قصد":"ECON","وطن":"CIV","تجا":"BUS","حاس":"CS","فن":"ART","موس":"MUS"};
   var originalText = new WeakMap(), originalAttrs = new WeakMap(), trackedText = [], trackedAttrs = [];
   function translateString(value) {
     var trimmed = value.trim();
     if (EN[trimmed]) return value.replace(trimmed, EN[trimmed]);
-    var out = value;
-    Object.keys(CODE_EN).forEach(function (code) {
-      out = out.replace(new RegExp(code + "\\s?(\\d{3})", "g"), CODE_EN[code] + "$1");
-    });
+    var out = value.replace(/ و(?=\d)/g, " and ");
     EN_PHRASES.slice().sort(function (a,b){return b[0].length-a[0].length;}).forEach(function (pair) {
       out = out.split(pair[0]).join(pair[1]);
     });
@@ -439,7 +521,11 @@
   }
   function skipNode(node) {
     var el = node.nodeType === 1 ? node : node.parentElement;
-    return !el || !!el.closest("script,style,.wa-bubble-text,.comment-text,.admin-panel,[data-no-translate]");
+    /* أسماء المواد والملفات والدروس والمحتوى والتعليقات تضل كما هي */
+    return !el || !!el.closest("script,style,.wa-bubble-text,.comment-text,.admin-panel,[data-no-translate]," +
+      ".subject-chip,.exam-code,.golden-code,.next-chip-code,.vote-prompt-chip-code,.subject-rating-exam," +
+      ".subject-file-title,.subject-file-meta,.golden-teacher,.lessons-table tbody,.ai-search-result," +
+      ".vote-comment-name,#dialog-title,[data-open-subject]");
   }
   function translateRoot(root) {
     if (!root || skipNode(root)) return;
@@ -476,6 +562,14 @@
   function applyLanguage(lang, save) {
     currentLang = lang === "en" ? "en" : "ar";
     document.documentElement.lang = currentLang;
+    /* عنوان الصفحة يتبع لغة الواجهة */
+    var TITLES = { "Thanawi BH | ملخصات وامتحانات": "Thanawi BH | Summaries & exams",
+      "حاسبة المعدل | Thanawi BH": "GPA calculator | Thanawi BH",
+      "الشكاوى والمساعدة | Thanawi BH": "Help & support | Thanawi BH" };
+    if (!document.documentElement.dataset.arTitle) document.documentElement.dataset.arTitle = document.title;
+    document.title = currentLang === "en"
+      ? (TITLES[document.documentElement.dataset.arTitle] || document.documentElement.dataset.arTitle)
+      : document.documentElement.dataset.arTitle;
     document.documentElement.dir = currentLang === "en" ? "ltr" : "rtl";
     document.body.classList.toggle("lang-en", currentLang === "en");
     if (save) { try { localStorage.setItem("thanawi-lang", currentLang); } catch (e) {} }

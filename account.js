@@ -104,7 +104,7 @@
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg>' +
     '<img id="account-avatar-img" alt="" hidden></span>' +
     '<span class="account-avatar-text"><strong id="account-avatar-label"></strong><small id="account-avatar-hint"></small></span>' +
-    '<input id="account-avatar" type="file" accept="image/*" hidden></label></div>' +
+    '<input id="account-avatar" type="file" accept="image/*,.heic,.heif,.avif,.webp" hidden></label></div>' +
     '<label class="account-field" id="account-name-field"><span id="account-name-label"></span>' +
     '<span class="account-input"><input id="account-name" type="text" autocomplete="name" maxlength="60">' +
     '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6.5 8-6.5s8 2.5 8 6.5"/></svg></span></label>' +
@@ -211,7 +211,7 @@
       ? L("اسمح بالإشعارات عشان يوصلك تنبيه قبل البثوث والامتحانات اللي تخصك، حتى والتطبيق مسكّر.",
           "Allow notifications so you get alerts before your broadcasts and exams, even when the app is closed.")
       : prefsStep
-      ? L("اكتب اسمك وUsername ورقم تلفونك، واختر مستوياتك وتخصصاتك.",
+      ? L("اكتب اسمك واسم المستخدم ورقم تلفونك، واختر مستوياتك وتخصصاتك.",
           "Enter your name, username and phone number, then pick your levels and tracks.")
       : L("سجّل حسابك أولًا، وبعدها تختار تفضيلاتك.",
           "Register your account first, then pick your preferences.");
@@ -245,7 +245,7 @@
     if (pendingPhoto) el("account-avatar-img").src = pendingPhoto;
     el("account-name-label").textContent = L("الاسم", "Name");
     el("account-name").placeholder = L("الاسم الأول والثاني والأخير", "First, second and last name");
-    el("account-username-label").textContent = "Username";
+    el("account-username-label").textContent = L("اسم المستخدم", "Username");
     el("account-phone-label").textContent = L("رقم التلفون (اختياري)", "Phone number (optional)");
     el("account-email-label").textContent = L("البريد الإلكتروني", "Email");
     el("account-pass-label").textContent = L("كلمة المرور", "Password");
@@ -308,30 +308,66 @@
     var file = this.files && this.files[0];
     this.value = "";
     if (!file) return;
-    if (!/^image\//.test(file.type || "")) return showError(L("اختر صورة للأفاتار.", "Choose an image for your avatar."));
-    var url = URL.createObjectURL(file);
-    var img = new Image();
-    img.onload = function () {
-      try {
-        var size = 256;
-        var canvas = document.createElement("canvas");
-        canvas.width = size; canvas.height = size;
-        var ctx = canvas.getContext("2d");
-        var side = Math.min(img.naturalWidth, img.naturalHeight);
-        ctx.drawImage(img, (img.naturalWidth - side) / 2, (img.naturalHeight - side) / 2, side, side, 0, 0, size, size);
-        pendingPhoto = canvas.toDataURL("image/jpeg", 0.82);
-        if (pendingPhoto.length > 120000) pendingPhoto = canvas.toDataURL("image/jpeg", 0.62);
-        showError(""); render();
-      } catch (e) {
-        showError(L("ما قدرنا نقرأ الصورة، جرّب صورة ثانية.", "Could not read that image — try another one."));
-      }
-      URL.revokeObjectURL(url);
-    };
-    img.onerror = function () {
-      URL.revokeObjectURL(url);
+    /* بعض أجهزة أندرويد ترسل الصورة دون نوع، أو بصيغة HEIC من المعرض */
+    var looksImage = /^image\//.test(file.type || "") ||
+      /\.(jpe?g|png|gif|webp|bmp|heic|heif|avif)$/i.test(file.name || "");
+    if (!looksImage) return showError(L("اختر صورة للأفاتار.", "Choose an image for your avatar."));
+    showError(L("جارٍ قراءة الصورة…", "Reading the image…"));
+    function fail() {
       showError(L("ما قدرنا نقرأ الصورة، جرّب صورة ثانية.", "Could not read that image — try another one."));
-    };
-    img.src = url;
+    }
+    function draw(source, w, h) {
+      if (!w || !h) throw new Error("empty image");
+      var size = 256;
+      var canvas = document.createElement("canvas");
+      canvas.width = size; canvas.height = size;
+      var ctx = canvas.getContext("2d");
+      ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, size, size);
+      var side = Math.min(w, h);
+      ctx.drawImage(source, (w - side) / 2, (h - side) / 2, side, side, 0, 0, size, size);
+      pendingPhoto = canvas.toDataURL("image/jpeg", 0.82);
+      if (pendingPhoto.length > 120000) pendingPhoto = canvas.toDataURL("image/jpeg", 0.62);
+      if (!pendingPhoto || pendingPhoto.length < 100) throw new Error("empty photo");
+      showError(""); render();
+    }
+    function viaImage(src, done) {
+      var img = new Image();
+      img.onload = function () {
+        try { draw(img, img.naturalWidth, img.naturalHeight); done(true); }
+        catch (e) { done(false); }
+      };
+      img.onerror = function () { done(false); };
+      img.src = src;
+    }
+    /* 1) فكّ ترميز الجهاز نفسه (يعالج HEIC واتجاه الصورة في أندرويد) */
+    function viaBitmap(next) {
+      if (typeof createImageBitmap !== "function") return next();
+      var p;
+      try { p = createImageBitmap(file, { imageOrientation: "from-image" }); }
+      catch (e) { try { p = createImageBitmap(file); } catch (e2) { return next(); } }
+      p.then(function (bmp) {
+        try { draw(bmp, bmp.width, bmp.height); if (bmp.close) bmp.close(); }
+        catch (e) { next(); }
+      }).catch(function () { next(); });
+    }
+    /* 2) رابط مؤقت، ثم 3) قراءة الملف كنص مشفّر — بدائل لويب فيو التطبيق */
+    viaBitmap(function () {
+      var url = null;
+      try { url = URL.createObjectURL(file); } catch (e) {}
+      function viaReader() {
+        var reader = new FileReader();
+        reader.onload = function () {
+          viaImage(String(reader.result || ""), function (ok) { if (!ok) fail(); });
+        };
+        reader.onerror = fail;
+        try { reader.readAsDataURL(file); } catch (e) { fail(); }
+      }
+      if (!url) return viaReader();
+      viaImage(url, function (ok) {
+        URL.revokeObjectURL(url);
+        if (!ok) viaReader();
+      });
+    });
   });
 
   /* ---------- ربط المستوى بالإشعارات ---------- */
@@ -352,7 +388,7 @@
     var username = el("account-username").value.trim().replace(/^@+/, "").toLowerCase();
     var phone = el("account-phone").value.trim();
     if (name.split(" ").filter(Boolean).length < 3) return { error: L("اكتب الاسم الأول والثاني والأخير في سطر واحد.", "Enter your first, second and last name on one line.") };
-    if (!/^[a-z0-9_.]{3,20}$/.test(username)) return { error: L("Username من 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
+    if (!/^[a-z0-9_.]{3,20}$/.test(username)) return { error: L("اسم المستخدم من 3 إلى 20 حرفًا — حروف إنجليزية وأرقام و _ و . بس.", "Username must be 3-20 characters — English letters, numbers, _ and . only.") };
     if (phone && !/^[+0-9][0-9\s-]{6,18}$/.test(phone)) return { error: L("رقم التلفون مو صحيح، أو خلّه فاضي لأنه اختياري.", "That phone number looks invalid — or leave it empty, it is optional.") };
     return { name: name, username: username, phone: phone, photo: pendingPhoto };
   }
@@ -387,7 +423,7 @@
           return Promise.all(reads).then(function (snaps) {
             var usernameSnap = snaps[0];
             var oldUsernameSnap = snaps[1];
-            // ممنوع طالبين يشتركون في نفس Username: الحجز بمستند
+            // ممنوع طالبين يشتركون في نفس اسم المستخدم: الحجز بمستند
             // usernames/<username> داخل نفس المعاملة، فالأول يحجزه
             // والثاني ينرفض حتى لو سجّلا بنفس اللحظة.
             if (username && usernameSnap && usernameSnap.exists &&
@@ -484,7 +520,7 @@
       "auth/popup-closed-by-user": L("سكّرت نافذة Google قبل ما تكمل.", "The Google window was closed before finishing."),
       "auth/operation-not-allowed": L("إنشاء الحساب بالبريد مو مفعّل للحين، استخدم Google.", "Email sign-up is not enabled yet — use Google."),
       "thanawi/admin-verify": L("أرسلنا رابط توثيق لبريدك، وثّقه ثم سجّل دخولك وبيتفعّل حساب الأدمن.", "We sent a verification link to your email — verify it, sign in again, and the admin account activates."),
-      "thanawi/username-taken": L("ذا Username مستخدم من طالب ثاني، اختر Username ثاني.", "That Username is already taken by another student — choose a different Username.")
+      "thanawi/username-taken": L("ذا اسم المستخدم مستخدم من طالب ثاني، اختر اسم مستخدم ثاني.", "That Username is already taken by another student — choose a different Username.")
     };
     if (map[code]) return map[code];
     return code
