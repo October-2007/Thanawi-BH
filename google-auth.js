@@ -20,9 +20,9 @@
     try {
       oauthCred = firebase.auth.OAuthProvider.credentialFromResult(result);
     } catch (e) {}
-    var idToken = (oauthCred && oauthCred.idToken) || (cred && cred.idToken);
-    var accessToken = (oauthCred && oauthCred.accessToken) ||
-      (cred && cred.accessToken) || "";
+    var idToken = (cred && cred.idToken) || (oauthCred && oauthCred.idToken);
+    var accessToken = (cred && cred.accessToken) ||
+      (oauthCred && oauthCred.accessToken) || "";
     var nonce = (oauthCred && oauthCred.nonce) || (cred && cred.nonce) || "";
     if (!idToken && !accessToken) throw new Error("no-id-token");
     /* نلصق الـnonce ورمز الوصول بالرمز بعد ~ عشان التطبيق المثبّت

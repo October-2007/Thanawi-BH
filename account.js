@@ -584,34 +584,40 @@
       var idToken = parts[0] || "";
       var nonce = detail.nonce || parts[1] || "";
       var accessToken = detail.accessToken || parts[2] || "";
-      var creds = [];
-      /* رمز الوصول أولًا: دخوله ما يحتاج nonce أصلًا، وذا أضمن طريق.
-         رمز الهوية مع الـnonce احتياط، ثم رمز الهوية بروحه آخر احتياط. */
+      /* كل محاولة تبني اعتمادًا جديدًا: إعادة استعمال نفس الاعتماد بعد
+         محاولة ربط فاشلة على الحساب المجهول كانت ترجع
+         auth/internal-error. حساب Google أنشأته صفحة Chrome أصلًا،
+         فالدخول هنا مباشر بـsignInWithCredential دون ربط بالمجهول. */
+      var factories = [];
       if (accessToken) {
-        creds.push(window.firebase.auth.GoogleAuthProvider
-          .credential(null, accessToken));
-      }
-      if (idToken && nonce) {
-        creds.push(new window.firebase.auth.OAuthProvider("google.com")
-          .credential({ idToken: idToken, rawNonce: nonce }));
-      }
-      if (idToken) {
-        creds.push(window.firebase.auth.GoogleAuthProvider.credential(idToken));
-      }
-      if (!creds.length) throw { code: "auth/invalid-credential" };
-      function attempt(cred) {
-        var anon = ctx.auth.currentUser && ctx.auth.currentUser.isAnonymous
-          ? ctx.auth.currentUser : null;
-        if (!anon) return ctx.auth.signInWithCredential(cred);
-        return anon.linkWithCredential(cred).catch(function (linkErr) {
-          /* أي فشل في الربط (حساب Google موجود من قبل غالبًا لأن صفحة
-             Chrome أنشأته): جرّب الدخول المباشر بنفس الاعتماد. */
-          return ctx.auth.signInWithCredential(cred).catch(function () { throw linkErr; });
+        factories.push(function () {
+          return window.firebase.auth.GoogleAuthProvider
+            .credential(null, accessToken);
         });
       }
-      var job = attempt(creds[0]);
-      creds.slice(1).forEach(function (cred) {
-        job = job.catch(function () { return attempt(cred); });
+      if (idToken && nonce) {
+        factories.push(function () {
+          return new window.firebase.auth.OAuthProvider("google.com")
+            .credential({ idToken: idToken, rawNonce: nonce });
+        });
+      }
+      if (idToken && accessToken) {
+        factories.push(function () {
+          return window.firebase.auth.GoogleAuthProvider
+            .credential(idToken, accessToken);
+        });
+      }
+      if (idToken) {
+        factories.push(function () {
+          return window.firebase.auth.GoogleAuthProvider.credential(idToken);
+        });
+      }
+      if (!factories.length) throw { code: "auth/invalid-credential" };
+      var job = ctx.auth.signInWithCredential(factories[0]());
+      factories.slice(1).forEach(function (makeCred) {
+        job = job.catch(function () {
+          return ctx.auth.signInWithCredential(makeCred());
+        });
       });
       return job.then(function (res) { return handleGoogleUser(res.user, mode); });
     }).catch(googleFail);
