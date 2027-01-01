@@ -1,6 +1,9 @@
 /*
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   X-Content-Type-Options: nosniff
+  X-Robots-Tag: noai, noimageai
+  X-DNS-Prefetch-Control: off
+  X-Download-Options: noopen
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: DENY
   X-Permitted-Cross-Domain-Policies: none
