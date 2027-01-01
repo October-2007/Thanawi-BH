@@ -105,6 +105,34 @@
     }
     delete state.levels[lv];
   });
+  // تصحيح أول ثانوي 2027-01-02: تقن107 فصل أول مشترك ساعتين، تقن108 فصل ثانٍ مشترك ساعتين،
+  // وتقن106 مو موجودة. القوائم المحفوظة عند الطلاب من قبل التصحيح تنعاد من الخطة مع حفظ درجاتهم،
+  // وتنشال منها تقن106 ومواد الفصل الغلط (وطن/اجا/تقن108 من الأول، تقن107 من الثاني).
+  if (state.planVersion !== "2027-01-02-grade1-taqan") {
+    var wrongSem = { 1: ["تقن106", "تقن108", "اجا102", "وطن101"], 2: ["تقن106", "تقن107"] };
+    [1, 2].forEach(function (sem) {
+      ["a", "b"].forEach(function (track) {
+        var k = "1-" + sem + "-" + track;
+        var prev = state.levels[k] || [];
+        var byName = {};
+        prev.forEach(function (r) { byName[r.name] = r; });
+        var plan = planSubjects(1, sem, track);
+        var merged = plan.map(function (item) {
+          var old = byName[item.code];
+          return { name: item.code, hours: item.hours, type: item.type, grade: old ? old.grade : "" };
+        });
+        prev.forEach(function (r) {
+          if (wrongSem[sem].indexOf(r.name) >= 0) return;
+          if (!plan.some(function (item) { return item.code === r.name; })) merged.push(r);
+        });
+        state.levels[k] = merged;
+        state.seeded[k] = true;
+        delete state.deletedAll[k];
+      });
+    });
+    state.planVersion = "2027-01-02-grade1-taqan";
+    save();
+  }
   function rows() {
     var k = comboKey();
     if (!state.seeded) state.seeded = {};
