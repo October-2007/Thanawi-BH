@@ -112,7 +112,7 @@ const LINKS = {
   adminWhats3: "+973 3693 8747",
   groups: {
     1: "https://chat.whatsapp.com/JxxYO0Kt9muL8Nj1Osd084",
-    2: "https://chat.whatsapp.com/DXbhOvZb4JR11e6Z6aQO8M?mode=gi_t",
+    2: "https://chat.whatsapp.com/BmAUj0oLD533QQuuUd7oBS?s=cl&p=i&iam=2",
     3: "https://chat.whatsapp.com/IRYkr0fuUnO4vuSBB3UsGL?mode=ems_copy_c"
   }
 };
